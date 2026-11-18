@@ -14,14 +14,7 @@ export const ADMIN_PAGES = [
     path: "/admin/qa",
     title: "QA queue",
     requirement: "FR-003 · UC-03, UC-04",
-    purpose: "Review figures that a learner flagged as wrong, that matched with low confidence, or that have no caption.",
-    willDo: [
-      "Filter the queue by reason, handbook and status",
-      "Compare a figure with the original handbook page",
-      "Correct its caption, page or reference, edit its tags, or remove it",
-      "See who changed what and when",
-    ],
-    empty: "When a learner presses \"Wrong figure\" on an answer, the figure appears here with the question it was returned for. The figure keeps appearing in answers.",
+    purpose: "Check figures that learners reported or that extraction marked for review, compare them with the handbook page, then confirm, correct or remove them.",
   },
   {
     path: "/admin/coverage",

@@ -27,13 +27,7 @@ export const ADMIN_PAGES = [
     path: "/admin/coverage",
     title: "Coverage",
     requirement: "FR-006 · UC-08",
-    purpose: "See which handbooks and chapters are covered, and how well their figures were extracted.",
-    willDo: [
-      "For each handbook and chapter: pages processed, figures extracted, captions bound, figures flagged",
-      "Spot gaps, such as a chapter with no figures or many unbound ones",
-      "Open a chapter to list its figures and send problem figures to the QA queue",
-    ],
-    empty: "Coverage is not computed yet. The Sources page already lists each handbook with its number of figures.",
+    purpose: "See, for each handbook and chapter, how many pages were processed and how well their figures were extracted. Open a chapter to check its figures.",
   },
   {
     path: "/admin/analytics",

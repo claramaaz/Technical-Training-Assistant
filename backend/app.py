@@ -1,4 +1,4 @@
-"""FastAPI app: POST /login, POST /chat, POST /ratings, GET /admin/analytics, POST/GET /admin/documents, GET /admin/ingestion-jobs/{id}, POST /flags, GET /admin/flags, POST /admin/flags/{id}/dismiss, POST /logout, GET /me, GET /admin/ping, GET /search, GET /answer, GET /figures/{id}/image, GET /figures/{id}/thumbnail,
+"""FastAPI app: POST /login, POST /chat, POST /ratings, GET /admin/analytics, GET /admin/coverage, POST/GET /admin/documents, GET /admin/ingestion-jobs/{id}, POST /flags, GET /admin/flags, POST /admin/flags/{id}/dismiss, POST /logout, GET /me, GET /admin/ping, GET /search, GET /answer, GET /figures/{id}/image, GET /figures/{id}/thumbnail,
 GET /figures/{id}/page-image, GET /health,
 and the React page at /
 (the built files in frontend/dist; create them with: cd frontend && npm run build).
@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import analytics, auth, embedding, flags, ingest_jobs, ratings, retrieval
+from backend import analytics, auth, coverage, embedding, flags, ingest_jobs, ratings, retrieval
 from backend.answer import generate_answer
 from backend.chat import chat_turn
 from backend.query_log import elapsed_ms, log_query
@@ -247,6 +247,22 @@ def rate_answer(body: RatingBody, user=Depends(auth.current_user)):
     if result == ratings.UNKNOWN_USER:
         raise HTTPException(status_code=401, detail="Not authenticated")
     return {"status": "saved", "rating": body.rating}
+
+
+@app.get("/admin/coverage")
+def admin_coverage(user=Depends(auth.require_admin)):
+    # FR-006 / UC-08: per handbook and chapter, pages processed, figures extracted, captions bound,
+    # figures to review and figures reported by learners. Admins only (403 for a Learner).
+    return coverage.summary()
+
+
+@app.get("/admin/coverage/{handbook_id}/chapters/{chapter}")
+def admin_coverage_chapter(handbook_id: str, chapter: str, user=Depends(auth.require_admin)):
+    # UC-08 step 4: the figures of one chapter, problem figures first.
+    found = coverage.chapter_figures(handbook_id, chapter)
+    if found is None:
+        raise HTTPException(status_code=404, detail="no figures in this chapter")
+    return found
 
 
 @app.get("/admin/analytics")

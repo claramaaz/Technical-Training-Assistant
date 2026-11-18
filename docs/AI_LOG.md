@@ -524,3 +524,12 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What came back:** migration 013 (`resolved_at`, `resolved_by`, `resolution` on `figure_flags`; a report is never deleted), `flags.dismiss_flag()`, `POST /admin/flags/{id}/dismiss` (Admins only, optionally all open reports of the same figure), "Dismiss report" buttons on the QA queue page. Checked in the code first: a report never removed a figure from the answers (the search reads `searchable_figures`, which does not look at `figure_flags`), so dismissing changes only the queue; a test now states it.
 - **How we checked it:** test_flags + test_migrate + test_ratings + test_analytics + test_query_log: 76 passed in Claude's copy (temporary PostgreSQL + pgvector); `vite build` passes; the dismiss flow clicked through in a browser with mocked API answers. NOT yet: on Mia's PC with the real database (`python ingestion/migrate.py` for 013).
 - **Commit / PR:** branch `feature/P7-56-flightwise-ui`
+
+### 2026-11-18 - Coverage page (FR-006, UC-08)
+- **Who:** Mia
+- **Tool:** Claude (code, tests)
+- **What we asked:** build the Coverage tab from UC-08.
+- **What came back:** `backend/coverage.py`, `GET /admin/coverage` and `GET /admin/coverage/{handbook}/chapters/{chapter}` (Admins only); `admin/Coverage.jsx`: per handbook the totals and a table per chapter (pages processed, figures extracted, captions bound, figures to review, figures reported by learners), "No figures" on a chapter with pages and no figure, and a chapter opens on its figures, problem figures first, with a link to the QA queue. A chapter is the part before "-" of the printed page number (the `figures.chapter` column already uses this rule); pages without a printed number are "Front matter".
+- **What was wrong, and how it was caught:** regions without a caption are not loaded into the database (only in `data/extracted/<id>/report.json` and `unbound.jsonl`), so they are shown per handbook, not per chapter; written in the module docstring.
+- **How we checked it:** tests/test_coverage.py: 15 passed in Claude's copy (temporary PostgreSQL + pgvector, the made-up handbook of test_load_db.py); `vite build` passes; screenshot at desktop and phone width with numbers shaped like 15B and 25C. NOT yet: with the real database on Mia's PC.
+- **Commit / PR:** branch `feature/P7-56-flightwise-ui`

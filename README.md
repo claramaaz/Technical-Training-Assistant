@@ -13,10 +13,10 @@ It is built to work on a phone with a slow connection.
 - Supervisor: Mr. Georges Salloum
 
 ## Status
-Week 1 gate passed (24 Oct). Current milestone: Week 3 (baseline retrieval and the 50-question evaluation set).
+Final phase: handbooks FAA-H-8083-15B and FAA-H-8083-25C are ingested (more can be added by an admin upload), the evaluation is finished (see docs/EVALUATION.md) and the application is deployed.
 
 ## Links
-- Deployed application: - Deployed application: https://flightwise-p7.azurewebsites.net (Azure App Service + Neon PostgreSQL/pgvector)
+- Deployed application: https://flightwise-p7.azurewebsites.net (Azure App Service + Neon PostgreSQL/pgvector)
 - Task board (Jira): https://net-team-tx469yp7.atlassian.net/browse/P7
 
 ## Documents

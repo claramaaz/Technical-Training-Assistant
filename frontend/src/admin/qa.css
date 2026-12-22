@@ -1,17 +1,22 @@
-/* QA queue list (P7-38), FlightWise colours. */
+/* QA queue (UC-04). */
+.qa-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin-bottom: 16px; }
+.qa-select { font-size: 13px; }
+.qa-select select { padding: 7px 10px; font-size: 15px; min-width: 190px; }
 .qa-note { color: var(--muted); margin: 0 0 12px; }
+.qa-help { margin-top: 16px; font-size: 14px; }
 .qa-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.qa-item { display: flex; gap: 14px; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.qa-item {
+  width: 100%; display: flex; gap: 14px; padding: 12px; text-align: left; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--ink);
+}
+.qa-item:hover { border-color: #b9c7db; box-shadow: var(--shadow); }
 .qa-thumb { width: 120px; height: 90px; object-fit: contain; background: var(--grey); border-radius: var(--radius-s); flex-shrink: 0; }
-.qa-body { min-width: 0; font-size: 14px; }
-.qa-body p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.qa-body { min-width: 0; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
 .qa-source { color: var(--muted); }
-.qa-caption { font-weight: 600; font-size: 15px; }
+.qa-caption { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.qa-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .qa-label { font-weight: 600; }
 .qa-meta { color: var(--muted); font-size: 13px; }
-.qa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
-.qa-help { margin-top: 16px; font-size: 14px; }
-.btn-small { min-height: 34px; padding: 5px 12px; font-size: 14px; }
 .figure-number {
   display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 999px;
   background: var(--navy-tint); color: var(--navy); font-weight: 600; font-size: 13px;
@@ -19,4 +24,26 @@
 @media (max-width: 480px) {
   .qa-item { flex-direction: column; }
   .qa-thumb { width: 100%; height: 160px; }
+}
+
+/* Review window */
+.qa-dialog .source-head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qa-removed-chip { font-size: 12px; }
+.qa-body-grid { align-content: start; }
+.qa-span { grid-column: 1 / -1; }
+.qa-panel { background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 12px 14px; }
+.qa-panel h3 { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
+.qa-data { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
+.qa-data dt { color: var(--muted); }
+.qa-data dd { margin: 0; overflow-wrap: anywhere; }
+.qa-form { display: grid; gap: 12px; }
+.qa-wide { grid-column: 1 / -1; }
+.qa-reports, .qa-history { margin: 0; padding-left: 18px; font-size: 14px; }
+.qa-reports li, .qa-history > li { margin-bottom: 8px; }
+.qa-history ul { margin: 4px 0 0; padding-left: 18px; color: #3a4554; }
+.source-foot.qa-actions-bar { justify-content: flex-start; gap: 8px; }
+.btn.qa-danger { color: var(--danger); border-color: #f1b8b2; }
+.btn.qa-danger:hover { background: var(--danger-bg); }
+@media (min-width: 760px) {
+  .qa-form { grid-template-columns: repeat(3, 1fr); }
 }

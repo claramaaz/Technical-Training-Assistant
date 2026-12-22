@@ -1,4 +1,4 @@
-"""FastAPI app: POST /login, POST /chat, POST /ratings, GET /admin/analytics, POST/GET /admin/documents, GET /admin/ingestion-jobs/{id}, POST /flags, GET /admin/flags, POST /admin/flags/{id}/dismiss, POST /logout, GET /me, GET /admin/ping, GET /search, GET /answer, GET /figures/{id}/image, GET /figures/{id}/thumbnail,
+"""FastAPI app: POST /login, POST /chat, POST /ratings, GET /admin/analytics, GET /admin/coverage, GET /admin/qa, GET /admin/figures/{id}, POST /admin/figures/{id}/review, POST/GET /admin/documents, GET /admin/ingestion-jobs/{id}, POST /flags, GET /admin/flags, POST /admin/flags/{id}/dismiss, POST /logout, GET /me, GET /admin/ping, GET /search, GET /answer, GET /figures/{id}/image, GET /figures/{id}/thumbnail,
 GET /figures/{id}/page-image, GET /health,
 and the React page at /
 (the built files in frontend/dist; create them with: cd frontend && npm run build).
@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import analytics, auth, embedding, flags, ingest_jobs, ratings, retrieval
+from backend import analytics, auth, coverage, embedding, flags, ingest_jobs, qa, ratings, retrieval
 from backend.answer import generate_answer
 from backend.chat import chat_turn
 from backend.query_log import elapsed_ms, log_query
@@ -247,6 +247,76 @@ def rate_answer(body: RatingBody, user=Depends(auth.current_user)):
     if result == ratings.UNKNOWN_USER:
         raise HTTPException(status_code=401, detail="Not authenticated")
     return {"status": "saved", "rating": body.rating}
+
+
+@app.get("/admin/qa")
+def admin_qa(status: str = "open", reason: str = "all", handbook: str | None = None,
+             user=Depends(auth.require_admin)):
+    # UC-04 step 1: the QA queue, one item per figure, filtered by status, reason and handbook.
+    try:
+        return qa.queue(status, reason, handbook or None)
+    except qa.QAError as exc:
+        raise HTTPException(status_code=exc.args[1], detail=exc.args[0]) from None
+
+
+@app.get("/admin/figures/{figure_id}")
+def admin_figure(figure_id: int, user=Depends(auth.require_admin)):
+    # UC-04 step 2: the figure, its caption, page, paragraphs, the questions that triggered the reports,
+    # and its history (who changed what and when).
+    found = qa.figure_detail(figure_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail="figure not found")
+    return found
+
+
+class ReviewBody(BaseModel):
+    action: Literal["confirm", "correct", "remove", "restore", "note"]
+    caption: str | None = Field(default=None, max_length=1000)
+    figure_number: str | None = Field(default=None, max_length=12)
+    printed_page: str | None = Field(default=None, max_length=20)
+    pdf_page: int | None = Field(default=None, ge=1)
+    passage: str | None = Field(default=None, max_length=5000)
+    note: str | None = Field(default=None, max_length=1000)
+
+
+@app.post("/admin/figures/{figure_id}/review")
+def admin_review_figure(figure_id: int, body: ReviewBody, user=Depends(auth.require_admin)):
+    # UC-04 steps 4-6 and A1, A2: confirm, correct, remove, restore, or leave a note. Recorded with the
+    # admin and the time; a correction is re-embedded so later searches use it (503 if the embedding
+    # service fails: nothing is saved then).
+    fields = body.model_dump(exclude_none=True, exclude={"action", "note"})
+    try:
+        return qa.review(figure_id, user["id"], body.action, fields, body.note)
+    except qa.QAError as exc:
+        raise HTTPException(status_code=exc.args[1], detail=exc.args[0]) from None
+    except embedding.EmbeddingError as exc:
+        raise HTTPException(status_code=503, detail=f"embedding service unavailable, nothing was saved ({exc})") from None
+
+
+@app.get("/admin/figures/{figure_id}/{kind}")
+def admin_figure_file(figure_id: int, kind: Literal["image", "thumbnail", "page-image"],
+                      user=Depends(auth.require_admin)):
+    # The images of any figure, removed ones included, for the QA page (Admins only).
+    path = qa.file_for(figure_id, kind)
+    if path is None:
+        raise HTTPException(status_code=404, detail="image not found")
+    return FileResponse(path, headers={"Cache-Control": "private, max-age=3600"})
+
+
+@app.get("/admin/coverage")
+def admin_coverage(user=Depends(auth.require_admin)):
+    # FR-006 / UC-08: per handbook and chapter, pages processed, figures extracted, captions bound,
+    # figures to review and figures reported by learners. Admins only (403 for a Learner).
+    return coverage.summary()
+
+
+@app.get("/admin/coverage/{handbook_id}/chapters/{chapter}")
+def admin_coverage_chapter(handbook_id: str, chapter: str, user=Depends(auth.require_admin)):
+    # UC-08 step 4: the figures of one chapter, problem figures first.
+    found = coverage.chapter_figures(handbook_id, chapter)
+    if found is None:
+        raise HTTPException(status_code=404, detail="no figures in this chapter")
+    return found
 
 
 @app.get("/admin/analytics")

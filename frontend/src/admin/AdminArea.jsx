@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ADMIN_PAGES } from "./adminPages.js";
 import PageHead from "./PageHead.jsx";
 import Analytics from "./Analytics.jsx";
+import Coverage from "./Coverage.jsx";
 import QaQueue from "./QaQueue.jsx";
 import Sources from "./Sources.jsx";
 import "./qa.css";
@@ -41,6 +42,7 @@ export default function AdminArea({ route, onSessionExpired }) {
   if (!page) return <p className="admin-status">This page does not exist. Choose a page in the menu.</p>;
   if (page.path === "/admin/sources") return <Sources page={page} onSessionExpired={onSessionExpired} />;
   if (page.path === "/admin/qa") return <QaQueue page={page} onSessionExpired={onSessionExpired} />;
+  if (page.path === "/admin/coverage") return <Coverage page={page} onSessionExpired={onSessionExpired} />;
   if (page.path === "/admin/analytics") return <Analytics page={page} onSessionExpired={onSessionExpired} />;
   return <AdminPage page={page} />;
 }

@@ -14,26 +14,13 @@ export const ADMIN_PAGES = [
     path: "/admin/qa",
     title: "QA queue",
     requirement: "FR-003 · UC-03, UC-04",
-    purpose: "Review figures that a learner flagged as wrong, that matched with low confidence, or that have no caption.",
-    willDo: [
-      "Filter the queue by reason, handbook and status",
-      "Compare a figure with the original handbook page",
-      "Correct its caption, page or reference, edit its tags, or remove it",
-      "See who changed what and when",
-    ],
-    empty: "When a learner presses \"Wrong figure\" on an answer, the figure appears here with the question it was returned for. The figure keeps appearing in answers.",
+    purpose: "Check figures that learners reported or that extraction marked for review, compare them with the handbook page, then confirm, correct or remove them.",
   },
   {
     path: "/admin/coverage",
     title: "Coverage",
     requirement: "FR-006 · UC-08",
-    purpose: "See which handbooks and chapters are covered, and how well their figures were extracted.",
-    willDo: [
-      "For each handbook and chapter: pages processed, figures extracted, captions bound, figures flagged",
-      "Spot gaps, such as a chapter with no figures or many unbound ones",
-      "Open a chapter to list its figures and send problem figures to the QA queue",
-    ],
-    empty: "Coverage is not computed yet. The Sources page already lists each handbook with its number of figures.",
+    purpose: "See, for each handbook and chapter, how many pages were processed and how well their figures were extracted. Open a chapter to check its figures.",
   },
   {
     path: "/admin/analytics",

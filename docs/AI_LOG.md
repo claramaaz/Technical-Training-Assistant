@@ -574,3 +574,14 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What was wrong, and how it was caught:** the answer model saw only each figure's caption and first citing paragraph, often cut at 600 characters (read in the database). With excerpts on, the first question took 72.64 s because bge-small was loaded then (seen in the measurement; `warm_up()` now loads it).
 - **How we checked it:** tests/test_chat_quality.py and test_chat.py, full pytest: 520 passed; a small sample only: 6 answerable messages and 8 no-answer questions, before and after (EVALUATION, last section). This is not a full evaluation. The answers are NOT yet judged by a person: `evaluation/chat_quality_judge.md`.
 - **Commit / PR:** branch `feat/chat-quality`
+
+### 2026-12-23 - Re-ingest of a loaded handbook, backend (UC-01 A5, T20; FR-001, UC-04, BR-003)
+- **Who:** Clara
+- **Tool:** Claude Code (design, code, tests, local run)
+- **What we asked:** when a handbook is already loaded, offer cancel or re-ingest; a failed re-ingest must keep the old data; warn what happens to the admin's figure corrections; keep the current page working.
+- **What came back:** `POST /admin/documents` still answers 409 (now with `code: "already_loaded"` and the number of corrected and removed figures); the same form with `reingest=true` replaces the handbook. The new PDF is processed under the staging id `<id>.reingest`; `ingestion/reingest.py` then swaps the files (old ones renamed `.old-<date>`, not deleted) and replaces the rows in one transaction.
+- **Our choice (not in the SRS):** admin work is kept. Figures are updated in place by figure number; a corrected figure keeps its corrected fields, a removed one stays removed, a figure missing from the new PDF is hidden with a history note and can be restored.
+- **What was wrong, and how it was caught:** the first version left the old "already loaded" check in `save_upload` (NameError, caught by the tests). `load_db.py --reset` could not be used: it deletes the figures and, by cascade, their reports and history.
+- **How we checked it:** tests/test_reingest.py (10 tests); full pytest: 530 passed. On the local database, one temporary 30-page handbook with the bge model: upload, correction of one figure, re-ingest (same figure ids, correction kept), then a re-ingest with a simulated database loss (rows and files unchanged); the temporary handbook was deleted afterwards. NOT checked: on Azure / Neon, with the Gemini model, or with a really different edition of a PDF.
+- **Known limitations:** the old files use disk space until someone removes them; vectors of the chunks for the API model and CLIP image vectors (both unused by the live search) must be recomputed after a re-ingest.
+- **Commit / PR:** branch `feat/t20-fr003-t29`

@@ -3,6 +3,9 @@ supervisor meeting of 13 Nov 2026: "the admin uploads the documents from the int
 
 save_upload(...)   checks the form and the file, writes data/raw/<id>.pdf and data/raw/<id>.meta.json
                    (source URL, licence, retrieval date, sha256: BR-001) and creates a job "queued".
+                   A handbook already in the database is refused (409) unless reingest is asked
+                   (UC-01 A5): then the files get the staging id and ingestion/reingest.py replaces
+                   the old data only at the end.
 start(job_id)      runs the job in a background thread. Jobs run ONE AT A TIME (a lock): ingestion is
                    heavy (PDF, images, embeddings) and two jobs would fight for the same CPU and files.
 run_job(job_id)    the ingestion steps, the same commands as by hand (docs/LOCAL_DATA.md), in order.
@@ -31,6 +34,7 @@ from backend import embedding
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ingestion"))
 from migrate import connection_string  # noqa: E402
+from reingest import SUFFIX, staging_id  # noqa: E402
 
 DSN = None                       # None = the configured database; tests set their own
 RAW_DIR = ROOT / "data" / "raw"
@@ -43,7 +47,12 @@ _lock = threading.Lock()
 
 
 class UploadError(Exception):
-    """The upload is refused; args[0] is a message for the admin, args[1] the HTTP status."""
+    """The upload is refused; args[0] is a message for the admin, args[1] the HTTP status and
+    extra more fields for the response body."""
+
+    def __init__(self, message, status, **extra):
+        super().__init__(message, status)
+        self.extra = extra
 
 
 def steps(handbook_id, model=None):
@@ -68,6 +77,13 @@ def steps(handbook_id, model=None):
     return out
 
 
+def reingest_steps(handbook_id, model=None):
+    """UC-01 A5: the same extraction under the staging id, then one step that replaces the handbook
+    (database, page images, thumbnails and API embeddings: ingestion/reingest.py)."""
+    extraction = steps(staging_id(handbook_id), model)[:5]
+    return extraction + [("replace handbook", [sys.executable, "ingestion/reingest.py", handbook_id])]
+
+
 def _connect():
     return psycopg.connect(DSN or connection_string())
 
@@ -76,7 +92,7 @@ def clean_form(handbook_id, title, source_url, licence, retrieved_at):
     """The form values, trimmed and checked (BR-001: source URL, licence and retrieval date required)."""
     handbook_id, title = (handbook_id or "").strip(), " ".join((title or "").split())
     source_url, licence = (source_url or "").strip(), " ".join((licence or "").split())
-    if not ID_PATTERN.match(handbook_id) or ".." in handbook_id:
+    if not ID_PATTERN.match(handbook_id) or ".." in handbook_id or SUFFIX in handbook_id.lower():
         raise UploadError("id: 3 to 60 letters, digits, '-', '_' or '.', for example FAA-H-8083-3C", 422)
     if not title or len(title) > 300:
         raise UploadError("title is required (at most 300 characters)", 422)
@@ -93,22 +109,47 @@ def clean_form(handbook_id, title, source_url, licence, retrieved_at):
     return handbook_id, title, source_url, licence, day
 
 
-def _known(conn, handbook_id):
-    if conn.execute("SELECT 1 FROM documents WHERE lower(id) = lower(%s)", (handbook_id,)).fetchone():
-        return True
+def _stored_id(conn, handbook_id):
+    """The id as stored if this handbook is already in the database, whatever the letter case."""
+    row = conn.execute("SELECT id FROM documents WHERE lower(id) = lower(%s)", (handbook_id,)).fetchone()
+    return row[0] if row else None
+
+
+def _being_loaded(conn, handbook_id):
     return conn.execute("""SELECT 1 FROM ingestion_jobs WHERE lower(document_id) = lower(%s)
                            AND status IN ('queued', 'running')""", (handbook_id,)).fetchone() is not None
 
 
-def save_upload(fileobj, handbook_id, title, source_url, licence, retrieved_at, user_id, raw_dir=None):
+def _already_loaded(conn, handbook_id):
+    """The 409 of UC-01 A5: nothing was stored (cancel = do nothing); says what re-ingest does."""
+    corrected, removed = conn.execute(
+        """SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM figure_reviews r
+                                                 WHERE r.figure_id = f.id AND r.action = 'corrected')),
+                  count(*) FILTER (WHERE f.hidden)
+           FROM figures f WHERE f.document_id = %s""", (handbook_id,)).fetchone()
+    return UploadError(
+        f"{handbook_id} is already loaded: nothing was changed. You can cancel, or re-ingest it. "
+        f"Re-ingest keeps the admin work ({corrected} corrected and {removed} removed figures); a corrected "
+        "caption or page is not updated from the new PDF, and a figure missing from the new PDF is hidden",
+        409, code="already_loaded", corrected_figures=corrected, removed_figures=removed)
+
+
+def save_upload(fileobj, handbook_id, title, source_url, licence, retrieved_at, user_id, raw_dir=None,
+                reingest=False):
     """Check and store the upload, create the job. Returns the job id. Raises UploadError."""
     handbook_id, title, source_url, licence, day = clean_form(handbook_id, title, source_url, licence, retrieved_at)
-    raw_dir = Path(raw_dir or RAW_DIR)
     with _connect() as conn:
-        if _known(conn, handbook_id):
-            raise UploadError(f"{handbook_id} is already loaded or being loaded", 409)
+        if _being_loaded(conn, handbook_id):
+            raise UploadError(f"{handbook_id} is already being loaded: wait until its job ends", 409)
+        stored = _stored_id(conn, handbook_id)
+        if stored and not reingest:
+            raise _already_loaded(conn, stored)
+    # A re-ingest writes under the staging id: the PDF in use is not touched until the new data is ready.
+    file_id = staging_id(stored) if stored else handbook_id
+    handbook_id = stored or handbook_id
+    raw_dir = Path(raw_dir or RAW_DIR)
     raw_dir.mkdir(parents=True, exist_ok=True)
-    pdf_path, partial = raw_dir / f"{handbook_id}.pdf", raw_dir / f"{handbook_id}.pdf.part"
+    pdf_path, partial = raw_dir / f"{file_id}.pdf", raw_dir / f"{file_id}.pdf.part"
     sha, size = hashlib.sha256(), 0
     try:
         with open(partial, "wb") as out:
@@ -127,14 +168,15 @@ def save_upload(fileobj, handbook_id, title, source_url, licence, retrieved_at, 
         partial.replace(pdf_path)
     finally:
         partial.unlink(missing_ok=True)
-    meta = {"id": handbook_id, "title": title, "source_url": source_url, "licence": licence,
+    meta = {"id": file_id, "title": title, "source_url": source_url, "licence": licence,
             "retrieved_at": day.isoformat(), "bytes": size, "sha256": sha.hexdigest(),
             "uploaded_by_admin": True, "uploaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    (raw_dir / f"{handbook_id}.meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    (raw_dir / f"{file_id}.meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     with _connect() as conn:
         return conn.execute("""INSERT INTO ingestion_jobs (document_id, title, steps_total, created_by)
                                VALUES (%s, %s, %s, %s) RETURNING id""",
-                            (handbook_id, title, len(steps(handbook_id)), user_id)).fetchone()[0]
+                            (handbook_id, title, len((reingest_steps if stored else steps)(handbook_id)),
+                             user_id)).fetchone()[0]
 
 
 def _update(job_id, **fields):
@@ -170,10 +212,13 @@ def create_reindex_job(handbook_id, user_id):
 
 def run_job(job_id, run=subprocess.run, on_done=None, todo=None):
     """Run every step of the job. A step that exits with an error stops the job ("failed").
-    todo: the steps; default = the ingestion steps of the job's handbook."""
+    todo: the steps; default = the ingestion steps of the job's handbook, or the re-ingest steps if
+    it is already in the database (save_upload only accepts that when re-ingest was asked)."""
     with _connect() as conn:
         handbook_id = conn.execute("SELECT document_id FROM ingestion_jobs WHERE id = %s", (job_id,)).fetchone()[0]
-    todo = todo or steps(handbook_id)
+        replacing = todo is None and _stored_id(conn, handbook_id) is not None
+    todo = todo or (reingest_steps if replacing else steps)(handbook_id)
+    report_id = staging_id(handbook_id) if replacing else handbook_id
     _update(job_id, status="running", started_at=datetime.now(timezone.utc), steps_total=len(todo))
     for done, (name, command) in enumerate(todo):
         _update(job_id, step=name, steps_done=done)
@@ -183,7 +228,7 @@ def run_job(job_id, run=subprocess.run, on_done=None, todo=None):
         except (OSError, subprocess.TimeoutExpired) as exc:
             failed, output = True, f"{type(exc).__name__}: {exc}"
         if name == "extract figures" and not failed:
-            report = read_report(handbook_id)
+            report = read_report(report_id)
             if report is not None:
                 _update(job_id, report=Jsonb(report))
         if failed:

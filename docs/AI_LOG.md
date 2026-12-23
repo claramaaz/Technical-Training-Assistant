@@ -603,3 +603,12 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What came back:** the embedding call is the largest part of `/search`; `backend/embedding.py` now reuses one HTTP connection (120 s keep-alive). Thresholds and ranking unchanged.
 - **How we checked it:** timings before and after on the local database with the real Gemini API (EVALUATION, "Search time"): `/search` median 662 ms -> 477 ms (8 questions each); 1 new test; full pytest passed. NOT measured on Azure / Neon.
 - **Commit / PR:** branch `feat/t20-fr003-t29`
+
+### 2026-12-23 - Chat prompt v5 and re-check of the blocked pitot errors (FR-009, BR-002, BR-004)
+- **Who:** Clara
+- **Tool:** Claude Code (text check against the handbook pages, prompt, measurement, sentence-by-sentence check)
+- **What we asked:** fix answers that move a pitot blockage to the altimeter / VSI and drop the drain-hole condition, with a general rule, natural answers, and no pitot-specific text in the prompt.
+- **What came back:** `chat_answer_v5` (v4 kept); the measurement script also saves the passages sent to the model.
+- **What was wrong, and how it was caught:** v5 did not fix the errors reliably: the drain-hole condition is still missing in several sentences, one sentence still extends a static blockage effect to a pitot blockage, and there is one invented mechanism (details in EVALUATION.md). Caught by reading every sentence against the passages sent.
+- **How we checked it:** full pytest passed; rerun of the same 6 messages and 8 no-answer questions, excerpts off and on. This is a re-check on the same questions used to find the problem, checked by AI, not an independent human evaluation. No human judgement yet.
+- **Commit / PR:** branch `feat/chat-quality`

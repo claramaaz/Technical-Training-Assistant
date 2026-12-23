@@ -573,3 +573,39 @@ Measured on a laptop with the local database and the real Gemini API, one user. 
 **Change.** `backend/embedding.py` uses one HTTP client, keeping an idle connection for 120 s. Thresholds and ranking are unchanged (same request, same vector). After idle pauses of 15, 60 and 180 s the connection was reused; after 300 s a new one was opened, with no error and no retry. A first question after more than 120 s idle gains nothing.
 
 **Not changed.** The chat (`POST /chat`, the learner page) also waits for the LLM: median 3.27 s end to end in the local query log (5 answers, older runs), so the LLM is its largest part. A database connection pool could save part of the 63 ms per connection, more with a remote database; not done, because Neon closes idle connections and it could not be tested there. `GET /search` times exclude the query log write (one more database connection). Page loading on a slow connection is frontend work (T29, Mia).
+
+## Chat prompt v5: re-check of the blocked pitot errors (23 December 2026, FR-009, BR-004)
+
+**This is a re-check on the same questions that were used to find the problem, checked by AI (Claude), not an independent human evaluation.** 6 answerable messages and 8 no-answer questions, one run each. A sentence-by-sentence reading against the passages the model was given (now saved in `results.json`, field `request`).
+
+**Problem found in the v4 answers** (AI text check of the cited pages, confirmed on 15B p.5-2/5-3 and 25C p.8-10/8-11): (1) C13 said a blocked pitot tube causes errors in the VSI or altimeter; only a blocked static system affects them. (2) C08 and C13 said a blocked pitot makes the airspeed drop to zero without the condition that the drain hole stays open.
+
+**Change.** `chat_answer_v5` (v4 kept): short deductions are allowed; an effect must not be moved to another instrument or system; conditions must stay in the same sentence. Nothing about pitot tubes is in the prompt. Figure ranking and thresholds unchanged.
+
+Runs `evaluation/runs/2026-12-23-chat-quality-v5-{off,on}/`, commit ae7c2cb.
+
+| 6 answerable, 8 no-answer | v4 off | v5 off | v4 on | v5 on |
+| --- | --- | --- | --- | --- |
+| Tokens per turn, mean / largest | 1516 / 1931 | 1661 / 2029 | 1751 / 2152 | 1949 / 2366 |
+| Response time, median / largest (s) | 1.59 / 3.29 | 1.62 / 2.02 | 2.17 / 72.64 | 2.14 / 41.26 |
+| Answers written by the LLM | 6 / 6 | 6 / 6 | 6 / 6 | 6 / 6 |
+| No-answer questions refused | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 |
+
+(41.26 s: first question with excerpts in a new process, which loads bge-small.)
+
+**Result: the two errors are reduced in places but NOT fixed.**
+
+| Still wrong in v5 | Where |
+| --- | --- |
+| Blocked pitot **or** static side said to make "these instruments" (ASI, altimeter, VSI) erroneous | on C02 |
+| "Blockages in either the pitot or static ports ... can produce errors in the ASI and VSI" (same error, softer) | off C08 |
+| "Reads / drops to zero" without the drain-hole condition | off C08, off C13 (2 sentences), on C08 ("may read zero"), on C13 (1st sentence; the 2nd gives the condition) |
+| Invented mechanism: the altimeter compares with "a calibrated pressure reference inside the instrument" | on C08 |
+| Example of the figure turned into a rule: the VOR indicator shows "whether the aircraft is on the 360° or 180° radial" | off C05 |
+| "Slowly falls to zero" cited to the 25C passage, which does not say "slowly" (15B says slowly, 25C "very quickly") | on C13 |
+
+Smaller, mostly true but not in the cited passage: thrust/drag and lift/weight "oppose" each other (off C01, on C01); directions of lift, weight, thrust and drag (C07, both); static ports "on the aircraft skin", pitot tube "facing forward", diaphragm, altimeter and VSI functions (C02, C08); "keeping the accuracy within 1°" adds a causal link (off C05); "1,000 feet altitude" drops "above ground level" (on C05).
+
+**What was right:** C13 no longer says a blocked pitot affects the altimeter or VSI (both runs); with excerpts on, it gives the case where both holes are blocked (ASI acts like an altimeter).
+
+**Reading.** A prompt rule alone is not enough for this model and these passages. Two likely causes, not yet tested: stored figure passages are cut (one starts in the middle of a sentence, without its condition), and one passage lists several causes and effects in one sentence ("Errors in the ASI and VSI almost always indicate a blockage of the pitot tube, the static port(s), or both"). With excerpts off, the model never receives the case where both holes are blocked. The answer guard (BR-004) checks citations and numbers only, not meaning.

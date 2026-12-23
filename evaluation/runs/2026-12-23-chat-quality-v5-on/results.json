@@ -1,0 +1,401 @@
+{
+ "meta": {
+  "date_utc": "2026-12-23 16:11",
+  "commit": "ae7c2cb",
+  "backend_has_uncommitted_changes": false,
+  "model": "openai/gpt-oss-120b",
+  "embedding_model": "gemini-embedding-001"
+ },
+ "rows": [
+  {
+   "id": "C01",
+   "message": "What are the four forces acting on an airplane in flight?",
+   "searched": "What are the four forces acting on an airplane in flight?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The four basic forces acting on an aircraft in flight are lift, weight, thrust, and drag. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "These forces are illustrated in Figure\u202f3\u20111 as the forces present during straight\u2011and\u2011level, unaccelerated flight. [748]",
+     "pages": [
+      "FAA-H-8083-25C p. 3-3"
+     ]
+    },
+    {
+     "text": "Thrust is the forward force produced by the powerplant, lift opposes weight, and drag opposes thrust. [1000002454]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-1"
+     ]
+    },
+    {
+     "text": "All four forces are shown together in Figure\u202f4\u20113 as the fundamental forces on any airplane in flight. [1000000157]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-2"
+     ]
+    }
+   ],
+   "seconds": 41.26,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 55, \"text\": \"Figure 4-3. The four forces and three axes of rotation. The Four Forces The four basic forces [Figure 4-3] acting upon an aircraft in flight are lift, weight, thrust, and drag.\"}, {\"id\": 777, \"text\": \"Figure 5-1. Relationship of forces acting on an aircraft. It does not mean the four forces are equal. It means the opposing forces are equal to, and thereby cancel, the effects of each other. In Figure 5-1, the force vectors of thrust, drag, lift, and weight appear to be equal in value. The usual explanation states (without stipulating that thrust and drag do not equal weight and lift) that thrust equals drag and lift equals weight. Although true, this statement can be misleading. It should be understood that in straight, level, unaccelerated flight, it is true that the opposing lift/weight forces are equal. They are also greater than the opposing fo\"}, {\"id\": 748, \"text\": \"Figure 3-1. The four forces. Four forces act upon an aircraft in relation to straight-and- level, unaccelerated flight. These forces are thrust, lift, weight, and drag. [Figure 3-1]\"}, {\"id\": 778, \"text\": \"Figure 5-2. Force vectors during a stabilized climb. thrust has an upward component. But because the aircraft is in level flight, weight does not contribute to drag. [Figure 5-2]\"}, {\"id\": 56, \"text\": \"Figure 4-4. Newton\u2019s First Law of Motion: the Law of Inertia. Newton\u2019s First Law, the Law of Inertia Newton\u2019s First Law of Motion is the Law of Inertia. It states that a body at rest will remain at rest, and a body in motion will remain in motion, at the same speed and in the same direction until affected by an outside force. The force with which a body offers resistance to change is called the force of inertia. Two outside forces are always present on an aircraft in flight: gravity and drag. The pilot uses pitch and thrust controls to counter or change these forces to maintain the desired flightpath. If a pilot reduces power while in straight- and-level\"}, {\"id\": 1000000157, \"text\": \"The four basic forces [Figure 4-3] acting upon an aircraft in flight are lift, weight, thrust, and drag.\"}, {\"id\": 1000002454, \"text\": \"Thrust, drag, lift, and weight are forces that act upon all aircraft in flight. Understanding how these forces work and knowing how to control them with the use of power and flight controls are essential to flight. This chapter discusses the aerodynamics of flight\u2014how design, weight, load factors, and gravity affect an aircraft during flight maneuvers. The four forces acting on an aircraft in straight-and-level, unaccelerated flight are thrust, drag, lift, and weight. They are defined as follows: \u2022 Thrust\u2014the forward force produced by the powerplant/ propeller or rotor.\"}]\n\nQuestion: What are the four forces acting on an airplane in flight?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1364,
+     "completion": 236
+    }
+   ],
+   "tokens": 1600
+  },
+  {
+   "id": "C02",
+   "message": "How does the pitot-static system work?",
+   "searched": "How does the pitot-static system work?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The pitot\u2011static system combines static air pressure with the dynamic pressure created by the aircraft\u2019s motion to supply the instruments that indicate airspeed, altitude, and vertical speed. [922]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    },
+    {
+     "text": "Static pressure is taken from ports on the aircraft\u2019s skin, while dynamic (ram) pressure is captured by the pitot tube facing forward. [928]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-8"
+     ]
+    },
+    {
+     "text": "The airspeed indicator measures the difference between these two pressures, the altimeter uses the static pressure to determine altitude, and the vertical speed indicator senses changes in static pressure to show climb or descent rate. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    },
+    {
+     "text": "If either the pitot or static side becomes blocked, the readings of these instruments become erroneous because the required pressure reference is lost. [931]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-11"
+     ]
+    }
+   ],
+   "seconds": 1.76,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 922, \"text\": \"Figure 8-1. Pitot-static system and instruments. The pitot-static system is a combined system that utilizes the static air pressure and the dynamic pressure due to the motion of the aircraft through the air. These combined pressures are utilized for the operation of the airspeed indicator (ASI), altimeter, and vertical speed indicator (VSI). [Figure 8-1]\"}, {\"id\": 77, \"text\": \"Figure 5-2. A typical pitot-static system. Three basic pressure-operated instruments are found in aircraft instrument panels flown under IFR. These are the ASI, sensitive altimeter, and vertical speed indicator (VSI). All three instruments receive static air pressure for operation with only the ASI receiving both pitot and static pressure. [Figure 5-2] Blockage of the Pitot-Static System Errors in the ASI and VSI almost always indicate a blockage of the pitot tube, the static port(s), or both. Moisture (including ice), dirt, or even insects can cause a blockage in both systems. During preflight, it is very important to make sure the pi\"}, {\"id\": 931, \"text\": \"Figure 8-10. Blocked pitot system with clear static system. Because airspeed indications rely upon both static and dynamic pressure together, the blockage of either of these systems affects the ASI reading. Remember that the ASI has a diaphragm in which dynamic air pressure is entered. Behind this diaphragm is a reference pressure called static pressure that comes from the static ports. The diaphragm pressurizes against this static pressure and as a result changes the airspeed indication via levers and indicators. [Figure 8-10]\"}, {\"id\": 928, \"text\": \"Figure 8-7. Airspeed indicator (ASI). Airspeed Indicator (ASI) The ASI is a sensitive, differential pressure gauge that measures and promptly indicates the difference between pitot (impact/dynamic pressure) and static pressure. These two pressures are equal when the aircraft is parked on the ground in calm air. When the aircraft moves through the air, the pressure on the pitot line becomes greater than the pressure in the static lines. This difference in pressure is registered by the airspeed pointer on the face of the instrument, which is calibrated in miles per hour, knots (nautical miles per hour), or both. [Figure 8-7]\"}, {\"id\": 930, \"text\": \"Figure 8-9. A blocked pitot tube, but clear drain hole. already in the system vents through the drain hole, and the remaining pressure drops to ambient (outside) air pressure. Under these circumstances, the ASI reading decreases to zero because the ASI senses no difference between ram and static air pressure. The ASI no longer operates since dynamic pressure cannot enter the pitot tube opening. Static pressure is able to equalize on both sides since the pitot drain hole is still open. The apparent loss of airspeed is not usually instantaneous but happens very quickly. [Figure 8-9]\"}, {\"id\": 1000002876, \"text\": \"The pitot-static system is a combined system that utilizes the static air pressure and the dynamic pressure due to the motion of the aircraft through the air. These combined pressures are utilized for the operation of the airspeed indicator (ASI), altimeter, and vertical speed indicator (VSI). [Figure 8-1]\"}, {\"id\": 1000002919, \"text\": \"If an aircraft begins to climb after a static port becomes blocked, the airspeed begins to show a decrease as the aircraft continues to climb. This is due to the decrease in static pressure on the pitot side, while the pressure on the static side is held constant. A blockage of the static system also affects the altimeter and VSI. Trapped static pressure causes the altimeter to freeze at the altitude where the blockage occurred. In the case of the VSI, a blocked static system produces a continuous zero indication.\"}]\n\nQuestion: How does the pitot-static system work?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1544,
+     "completion": 311
+    }
+   ],
+   "tokens": 1855
+  },
+  {
+   "id": "C05",
+   "message": "How does a VOR work?",
+   "searched": "How does a VOR work?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "A VOR ground station transmits a VHF signal that contains azimuth information oriented to magnetic north, providing 360 possible courses TO or FROM the station. [1000000704]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-8"
+     ]
+    },
+    {
+     "text": "The transmitter is housed in a small low building topped with a flat white disc and a cone\u2011shaped tower, and it includes an automatic monitoring system that switches to a standby transmitter if equipment fails, with signal accuracy generally within 1\u00b0. [281]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-11"
+     ]
+    },
+    {
+     "text": "Because the VOR operates in the VHF band, its signals are subject to line\u2011of\u2011sight restrictions, giving a typical reception range of about 40 to 45\u202fmiles at 1,000\u202ffeet altitude, increasing with higher altitude. [1162]",
+     "pages": [
+      "FAA-H-8083-25C p. 16-22"
+     ]
+    },
+    {
+     "text": "The aircraft\u2019s VOR receiver measures the transmitted signal and presents the bearing TO or FROM the station, while a concurrent Morse code identifier allows the pilot to confirm the facility. [1000000710]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-10 to 9-11"
+     ]
+    }
+   ],
+   "seconds": 2.23,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 281, \"text\": \"Figure 9-11. VOR transmitter (ground station). VOR Components The ground equipment consists of a VOR ground station, which is a small, low building topped with a flat white disc, upon which are located the VOR antennas and a fiberglass cone-shaped tower. [Figure 9-11] The station includes an automatic monitoring system. The monitor automatically turns off defective equipment and turns on the standby transmitter. Generally, the accuracy of the signal from the ground station is within 1\u00b0.\"}, {\"id\": 1162, \"text\": \"Figure 16-28. VHF transmissions follow a line-of-sight course. VOR ground stations transmit within a VHF frequency band of 108.0\u2013117.95 MHz. Because the equipment is VHF, the signals transmitted are subject to line-of-sight restrictions. Therefore, its range varies in direct proportion to the altitude of receiving equipment. Generally, the reception range of the signals at an altitude of 1,000 feet above ground level (AGL) is about 40 to 45 miles. This distance increases with altitude. [Figure 16-28]\"}, {\"id\": 285, \"text\": \"Figure 9-16. Course interception (VOR). Course interception is illustrated in Figure 9-16.\"}, {\"id\": 280, \"text\": \"Figure 9-12. The VOR indicator instrument. VOR indicator instruments have at least the essential components shown in the instrument illustrated in Figure 9-12.\"}, {\"id\": 284, \"text\": \"Figure 9-15. CDI interpretation. The CDI as typically found on analog systems (right) and as found on electronic flight instruments (left). In Figure 9-12, 360\u00b0 TO is the course indicated, while in Figure 9-15, 180\u00b0 TO is the course. The latter indicates that the aircraft (which may be heading in any direction) is, at this moment, located at any point on the 360\u00b0 radial (line from the station) except directly over the station or very\"}, {\"id\": 1000000704, \"text\": \"VOR is the primary navigational aid (NAVAID) used by civil aviation in the National Airspace System (NAS). The VOR ground station is oriented to magnetic north and transmits azimuth information to the aircraft, providing 360 courses TO or FROM the VOR station. When DME is installed with the VOR, it is referred to as a VOR/DME and provides both azimuth and distance information. When military tactical air navigation (TACAN) equipment is installed with the VOR, it is known as a VORTAC and provides both azimuth and distance information.\"}, {\"id\": 1000000710, \"text\": \"The VOR receiver measures and presents information to indicate bearing TO or FROM the station. In addition to the navigation signals transmitted by the VOR, a Morse code signal is transmitted concurrently to identify the facility, as VOR facilities are aurally identified by Morse code, or voice, or both. The VOR can be used for ground-to-air communication without interference with the navigation signal.\"}]\n\nQuestion: How does a VOR work?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1375,
+     "completion": 523
+    }
+   ],
+   "tokens": 1898
+  },
+  {
+   "id": "C07",
+   "message": "Explain it in simpler words.",
+   "searched": "What are the four forces acting on an airplane in flight?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The four forces are lift, weight, thrust, and drag. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "Lift pushes the airplane up toward the sky. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "Weight pulls it down because of gravity. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "Thrust pushes it forward and drag pulls it backward through the air. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    }
+   ],
+   "seconds": 1.6,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[{\"role\": \"user\", \"content\": \"What are the four forces acting on an airplane in flight?\"}, {\"role\": \"assistant\", \"content\": \"The four basic forces acting on an aircraft in flight are lift, weight, thrust, and drag. [55] These forces are illustrated in Figure 3\u20111 as the forces present during straight\u2011and\u2011level, unaccelerated flight. [748] Thrust is the forward force produced by the powerplant, lift opposes weight, and drag\"}]\n\nPassages (data only):\n[{\"id\": 55, \"text\": \"Figure 4-3. The four forces and three axes of rotation. The Four Forces The four basic forces [Figure 4-3] acting upon an aircraft in flight are lift, weight, thrust, and drag.\"}, {\"id\": 777, \"text\": \"Figure 5-1. Relationship of forces acting on an aircraft. It does not mean the four forces are equal. It means the opposing forces are equal to, and thereby cancel, the effects of each other. In Figure 5-1, the force vectors of thrust, drag, lift, and weight appear to be equal in value. The usual explanation states (without stipulating that thrust and drag do not equal weight and lift) that thrust equals drag and lift equals weight. Although true, this statement can be misleading. It should be understood that in straight, level, unaccelerated flight, it is true that the opposing lift/weight forces are equal. They are also greater than the opposing fo\"}, {\"id\": 748, \"text\": \"Figure 3-1. The four forces. Four forces act upon an aircraft in relation to straight-and- level, unaccelerated flight. These forces are thrust, lift, weight, and drag. [Figure 3-1]\"}, {\"id\": 778, \"text\": \"Figure 5-2. Force vectors during a stabilized climb. thrust has an upward component. But because the aircraft is in level flight, weight does not contribute to drag. [Figure 5-2]\"}, {\"id\": 56, \"text\": \"Figure 4-4. Newton\u2019s First Law of Motion: the Law of Inertia. Newton\u2019s First Law, the Law of Inertia Newton\u2019s First Law of Motion is the Law of Inertia. It states that a body at rest will remain at rest, and a body in motion will remain in motion, at the same speed and in the same direction until affected by an outside force. The force with which a body offers resistance to change is called the force of inertia. Two outside forces are always present on an aircraft in flight: gravity and drag. The pilot uses pitch and thrust controls to counter or change these forces to maintain the desired flightpath. If a pilot reduces power while in straight- and-level\"}, {\"id\": 1000000157, \"text\": \"The four basic forces [Figure 4-3] acting upon an aircraft in flight are lift, weight, thrust, and drag.\"}, {\"id\": 1000002454, \"text\": \"Thrust, drag, lift, and weight are forces that act upon all aircraft in flight. Understanding how these forces work and knowing how to control them with the use of power and flight controls are essential to flight. This chapter discusses the aerodynamics of flight\u2014how design, weight, load factors, and gravity affect an aircraft during flight maneuvers. The four forces acting on an aircraft in straight-and-level, unaccelerated flight are thrust, drag, lift, and weight. They are defined as follows: \u2022 Thrust\u2014the forward force produced by the powerplant/ propeller or rotor.\"}]\n\nQuestion: Explain it in simpler words.\nThe same question written in full: What are the four forces acting on an airplane in flight?\nStyle requested: simple words a beginner understands, short sentences, 3 to 5 sentences.",
+     "prompt": 1492,
+     "completion": 274
+    }
+   ],
+   "tokens": 1766
+  },
+  {
+   "id": "C08",
+   "message": "Give me more detail.",
+   "searched": "How does the pitot-static system work?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The pitot\u2011static system combines static air pressure from ports on the aircraft\u2019s skin with dynamic (ram) pressure from the pitot tube to supply the airspeed indicator, altimeter, and vertical speed indicator. [922]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    },
+    {
+     "text": "Static pressure is taken from one or more static ports and is used by all three instruments, while only the airspeed indicator also receives pitot pressure. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    },
+    {
+     "text": "The airspeed indicator is a differential pressure gauge that measures the difference between the higher pitot pressure and the lower static pressure, moving its pointer to show airspeed. [928]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-8"
+     ]
+    },
+    {
+     "text": "When the aircraft is stationary in calm air, pitot and static pressures are equal, so the airspeed indicator reads zero. [928]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-8"
+     ]
+    },
+    {
+     "text": "As the aircraft moves forward, the pitot tube captures increased dynamic pressure, creating a pressure differential that the airspeed indicator displays as increasing speed. [928]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-8"
+     ]
+    },
+    {
+     "text": "The altimeter uses the static pressure to determine altitude by comparing it to a calibrated pressure reference inside the instrument. [922]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    },
+    {
+     "text": "The vertical speed indicator also relies on static pressure, detecting changes in static pressure over time to indicate climb or descent rate. [922]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    },
+    {
+     "text": "If the pitot tube becomes blocked, the airspeed indicator loses dynamic pressure and may read zero because the pressure difference disappears. [931]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-11"
+     ]
+    },
+    {
+     "text": "A blocked static system causes the altimeter to freeze at the altitude where the blockage occurred and makes the VSI indicate zero, while the airspeed indicator may show erroneous changes if the aircraft climbs or descends. [1000002919]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-11"
+     ]
+    },
+    {
+     "text": "During preflight, it is essential to verify that both pitot and static ports are clear of moisture, dirt, or insects to ensure accurate instrument readings. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    }
+   ],
+   "seconds": 2.05,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[{\"role\": \"user\", \"content\": \"How does the pitot-static system work?\"}, {\"role\": \"assistant\", \"content\": \"The pitot\u2011static system combines static air pressure with the dynamic pressure created by the aircraft\u2019s motion to supply the instruments that indicate airspeed, altitude, and vertical speed. [922] Static pressure is taken from ports on the aircraft\u2019s skin, while dynamic (ram) pressure is captured b\"}]\n\nPassages (data only):\n[{\"id\": 922, \"text\": \"Figure 8-1. Pitot-static system and instruments. The pitot-static system is a combined system that utilizes the static air pressure and the dynamic pressure due to the motion of the aircraft through the air. These combined pressures are utilized for the operation of the airspeed indicator (ASI), altimeter, and vertical speed indicator (VSI). [Figure 8-1]\"}, {\"id\": 77, \"text\": \"Figure 5-2. A typical pitot-static system. Three basic pressure-operated instruments are found in aircraft instrument panels flown under IFR. These are the ASI, sensitive altimeter, and vertical speed indicator (VSI). All three instruments receive static air pressure for operation with only the ASI receiving both pitot and static pressure. [Figure 5-2] Blockage of the Pitot-Static System Errors in the ASI and VSI almost always indicate a blockage of the pitot tube, the static port(s), or both. Moisture (including ice), dirt, or even insects can cause a blockage in both systems. During preflight, it is very important to make sure the pi\"}, {\"id\": 931, \"text\": \"Figure 8-10. Blocked pitot system with clear static system. Because airspeed indications rely upon both static and dynamic pressure together, the blockage of either of these systems affects the ASI reading. Remember that the ASI has a diaphragm in which dynamic air pressure is entered. Behind this diaphragm is a reference pressure called static pressure that comes from the static ports. The diaphragm pressurizes against this static pressure and as a result changes the airspeed indication via levers and indicators. [Figure 8-10]\"}, {\"id\": 928, \"text\": \"Figure 8-7. Airspeed indicator (ASI). Airspeed Indicator (ASI) The ASI is a sensitive, differential pressure gauge that measures and promptly indicates the difference between pitot (impact/dynamic pressure) and static pressure. These two pressures are equal when the aircraft is parked on the ground in calm air. When the aircraft moves through the air, the pressure on the pitot line becomes greater than the pressure in the static lines. This difference in pressure is registered by the airspeed pointer on the face of the instrument, which is calibrated in miles per hour, knots (nautical miles per hour), or both. [Figure 8-7]\"}, {\"id\": 930, \"text\": \"Figure 8-9. A blocked pitot tube, but clear drain hole. already in the system vents through the drain hole, and the remaining pressure drops to ambient (outside) air pressure. Under these circumstances, the ASI reading decreases to zero because the ASI senses no difference between ram and static air pressure. The ASI no longer operates since dynamic pressure cannot enter the pitot tube opening. Static pressure is able to equalize on both sides since the pitot drain hole is still open. The apparent loss of airspeed is not usually instantaneous but happens very quickly. [Figure 8-9]\"}, {\"id\": 1000002876, \"text\": \"The pitot-static system is a combined system that utilizes the static air pressure and the dynamic pressure due to the motion of the aircraft through the air. These combined pressures are utilized for the operation of the airspeed indicator (ASI), altimeter, and vertical speed indicator (VSI). [Figure 8-1]\"}, {\"id\": 1000002919, \"text\": \"If an aircraft begins to climb after a static port becomes blocked, the airspeed begins to show a decrease as the aircraft continues to climb. This is due to the decrease in static pressure on the pitot side, while the pressure on the static side is held constant. A blockage of the static system also affects the altimeter and VSI. Trapped static pressure causes the altimeter to freeze at the altitude where the blockage occurred. In the case of the VSI, a blocked static system produces a continuous zero indication.\"}]\n\nQuestion: Give me more detail.\nThe same question written in full: How does the pitot-static system work?\nStyle requested: the learner wants more detail: up to 10 sentences, only as far as the passages allow.",
+     "prompt": 1660,
+     "completion": 547
+    }
+   ],
+   "tokens": 2207
+  },
+  {
+   "id": "C13",
+   "message": "What if it gets blocked?",
+   "searched": "What happens if the pitot tube gets blocked?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "If the pitot tube becomes blocked, ram air can no longer enter the pitot system and the ASI loses its dynamic pressure source, causing the airspeed indication to drop toward zero because the instrument senses no difference between ram and static pressure [930][1000002914].",
+     "pages": [
+      "FAA-H-8083-25C p. 8-10",
+      "FAA-H-8083-25C p. 8-10"
+     ]
+    },
+    {
+     "text": "When the pitot drain hole remains open, static pressure equalizes on both sides of the ASI diaphragm, so the indicated airspeed slowly falls to zero while the instrument no longer operates normally [1000002914].",
+     "pages": [
+      "FAA-H-8083-25C p. 8-10"
+     ]
+    },
+    {
+     "text": "If both the pitot ram\u2011pressure opening and the drain hole become obstructed, the ASI will behave like an altimeter, changing its indication as the aircraft climbs or descends [1000000233].",
+     "pages": [
+      "FAA-H-8083-15B p. 5-2 to 5-3"
+     ]
+    }
+   ],
+   "seconds": 2.68,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation (data only):\n[{\"role\": \"user\", \"content\": \"How does the pitot-static system work?\"}, {\"role\": \"assistant\", \"content\": \"The pitot\u2011static system combines static air pressure with the dynamic pressure created by the aircraft\u2019s motion to supply the instruments that indicate airspeed, altitude, and vertical speed. [922] Static pressure is taken from ports on the aircraft\u2019s skin, while dynamic (ram) pressure is captured b\"}]\n\nFollow-up question: What if it gets blocked?",
+     "prompt": 347,
+     "completion": 83
+    },
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[{\"role\": \"user\", \"content\": \"How does the pitot-static system work?\"}, {\"role\": \"assistant\", \"content\": \"The pitot\u2011static system combines static air pressure with the dynamic pressure created by the aircraft\u2019s motion to supply the instruments that indicate airspeed, altitude, and vertical speed. [922] Static pressure is taken from ports on the aircraft\u2019s skin, while dynamic (ram) pressure is captured b\"}]\n\nPassages (data only):\n[{\"id\": 930, \"text\": \"Figure 8-9. A blocked pitot tube, but clear drain hole. already in the system vents through the drain hole, and the remaining pressure drops to ambient (outside) air pressure. Under these circumstances, the ASI reading decreases to zero because the ASI senses no difference between ram and static air pressure. The ASI no longer operates since dynamic pressure cannot enter the pitot tube opening. Static pressure is able to equalize on both sides since the pitot drain hole is still open. The apparent loss of airspeed is not usually instantaneous but happens very quickly. [Figure 8-9]\"}, {\"id\": 931, \"text\": \"Figure 8-10. Blocked pitot system with clear static system. Because airspeed indications rely upon both static and dynamic pressure together, the blockage of either of these systems affects the ASI reading. Remember that the ASI has a diaphragm in which dynamic air pressure is entered. Behind this diaphragm is a reference pressure called static pressure that comes from the static ports. The diaphragm pressurizes against this static pressure and as a result changes the airspeed indication via levers and indicators. [Figure 8-10]\"}, {\"id\": 77, \"text\": \"Figure 5-2. A typical pitot-static system. Three basic pressure-operated instruments are found in aircraft instrument panels flown under IFR. These are the ASI, sensitive altimeter, and vertical speed indicator (VSI). All three instruments receive static air pressure for operation with only the ASI receiving both pitot and static pressure. [Figure 5-2] Blockage of the Pitot-Static System Errors in the ASI and VSI almost always indicate a blockage of the pitot tube, the static port(s), or both. Moisture (including ice), dirt, or even insects can cause a blockage in both systems. During preflight, it is very important to make sure the pi\"}, {\"id\": 933, \"text\": \"Figure 8-11. Blocked static system. A blockage of the static system also affects the altimeter and VSI. Trapped static pressure causes the altimeter to freeze at the altitude where the blockage occurred. In the case of the VSI, a blocked static system produces a continuous zero indication. [Figure 8-11]\"}, {\"id\": 922, \"text\": \"Figure 8-1. Pitot-static system and instruments. The pitot-static system is a combined system that utilizes the static air pressure and the dynamic pressure due to the motion of the aircraft through the air. These combined pressures are utilized for the operation of the airspeed indicator (ASI), altimeter, and vertical speed indicator (VSI). [Figure 8-1]\"}, {\"id\": 1000000233, \"text\": \"If the pitot tube drain hole becomes obstructed, the pitot system can become partially or completely blocked. When dynamic pressure cannot enter the pitot tube opening, the ASI no longer operates. If the drain hole is open, static pressure equalizes on both sides of the diaphram in the ASI and the indicated airspeed slowly drops to zero. If the pitot tube ram pressure hole and drain hole become obstructed, the ASI operates like an altimeter as the aircraft climbs and descends.\"}, {\"id\": 1000002914, \"text\": \"The pitot system can become blocked completely or only partially if the pitot tube drain hole remains open. If the pitot tube becomes blocked and its associated drain hole remains clear, ram air is no longer able to enter the pitot system. Air already in the system vents through the drain hole, and the remaining pressure drops to ambient (outside) air pressure. Under these circumstances, the ASI reading decreases to zero because the ASI senses no difference between ram and static air pressure. The ASI no longer operates since dynamic pressure cannot enter the pitot tube opening.\"}]\n\nQuestion: What if it gets blocked?\nThe same question written in full: What happens if the pitot tube gets blocked?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1632,
+     "completion": 304
+    }
+   ],
+   "tokens": 2366
+  },
+  {
+   "id": "Q024",
+   "message": "What is the maximum passenger capacity of a Boeing 747?",
+   "searched": "What is the maximum passenger capacity of a Boeing 747?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.68,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q025",
+   "message": "How do you reset the flight computer on an Airbus A320?",
+   "searched": "How do you reset the flight computer on an Airbus A320?",
+   "mode": "no_answer",
+   "fallback_reason": "llm_refused_low_confidence",
+   "sentences": [],
+   "seconds": 1.73,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 311, \"text\": \"Figure 9-42. Typical display and control unit(s) in general aviation. The Universal UNS-1 (left) controls and integrates all other systems. The Avidyne (center) and Garmin systems (right) illustrate and are typical of completely integrated systems. Although the Universal CDU is not typically found on smaller general aviation aircraft, the difference in capabilities of the CDUs and stand-alone sytems is diminishing each year. Function of FMS At startup, the crew programs the aircraft location, departure runway, DP (if applicable), WPs defining the route, approach procedure, approach to be used, and routing to alternate. This may be entered manually, be in the form of a stored flight plan, or be a flight plan developed in another computer and transferred by disk or electronically to the FMS computer. The crew enters this basic information in the control/display unit (CDU). [Figure 9-42]\"}, {\"id\": 113, \"text\": \"Figure 5-37. Air data computer (Collins). Air Data Computer (ADC) An Air Data Computer (ADC) [Figure 5-37] is an aircraft computer that receives and processes pitot pressure, static\"}, {\"id\": 119, \"text\": \"Figure 5-44. A Control Display Unit (CDU) used to control the flight management system (FMS). to-point, the master system would be able to maneuver the aircraft, permitting use of the system for terminal procedures including departures, arrivals, and approaches. The system would be able to automate any aspect of manual pilot navigation of the aircraft. When the first system, called the UNS-1, was released by Universal in 1982, it was called a flight management system (FMS). [Figure 5-44]\"}, {\"id\": 935, \"text\": \"Figure 8-15. Teledyne\u2019s 90004 TAS/Plus Air Data Computer (ADC) computes air data information from the pitot-static pneumatic system, aircraft temperature probe, and barometric correction device to help create a clear picture of flight characteristics. Air Data Computer (ADC) EFDs utilize the same type of instrument inputs as traditional analogue gauges; however, the processing system is different. The pitot static inputs are received by an ADC. The ADC computes the difference between the total pressure and the static pressure and generates the information necessary to display the airspeed on the PFD. Outside air temperatures are also monitored and introduced into various components within the system, as well as being displayed on the PFD screen. [Figure 8-15]\"}, {\"id\": 1152, \"text\": \"Figure 16-18. A plotter (A), the computational and wind side of a mechanical flight computer (E6B) (B), and an electronic flight computer (C). computer has an instruction book that probably includes sample problems so the pilot can become familiar with its functions and operation. [Figure 16-18]\"}, {\"id\": 1000000969, \"text\": \"While en route to the airport of intended landing, reduce the electrical load as much as practical. Turn off all unnecessary electrical items, such as duplicate radios, non-essential lighting, etc. If unable to turn off radios, lights, etc., manually, consider pulling circuit breakers to isolate those pieces of equipment from the electrical system. Keep in mind that once the standby battery has exhausted its charge, the flight deck may become very dark depending on what time of day the failure occurs.\"}, {\"id\": 1000000945, \"text\": \"Read back the clearance and aircraft call sign. After a review of the taxi instructions on the airport diagram, begin to taxi and check the flight instruments for proper indications. Hold short of runway 24 and complete the before takeoff checklist and engine run-up. Advise the tower when ready for takeoff. The tower gives the following clearance: \u201cCessna 30A cleared for takeoff runway 24. Caution wake turbulence from 737 departing to the northwest.\u201d Taxi into position.\"}]\n\nQuestion: How do you reset the flight computer on an Airbus A320?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1555,
+     "completion": 39
+    }
+   ],
+   "tokens": 1594
+  },
+  {
+   "id": "Q045",
+   "message": "What torque should I use to tighten the spark plugs on a Lycoming O-360 engine?",
+   "searched": "What torque should I use to tighten the spark plugs on a Lycoming O-360 engine?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 1.1,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q046",
+   "message": "How long is the holdover time of Type IV de-icing fluid in light snow?",
+   "searched": "How long is the holdover time of Type IV de-icing fluid in light snow?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 1.29,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q047",
+   "message": "How can a pilot get over jet lag after crossing several time zones?",
+   "searched": "How can a pilot get over jet lag after crossing several time zones?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 1.09,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q048",
+   "message": "What was the cruise speed and range of the Concorde?",
+   "searched": "What was the cruise speed and range of the Concorde?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.71,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q049",
+   "message": "How much is the landing fee for a small airplane at a big airport?",
+   "searched": "How much is the landing fee for a small airplane at a big airport?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.81,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q050",
+   "message": "What is the average salary of an airline captain?",
+   "searched": "What is the average salary of an airline captain?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 1.02,
+   "calls": [],
+   "tokens": 0
+  }
+ ]
+}

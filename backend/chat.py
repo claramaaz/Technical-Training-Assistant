@@ -43,7 +43,7 @@ from backend.retrieval import NO_ANSWER
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 REWRITE_PROMPT = PROMPTS / "chat_rewrite_v2.txt"   # v1 kept (EVALUATION 3.9)
-ANSWER_PROMPT = PROMPTS / "chat_answer_v4.txt"      # v3 kept (EVALUATION 3.9)
+ANSWER_PROMPT = PROMPTS / "chat_answer_v5.txt"      # v3, v4 kept (EVALUATION)
 
 MAX_HISTORY_MESSAGES = 20     # the last 10 questions and their answers
 MAX_HISTORY_CHARS = 2000      # per message

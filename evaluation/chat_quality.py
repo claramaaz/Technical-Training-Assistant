@@ -45,7 +45,9 @@ def record_usage(calls):
         response = post(url, **kwargs)
         if "/chat/completions" in url:
             usage = response.json().get("usage") if response.status_code == 200 else None
+            messages = (kwargs.get("json") or {}).get("messages") or [{}]
             calls.append({"status": response.status_code,
+                          "request": messages[-1].get("content", ""),   # the passages the model was given
                           "prompt": (usage or {}).get("prompt_tokens", 0),
                           "completion": (usage or {}).get("completion_tokens", 0)})
         return response

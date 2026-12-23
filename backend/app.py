@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import analytics, auth, coverage, embedding, flags, ingest_jobs, qa, ratings, retrieval
+from backend import analytics, auth, coverage, embedding, flags, ingest_jobs, passages, qa, ratings, retrieval
 from backend.answer import generate_answer
 from backend.chat import chat_turn
 from backend.query_log import elapsed_ms, log_query
@@ -183,7 +183,7 @@ def answer(q: str = Query(..., min_length=1, max_length=500), k: int = Query(5, 
     query, start = q.strip(), time.perf_counter()
     try:
         found = retrieve(query, k)
-        answer_ = generate_answer(query, found["results"], found["reason"],
+        answer_ = generate_answer(query, passages.complete_results(found["results"]), found["reason"],
                                   confidence=found.get("confidence"))
         if answer_["mode"] == "no_answer" and found["results"]:
             # The LLM found no passage about the question on a low-confidence match (answer.py, rule 4).

@@ -199,7 +199,19 @@ def cut_at_sentence(text, limit):
     return short[:end + 1] if end > 0 else short
 
 
-def text_excerpts(question, n=2, max_chars=600, dsn=None):
+def cut_at_paragraph(text, limit):
+    """Whole paragraphs up to limit characters (at least the first one): no cut sentence or condition."""
+    kept, size = [], 0
+    for paragraph in text.split("\n\n"):
+        paragraph = " ".join(paragraph.split())
+        if kept and size + len(paragraph) > limit:
+            break
+        kept.append(paragraph)
+        size += len(paragraph)
+    return " ".join(kept)
+
+
+def text_excerpts(question, n=2, max_chars=1200, dsn=None):
     """The n handbook passages nearest to the question, each with handbook and page (BR-002)."""
     vector = _model().encode([QUERY_PREFIX + question], normalize_embeddings=True)[0]
     with connect(dsn or load_index().dsn) as conn:
@@ -209,7 +221,7 @@ def text_excerpts(question, n=2, max_chars=600, dsn=None):
         pages = [p for p in pages if p]
         page = pages[0] if len(pages) == 1 else f"{pages[0]} to {pages[-1]}"
         out.append({"id": EXCERPT_ID_BASE + chunk_id, "handbook_id": handbook_id, "handbook": handbook,
-                    "printed_page": page, "text": cut_at_sentence(" ".join(text.split()), max_chars)})
+                    "printed_page": page, "text": cut_at_paragraph(text, max_chars)})
     return out
 
 

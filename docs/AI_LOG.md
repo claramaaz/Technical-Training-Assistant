@@ -574,3 +574,12 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What was wrong, and how it was caught:** the answer model saw only each figure's caption and first citing paragraph, often cut at 600 characters (read in the database). With excerpts on, the first question took 72.64 s because bge-small was loaded then (seen in the measurement; `warm_up()` now loads it).
 - **How we checked it:** tests/test_chat_quality.py and test_chat.py, full pytest: 520 passed; a small sample only: 6 answerable messages and 8 no-answer questions, before and after (EVALUATION, last section). This is not a full evaluation. The answers are NOT yet judged by a person: `evaluation/chat_quality_judge.md`.
 - **Commit / PR:** branch `feat/chat-quality`
+
+### 2026-12-23 - Chat prompt v5 and re-check of the blocked pitot errors (FR-009, BR-002, BR-004)
+- **Who:** Clara
+- **Tool:** Claude Code (text check against the handbook pages, prompt, measurement, sentence-by-sentence check)
+- **What we asked:** fix answers that move a pitot blockage to the altimeter / VSI and drop the drain-hole condition, with a general rule, natural answers, and no pitot-specific text in the prompt.
+- **What came back:** `chat_answer_v5` (v4 kept); the measurement script also saves the passages sent to the model.
+- **What was wrong, and how it was caught:** v5 did not fix the errors reliably: the drain-hole condition is still missing in several sentences, one sentence still extends a static blockage effect to a pitot blockage, and there is one invented mechanism (details in EVALUATION.md). Caught by reading every sentence against the passages sent.
+- **How we checked it:** full pytest passed; rerun of the same 6 messages and 8 no-answer questions, excerpts off and on. This is a re-check on the same questions used to find the problem, checked by AI, not an independent human evaluation. No human judgement yet.
+- **Commit / PR:** branch `feat/chat-quality`

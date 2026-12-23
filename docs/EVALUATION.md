@@ -531,3 +531,26 @@ Still not in the top 5 with Gemini (both scopes): Q006 (15B 4-7), Q030 (25C 17-5
 - One run (embeddings are deterministic, so a re-run should give the same ranking).
 
 **Decision.** `gemini-embedding-001` replaces bge-small for ingestion and search (`EMBEDDING_MODEL=gemini-embedding-001`); the answer is still written by Groq `gpt-oss-120b`. bge-small vectors are kept in the database for the comparison. OpenAI `text-embedding-3-small` was not measured (paid account needed); it can be compared the same way with `ingestion/embed_text.py text-embedding-3-small`.
+
+## Chat answer quality: a small before / after check (23 December 2026, FR-009, NFR-001)
+
+**This is not a full evaluation.** Only 6 answerable messages and the 8 no-answer questions, one run each. No human has judged the answers yet (`evaluation/chat_quality_judge.md`). It gives no measure of correctness or of citation support.
+
+**What changed.** Prompts `chat_answer_v4` and `chat_rewrite_v2`, style requests, small talk, 10 exchanges of history with a token budget, `reasoning_effort=low`, and optional handbook text excerpts (`CHAT_TEXT_EXCERPTS`, off by default). Figure ranking and thresholds are unchanged.
+
+**How.** `python evaluation/chat_quality.py run <name> C01,C02,C05,C07,C08,C13`. Runs `evaluation/runs/2026-12-23-chat-quality-{before,after-off,after-on}/`. The "before" run asked 15 messages; only the 6 compared ones are reported (its code was commit 800141b; it is flagged "uncommitted changes" because files were edited while it ran). The 6 were chosen for coverage (3 first questions, 2 style requests, 1 follow-up), after the "before" run.
+
+| 6 answerable messages, 8 no-answer questions | before | after, excerpts off | after, excerpts on |
+| --- | --- | --- | --- |
+| Tokens per turn (rewrite + answer), mean | 2403 | 1516 | 1751 |
+| Tokens per turn, largest | 3179 | 1931 | 2152 |
+| Response time, median (s) | 2.55 | 1.59 | 2.17 |
+| Response time, largest (s) | 2.98 | 3.29 | 72.64 |
+| Answers written by the LLM | 6 / 6 | 6 / 6 | 6 / 6 |
+| No-answer questions refused | 8 / 8 | 8 / 8 | 8 / 8 |
+
+**Reading it.**
+- Every measured turn stays under 3,000 tokens. The 10-exchange history is checked by a test with an estimate, not measured with the API.
+- The 72.64 s is the first question with excerpts in a new process: it loads bge-small (27.6 s when timed alone; the rest was not explained). `warm_up()` now loads it at start-up when the excerpts are on. That change was not timed again, and the memory it needs on Azure was not checked.
+- Times were measured on a laptop with the local database, not on Azure.
+- Not measured: the other 9 messages with the new code, a long real conversation, several users at once, the Groq daily limit.

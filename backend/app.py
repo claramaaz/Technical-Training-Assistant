@@ -42,6 +42,8 @@ def warm_up():
         retrieval.embed_query("warm-up")  # loads the model (cached) and runs one encoding
         if retrieval.retrieval_mode() != "text":
             retrieval.embed_image_query("warm-up")  # P7-30: the CLIP model too, in image/joint mode
+        if embedding.setting("CHAT_TEXT_EXCERPTS").lower() == "on":
+            retrieval._model()          # the excerpts use bge-small: loading it takes about 30 s (NFR-001)
     except Exception as exc:
         log.warning("warm-up failed (%s): %s", type(exc).__name__, exc)
         return False
@@ -221,6 +223,9 @@ def chat(body: ChatBody):
     except Exception as exc:
         log_query("chat", message, elapsed_ms(start), error=exc)
         raise
+    if turn["answer"]["mode"] == "smalltalk":
+        turn["query_id"] = None     # "hello" is not a question: not in the analytics, nothing to rate
+        return turn
     found = {"results": turn["results"], "reason": turn["reason"]}
     if "confidence" in turn:
         found["confidence"] = turn["confidence"]

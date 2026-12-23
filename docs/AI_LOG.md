@@ -564,3 +564,13 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What was wrong, and how it was caught:** the loader required the CSV before looking at the upload's own information; the re-index kept the transaction opened by its first SELECT during the embedding calls.
 - **How we checked it:** 7 new tests (test_load_db, test_reindex); full pytest: 502 passed. On the local database: one full upload of a 30-page excerpt of FAA-H-8083-15B as TEST-UPLOAD with `handbooks.csv` renamed for the run (9/9 steps, searchable, 34 figures); the old re-index failed with `idle_in_transaction_session_timeout=1000`, the new one passed; TEST-UPLOAD deleted afterwards. NOT yet: upload and re-index on Azure with Neon. Still open: files under `data/` are probably lost when the Azure app restarts.
 - **Commit / PR:** branch `fix/upload-reindex`
+
+### 2026-12-23 - Chat answer quality and natural conversation (FR-009, BR-002, BR-004, NFR-001)
+- **Who:** Clara
+- **Tool:** Claude Code (diagnosis, code, prompts, tests, measurement script)
+- **What we asked:** more helpful answers that are still only from the handbooks, styles on request, greetings, 10 exchanges of history, a budget of about 3,000 tokens a turn, and no break of the current page.
+- **What came back:** prompts `chat_answer_v4` and `chat_rewrite_v2` (old versions kept), `backend/chat_style.py` (word rules, no LLM call), history shortened within a token budget, optional text excerpts with handbook and page (`CHAT_TEXT_EXCERPTS`, off by default until the page shows them), SPEC change log 1.5.
+- **Team decision, not confirmed by the supervisor:** image embeddings stay out of the live search (EVALUATION 3.7).
+- **What was wrong, and how it was caught:** the answer model saw only each figure's caption and first citing paragraph, often cut at 600 characters (read in the database). With excerpts on, the first question took 72.64 s because bge-small was loaded then (seen in the measurement; `warm_up()` now loads it).
+- **How we checked it:** tests/test_chat_quality.py and test_chat.py, full pytest: 520 passed; a small sample only: 6 answerable messages and 8 no-answer questions, before and after (EVALUATION, last section). This is not a full evaluation. The answers are NOT yet judged by a person: `evaluation/chat_quality_judge.md`.
+- **Commit / PR:** branch `feat/chat-quality`

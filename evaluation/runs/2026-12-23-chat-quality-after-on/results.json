@@ -1,0 +1,386 @@
+{
+ "meta": {
+  "date_utc": "2026-12-23 14:52",
+  "commit": "800141b",
+  "backend_has_uncommitted_changes": true,
+  "model": "openai/gpt-oss-120b",
+  "embedding_model": "gemini-embedding-001"
+ },
+ "rows": [
+  {
+   "id": "C01",
+   "message": "What are the four forces acting on an airplane in flight?",
+   "searched": "What are the four forces acting on an airplane in flight?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The four forces acting on an airplane in flight are lift, weight, thrust, and drag. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "These forces are illustrated in Figure\u202f3\u20111, which shows thrust, lift, weight, and drag as the basic forces for straight\u2011and\u2011level, unaccelerated flight. [748]",
+     "pages": [
+      "FAA-H-8083-25C p. 3-3"
+     ]
+    },
+    {
+     "text": "They are also listed in the text as the fundamental forces that affect every aircraft in flight. [1000002454]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-1"
+     ]
+    }
+   ],
+   "seconds": 72.64,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1193,
+     "completion": 231
+    }
+   ],
+   "tokens": 1424
+  },
+  {
+   "id": "C02",
+   "message": "How does the pitot-static system work?",
+   "searched": "How does the pitot-static system work?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The pitot\u2011static system combines static air pressure with the dynamic pressure created by the aircraft\u2019s motion. [922]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    },
+    {
+     "text": "It supplies these pressures to three basic pressure\u2011operated instruments: the airspeed indicator, the sensitive altimeter, and the vertical speed indicator. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    },
+    {
+     "text": "The airspeed indicator receives both pitot (dynamic) and static pressure, while the altimeter and VSI receive only static pressure. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    },
+    {
+     "text": "The static pressure is taken from ports on the aircraft\u2019s skin, and the pitot pressure is obtained from a forward\u2011facing tube that measures ram air pressure. [922]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    }
+   ],
+   "seconds": 3.05,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1373,
+     "completion": 458
+    }
+   ],
+   "tokens": 1831
+  },
+  {
+   "id": "C05",
+   "message": "How does a VOR work?",
+   "searched": "How does a VOR work?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "A VOR ground station transmits azimuth information oriented to magnetic north, giving the aircraft 360 possible courses TO or FROM the station. [1000000704]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-8"
+     ]
+    },
+    {
+     "text": "The aircraft\u2019s VOR receiver measures this signal and displays the bearing TO or FROM the station, while a concurrent Morse code identifier confirms the facility. [1000000710]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-10 to 9-11"
+     ]
+    },
+    {
+     "text": "Because VOR operates in the VHF band (108.0\u2013117.95\u202fMHz), its signals travel line\u2011of\u2011sight, so reception range increases with the altitude of the aircraft. [1162]",
+     "pages": [
+      "FAA-H-8083-25C p. 16-22"
+     ]
+    },
+    {
+     "text": "The ground equipment includes a low building with antennas and a monitoring system that automatically switches to a standby transmitter if needed. [281]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-11"
+     ]
+    }
+   ],
+   "seconds": 2.23,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1204,
+     "completion": 354
+    }
+   ],
+   "tokens": 1558
+  },
+  {
+   "id": "C07",
+   "message": "Explain it in simpler words.",
+   "searched": "What are the four forces acting on an airplane in flight?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The four forces are lift, weight, thrust, and drag. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "Lift pushes the airplane up toward the sky. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "Weight pulls the airplane down toward the ground. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "Thrust pushes the airplane forward through the air. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "Drag pulls the airplane backward, resisting its forward motion. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    }
+   ],
+   "seconds": 1.45,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1322,
+     "completion": 260
+    }
+   ],
+   "tokens": 1582
+  },
+  {
+   "id": "C08",
+   "message": "Give me more detail.",
+   "searched": "How does the pitot-static system work?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The pitot\u2011static system combines static air pressure with the dynamic pressure created by the aircraft\u2019s motion through the air. [922]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    },
+    {
+     "text": "It provides these pressures to three basic pressure\u2011operated instruments: the airspeed indicator, the sensitive altimeter, and the vertical speed indicator. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    },
+    {
+     "text": "All three instruments receive static air pressure, but only the airspeed indicator also receives pitot (dynamic) pressure. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    },
+    {
+     "text": "The pitot tube captures the impact pressure of the oncoming airflow, while the static ports sense the ambient atmospheric pressure. [922]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    },
+    {
+     "text": "The airspeed indicator measures the difference between pitot pressure and static pressure to display airspeed. [928]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-8"
+     ]
+    },
+    {
+     "text": "The altimeter uses the static pressure to indicate altitude, and the vertical speed indicator uses changes in static pressure to show rate of climb or descent. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    },
+    {
+     "text": "If the pitot tube becomes blocked, the airspeed indicator can read zero because no dynamic pressure reaches it. [931]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-11"
+     ]
+    },
+    {
+     "text": "A blocked static system causes the altimeter to freeze at the altitude where the blockage occurred and the VSI to indicate zero. [1000002919]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-11"
+     ]
+    },
+    {
+     "text": "During preflight, it is important to check that both the pitot tube and static ports are clear of moisture, dirt, or insects. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    }
+   ],
+   "seconds": 1.61,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1490,
+     "completion": 467
+    }
+   ],
+   "tokens": 1957
+  },
+  {
+   "id": "C13",
+   "message": "What if it gets blocked?",
+   "searched": "What if the pitot-static system gets blocked?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "If the pitot tube becomes blocked, the airspeed indicator will drop to zero because no dynamic pressure can enter, while the static pressure still equalizes, causing the ASI to stop operating. [1000002914]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-10"
+     ]
+    },
+    {
+     "text": "If the static ports become blocked, the altimeter will freeze at the altitude where the blockage occurred and the vertical speed indicator will continuously read zero. [933]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-12"
+     ]
+    },
+    {
+     "text": "A blockage of either the pitot or static system also produces errors in the other instruments that rely on those pressures, such as the VSI and altimeter when the pitot is blocked, and the ASI when the static is blocked. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    }
+   ],
+   "seconds": 2.1,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 348,
+     "completion": 60
+    },
+    {
+     "status": 200,
+     "prompt": 1462,
+     "completion": 282
+    }
+   ],
+   "tokens": 2152
+  },
+  {
+   "id": "Q024",
+   "message": "What is the maximum passenger capacity of a Boeing 747?",
+   "searched": "What is the maximum passenger capacity of a Boeing 747?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.65,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q025",
+   "message": "How do you reset the flight computer on an Airbus A320?",
+   "searched": "How do you reset the flight computer on an Airbus A320?",
+   "mode": "no_answer",
+   "fallback_reason": "llm_refused_low_confidence",
+   "sentences": [],
+   "seconds": 1.09,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1384,
+     "completion": 89
+    }
+   ],
+   "tokens": 1473
+  },
+  {
+   "id": "Q045",
+   "message": "What torque should I use to tighten the spark plugs on a Lycoming O-360 engine?",
+   "searched": "What torque should I use to tighten the spark plugs on a Lycoming O-360 engine?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.74,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q046",
+   "message": "How long is the holdover time of Type IV de-icing fluid in light snow?",
+   "searched": "How long is the holdover time of Type IV de-icing fluid in light snow?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.6,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q047",
+   "message": "How can a pilot get over jet lag after crossing several time zones?",
+   "searched": "How can a pilot get over jet lag after crossing several time zones?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.69,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q048",
+   "message": "What was the cruise speed and range of the Concorde?",
+   "searched": "What was the cruise speed and range of the Concorde?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.66,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q049",
+   "message": "How much is the landing fee for a small airplane at a big airport?",
+   "searched": "How much is the landing fee for a small airplane at a big airport?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.59,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q050",
+   "message": "What is the average salary of an airline captain?",
+   "searched": "What is the average salary of an airline captain?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.66,
+   "calls": [],
+   "tokens": 0
+  }
+ ]
+}

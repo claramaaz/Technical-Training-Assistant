@@ -104,10 +104,15 @@ def complete(messages, settings):
         "response_format": {"type": "json_object"},
         "messages": messages,
     }
+    # Optional limits, set by the chat only (backend/chat.py); /answer sends none of them.
+    if settings.get("MAX_TOKENS"):
+        body["max_completion_tokens"] = settings["MAX_TOKENS"]
+    if settings.get("REASONING_EFFORT") and "gpt-oss" in settings["LLM_MODEL"]:
+        body["reasoning_effort"] = settings["REASONING_EFFORT"]   # fewer hidden tokens, faster
     url = settings["LLM_BASE_URL"].rstrip("/") + "/chat/completions"
     try:
         for attempt in range(RATE_LIMIT_RETRIES + 1):
-            response = httpx.post(url, json=body, timeout=TIMEOUT_SECONDS,
+            response = httpx.post(url, json=body, timeout=settings.get("TIMEOUT") or TIMEOUT_SECONDS,
                                   headers={"Authorization": "Bearer " + settings["LLM_API_KEY"]})
             if response.status_code != 429 or attempt == RATE_LIMIT_RETRIES:
                 break

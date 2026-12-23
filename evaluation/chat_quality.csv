@@ -1,0 +1,16 @@
+id,after,message
+C01,,What are the four forces acting on an airplane in flight?
+C02,,How does the pitot-static system work?
+C03,,What causes carburetor icing?
+C04,,What is adverse yaw?
+C05,,How does a VOR work?
+C06,,What happens during a stall?
+C07,C01,Explain it in simpler words.
+C08,C02,Give me more detail.
+C09,C03,Summarize that.
+C10,C06,"How do I recover, step by step?"
+C11,C04,Can you give an example?
+C12,C05,How is it different from an NDB?
+C13,C02,What if it gets blocked?
+C14,C03,How can the pilot prevent it?
+C15,ALL,Can you summarize the part about the four forces?

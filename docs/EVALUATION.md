@@ -590,3 +590,43 @@ Smaller, mostly true but not in the cited passage: thrust/drag and lift/weight "
 **What was right:** C13 no longer says a blocked pitot affects the altimeter or VSI (both runs); with excerpts on, it gives the case where both holes are blocked (ASI acts like an altimeter).
 
 **Reading.** A prompt rule alone is not enough for this model and these passages. Two likely causes, not yet tested: stored figure passages are cut (one starts in the middle of a sentence, without its condition), and one passage lists several causes and effects in one sentence ("Errors in the ASI and VSI almost always indicate a blockage of the pitot tube, the static port(s), or both"). With excerpts off, the model never receives the case where both holes are blocked. The answer guard (BR-004) checks citations and numbers only, not meaning.
+
+## Chat: whole paragraphs and prompt v6 (23 December 2026, FR-009, BR-002, BR-004)
+
+**Checked by AI (Claude), sentence by sentence against the passages the model was given. Not an independent human evaluation.** One run each, excerpts off (the site's setting). Excerpts on was NOT measured: the Groq daily limit was reached.
+
+**Changes.**
+- `backend/passages.py`: the model gets the whole paragraphs of the handbook chunks that hold the stored passage (up to 1,500 characters, whole paragraphs only), in the chat and in `/answer`. The stored passage was cut at 600 characters by the extractor and could start in the middle of a sentence. Retrieval, ranking, thresholds and stored data are unchanged. On the local database, the paragraphs were found for 810 of 839 first passages; the others only lose their cut pieces; 5 still start with a small letter and 6 end without punctuation.
+- Excerpts (when on) are cut between paragraphs, not inside a sentence.
+- `chat_answer_v6` (v5 kept): no filled gaps; a statement about one thing or failure is not true of another; conditions stay in the sentence; answer the covered part.
+
+**Questions.** The 6 older answerable messages, the 8 no-answer questions, and 8 new ones in `evaluation/chat_quality_new8.csv`, written by an AI (Claude chat) before the fix, not by a human. `questions.csv` is unchanged.
+
+| Excerpts off | v5, cut passages | v5, whole paragraphs | v6, whole paragraphs |
+| --- | --- | --- | --- |
+| Runs | v5-off, new8-v5-base | r1-off, new8-r1 | r2-off, new8-r2, new8-r2-rest |
+| Tokens per turn, mean / largest (all 14) | not run together | 1732 / 2270 | 1874 / 2270 |
+| Response time, median / largest (s, all 14) | not run together | 1.54 / 9.56 | 1.58 / 3.36 |
+| No-answer questions refused | 8 / 8 | 8 / 8 | 8 / 8 |
+
+In `new8-r2`, N05 to N08 were refused by Groq (HTTP 429, 100 requests a day) and are NOT results; they were run again, 15 minutes apart, in `new8-r2-rest`.
+
+**The 8 new questions.** Answered: N01, N02, N03, N05, N06, N07. Refused: N08 (alternate static source; the passages found do not cover it). No written answer: N04 (stall and spin): no sentence passed the checks, so the page shows the passages themselves; same before the changes.
+
+**Still wrong with v6.**
+
+| Error | Where |
+| --- | --- |
+| "Blocked pitot, static clear: the reading drops to zero" without the drain-hole condition (another sentence of the same answer gives it) | C08 |
+| Blocked pitot tube given as a common cause of VSI errors | C13 |
+| Ice passage applied to frost ("even a thin layer of frost ...") | N06 |
+| "Slower acceleration, longer runway": not in the cited passage | N06 |
+| "To the left" and "when the propeller turns clockwise": not in the cited passages (true in general) | N05 |
+| "Azimuth"; "allowing the indicator to display the correct radial"; how the indicator is used: not in the cited passages | C05 |
+| Diaphragm, static ports, or ASI inputs cited to a passage that does not say it | C02, C08 |
+| Directions of lift, weight, thrust, drag: deduced, not written in the cited passage | C07 |
+| C13 covers only the pitot side of "it" (the static case is missing) | C13 |
+
+**v6 against v5 on the same passages** (my count): fewer invented statements (C01, C13, N03, N07 better); worse on C08 and N06. v6 is kept. After two rounds, a prompt is not enough to remove these errors.
+
+**Not done.** A second LLM call that checks each sentence against its passage (estimate, not measured: about 2,000 to 2,500 more tokens and 1 to 2 s per answer, and twice the requests against the 100 a day). `/answer` with whole paragraphs was not measured again.

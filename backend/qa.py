@@ -3,16 +3,17 @@
 queue(status, reason, handbook) -> {"items", "counts", "handbooks"}
     One item per FIGURE (several learner reports of the same figure are one item).
     status  "open"      not removed, and reported by a learner (open report), or marked for a human
-                        check by the extractor (needs_review), or without a bound caption
+                        check by the extractor (needs_review), or without a bound caption, or returned
+                        with low search confidence since the last admin action on it
             "resolved"  not removed, nothing open any more, and an admin acted on it
             "removed"   removed by an admin (hidden): excluded from every search, can be restored
     reason  "all" | "reported" (has learner reports) | "extraction" (needs_review or no caption)
+            | "low_confidence" (was the first figure of a low-confidence result, migration 015)
     handbook  a handbook id, or None for all
-    Figures matched with low search confidence cannot be listed yet: the query log keeps the best
-    score of a question but not which figure it was (see docs/AI_LOG.md).
 
 figure_detail(figure_id) -> the figure, its referencing paragraphs, its open reports with the
-    question that triggered them, and its history (who did what and when). None if unknown.
+    question that triggered them, the low-confidence questions, and its history (who did what and when).
+None if unknown.
 
 review(figure_id, admin_id, action, fields=None, note=None) -> figure_detail after the change
     "confirm"  the figure is right: open reports closed (dismissed), needs_review cleared
@@ -41,7 +42,7 @@ DSN = None          # None = the configured database; tests set their own
 IMAGE_ROOT = None   # None = data/extracted; tests set their own
 MAX_LISTED = 200
 STATUSES = ("open", "resolved", "removed")
-REASONS = ("all", "reported", "extraction")
+REASONS = ("all", "reported", "extraction", "low_confidence")
 ACTIONS = ("confirm", "correct", "remove", "restore", "note")
 FIGURE_NUMBER = re.compile(r"^[A-Za-z0-9]{1,4}-[A-Za-z0-9]{1,5}$")
 MAX_CAPTION, MAX_PASSAGE, MAX_PAGE, MAX_NOTE = 1000, 5000, 20, 1000
@@ -73,10 +74,16 @@ def _refresh_search():
 OPEN_REPORTS = "EXISTS (SELECT 1 FROM figure_flags fl WHERE fl.figure_id = f.id AND fl.status = 'open')"
 ANY_REPORT = "EXISTS (SELECT 1 FROM figure_flags fl WHERE fl.figure_id = f.id)"
 EXTRACTION = "(f.needs_review OR f.status <> 'bound')"
+# Low confidence has no row to close: a question is open while it is newer than the last admin action
+# on the figure (a note is not a decision).
+ANY_LOW = "EXISTS (SELECT 1 FROM query_log q WHERE q.low_confidence_figure_id = f.id)"
+OPEN_LOW_ROWS = """FROM query_log q WHERE q.low_confidence_figure_id = f.id AND q.asked_at > coalesce(
+    (SELECT max(r.created_at) FROM figure_reviews r WHERE r.figure_id = f.id AND r.action <> 'note'), '-infinity')"""
+OPEN_LOW = f"EXISTS (SELECT 1 {OPEN_LOW_ROWS})"
 REVIEWED = "EXISTS (SELECT 1 FROM figure_reviews r WHERE r.figure_id = f.id AND r.action <> 'note')"
 STATUS_SQL = {
-    "open": f"NOT f.hidden AND ({OPEN_REPORTS} OR {EXTRACTION})",
-    "resolved": f"NOT f.hidden AND NOT {OPEN_REPORTS} AND NOT {EXTRACTION} AND {REVIEWED}",
+    "open": f"NOT f.hidden AND ({OPEN_REPORTS} OR {EXTRACTION} OR {OPEN_LOW})",
+    "resolved": f"NOT f.hidden AND NOT {OPEN_REPORTS} AND NOT {EXTRACTION} AND NOT {OPEN_LOW} AND {REVIEWED}",
     "removed": "f.hidden",
 }
 
@@ -86,6 +93,8 @@ def _reason_sql(status, reason):
         return OPEN_REPORTS if status == "open" else ANY_REPORT
     if reason == "extraction":
         return EXTRACTION if status == "open" else f"NOT {ANY_REPORT}"
+    if reason == "low_confidence":
+        return OPEN_LOW if status == "open" else ANY_LOW
     return "true"
 
 
@@ -94,7 +103,8 @@ ITEM_SQL = f"""
            f.needs_review, f.hidden, f.thumbnail_path IS NOT NULL, d.source_url,
            (SELECT count(*) FROM figure_flags fl WHERE fl.figure_id = f.id AND fl.status = 'open'),
            (SELECT max(fl.flagged_at) FROM figure_flags fl WHERE fl.figure_id = f.id AND fl.status = 'open'),
-           lr.action, lr.created_at, u.email
+           lr.action, lr.created_at, u.email,
+           (SELECT count(*) {OPEN_LOW_ROWS})
     FROM figures f
     JOIN documents d ON d.id = f.document_id
     LEFT JOIN LATERAL (SELECT r.action, r.created_at, r.admin_id FROM figure_reviews r
@@ -104,12 +114,13 @@ ITEM_SQL = f"""
 
 def _item(row):
     (fid, hid, title, number, caption, printed, pdf_page, status, review, hidden, has_thumb, source_url,
-     reports, last_report, last_action, last_at, last_by) = row
-    reasons = (["reported"] if reports else []) + (["extraction"] if review or status != "bound" else [])
+     reports, last_report, last_action, last_at, last_by, low) = row
+    reasons = ((["reported"] if reports else []) + (["extraction"] if review or status != "bound" else [])
+               + (["low_confidence"] if low and not hidden else []))
     return {
         "id": fid, "handbook_id": hid, "handbook": title, "figure_number": number, "caption": caption,
         "printed_page": printed, "pdf_page": pdf_page, "status": status, "needs_review": review,
-        "hidden": hidden, "open_reports": reports, "reasons": reasons,
+        "hidden": hidden, "open_reports": reports, "reasons": reasons, "low_confidence_count": low,
         "last_report_at": last_report.isoformat() if last_report else None,
         "last_action": ({"action": last_action, "at": last_at.isoformat(), "by": last_by} if last_action else None),
         "image_url": f"/admin/figures/{fid}/image",
@@ -149,6 +160,10 @@ def figure_detail(figure_id, conn=None):
         """SELECT fl.id, fl.query, fl.reason, u.email, fl.flagged_at FROM figure_flags fl
            JOIN users u ON u.id = fl.user_id WHERE fl.figure_id = %s AND fl.status = 'open'
            ORDER BY fl.flagged_at DESC, fl.id DESC""", (figure_id,))]
+    item["low_confidence_queries"] = [
+        {"query": q, "score": s, "asked_at": at.isoformat()} for q, s, at in conn.execute(
+            """SELECT coalesce(q.rewritten_query, q.query), q.top_score, q.asked_at FROM query_log q
+               WHERE q.low_confidence_figure_id = %s ORDER BY q.asked_at DESC, q.id DESC LIMIT 10""", (figure_id,))]
     item["history"] = [{"action": a, "by": e, "at": at.isoformat(), "changes": c, "note": n}
                        for a, e, at, c, n in conn.execute(
         """SELECT r.action, u.email, r.created_at, r.changes, r.note FROM figure_reviews r

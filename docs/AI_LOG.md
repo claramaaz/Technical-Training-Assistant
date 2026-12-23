@@ -585,3 +585,13 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **How we checked it:** tests/test_reingest.py (10 tests); full pytest: 530 passed. On the local database, one temporary 30-page handbook with the bge model: upload, correction of one figure, re-ingest (same figure ids, correction kept), then a re-ingest with a simulated database loss (rows and files unchanged); the temporary handbook was deleted afterwards. NOT checked: on Azure / Neon, with the Gemini model, or with a really different edition of a PDF.
 - **Known limitations:** the old files use disk space until someone removes them; vectors of the chunks for the API model and CLIP image vectors (both unused by the live search) must be recomputed after a re-ingest.
 - **Commit / PR:** branch `feat/t20-fr003-t29`
+
+### 2026-12-23 - Low-confidence figures in the QA queue, backend (FR-003, UC-04, FR-002)
+- **Who:** Clara
+- **Tool:** Claude Code (code, migration, tests)
+- **What we asked:** record which figure was returned with low confidence and return these figures in the admin QA queue API.
+- **What came back:** migration 015 (`query_log.low_confidence_figure_id`); `GET /admin/qa` lists these figures in "open", with the new reason `low_confidence` and `low_confidence_count`; `GET /admin/figures/{id}` adds `low_confidence_queries` (last 10 questions and scores).
+- **Our choice (not in the SRS):** only the first figure of a low-confidence result is recorded. An item leaves "open" when an admin confirms, corrects, removes or restores the figure, and comes back if a new low-confidence question returns it.
+- **How we checked it:** 2 new tests in tests/test_qa.py; full pytest: 532 passed; migration 015 applied to the local database. NOT applied on Neon.
+- **Known limitations:** questions asked before migration 015 have no figure recorded. The current QA page lists these items but shows no chip for this reason (frontend, not changed).
+- **Commit / PR:** branch `feat/t20-fr003-t29`

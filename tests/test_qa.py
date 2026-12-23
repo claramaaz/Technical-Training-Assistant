@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import load_db
-from backend import auth, embedding, flags, qa
+from backend import auth, embedding, flags, qa, query_log
 from backend.app import app
 from test_load_db import HID, MODEL, make_handbook
 
@@ -230,3 +230,32 @@ def test_image_files_of_any_figure_stay_inside_the_image_folder(qa_db, tmp_path,
     db.execute("UPDATE figures SET image_path = '../../etc/passwd' WHERE id = %s", (f["2-1"],))
     db.commit()
     assert qa.file_for(f["2-1"], "image") is None
+
+
+# --- low search confidence (FR-003, migration 015) --------------------------------------------------
+
+def ask(monkeypatch, pg_test_dsn, figure_id, confidence="low"):
+    monkeypatch.setattr(query_log, "DSN", pg_test_dsn)
+    monkeypatch.setattr(query_log, "ENABLED", True)
+    found = {"results": [{"id": figure_id, "score": 0.65}], "confidence": confidence}
+    assert query_log.log_query("search", "weak question", 10, found=found)
+
+
+def test_low_confidence_figure_enters_the_queue_until_an_admin_acts(qa_db, pg_test_dsn, monkeypatch):
+    db, figures, _learner, admin, _ = qa_db
+    ask(monkeypatch, pg_test_dsn, figures["2-1"])
+    result = qa.queue("open", "low_confidence")
+    assert numbers(result) == ["2-1"]
+    assert result["items"][0]["reasons"] == ["low_confidence"] and result["items"][0]["low_confidence_count"] == 1
+    assert qa.figure_detail(figures["2-1"])["low_confidence_queries"][0]["query"] == "weak question"
+    qa.review(figures["2-1"], admin, "confirm")
+    assert numbers(qa.queue("open", "low_confidence")) == []
+    assert "2-1" in numbers(qa.queue("resolved", "low_confidence"))
+    ask(monkeypatch, pg_test_dsn, figures["2-1"])          # asked again after the decision: open again
+    assert numbers(qa.queue("open", "low_confidence")) == ["2-1"]
+
+
+def test_a_confident_answer_is_not_recorded(qa_db, pg_test_dsn, monkeypatch):
+    _db, figures, *_ = qa_db
+    ask(monkeypatch, pg_test_dsn, figures["2-1"], confidence="high")
+    assert numbers(qa.queue("open", "low_confidence")) == []

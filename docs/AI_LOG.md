@@ -555,3 +555,12 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **Known limitation:** reloading a handbook with `load_db.py --reset` deletes its figures, so its corrections and their history go too (the extracted files are not changed by a correction).
 - **How we checked it:** tests/test_qa.py: 25 passed; whole suite in Claude's copy: 473 passed, the 17 errors and 2 failures are the same real-data and Windows-path tests as before. `vite build` passes; the page clicked through with mocked API answers (list, review window, correction, history).
 - **Commit / PR:** branch `feature/P7-56-flightwise-ui`
+
+### 2026-12-23 - Upload without handbooks.csv and re-index timeout (UC-01, FR-001, BR-001; UC-10, FR-008)
+- **Who:** Clara
+- **Tool:** Claude Code (diagnosis, code, tests, local run)
+- **What we asked:** fix the admin upload that stops at "load database" on Azure, and the re-index that fails with Neon's idle-in-transaction timeout.
+- **What came back:** `ingestion/load_db.py` reads `corpus/handbooks.csv` only if it exists (an admin upload has title, URL and licence in its `.meta.json`); a missing title, URL or retrieval date is still refused (BR-001). `ingestion/reindex.py` reads the figures and closes the connection, computes every vector, then writes them in one transaction on a new connection. `render_pages.py` and `make_thumbnails.py` were checked and not changed (only very short pauses between two statements).
+- **What was wrong, and how it was caught:** the loader required the CSV before looking at the upload's own information; the re-index kept the transaction opened by its first SELECT during the embedding calls.
+- **How we checked it:** 7 new tests (test_load_db, test_reindex); full pytest: 502 passed. On the local database: one full upload of a 30-page excerpt of FAA-H-8083-15B as TEST-UPLOAD with `handbooks.csv` renamed for the run (9/9 steps, searchable, 34 figures); the old re-index failed with `idle_in_transaction_session_timeout=1000`, the new one passed; TEST-UPLOAD deleted afterwards. NOT yet: upload and re-index on Azure with Neon. Still open: files under `data/` are probably lost when the Azure app restarts.
+- **Commit / PR:** branch `fix/upload-reindex`

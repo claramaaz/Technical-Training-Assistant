@@ -6,7 +6,8 @@ Usage (from the repository root; database running and migrated):
     python ingestion/load_db.py FAA-H-8083-15B --reset      # delete this handbook's rows first
 
 It reads, for the handbook given on the command line:
-    corpus/handbooks.csv                          title, source URL, licence
+    corpus/handbooks.csv                          title, source URL, licence (not needed for
+                                                  an admin upload: they are in its .meta.json)
     data/raw/<id>.meta.json                       retrieval date, sha256, size
     data/inspect/<id>_pages.csv                   PDF page -> printed page number
     data/extracted/<id>/figures.jsonl, chunks.jsonl, report.json
@@ -93,12 +94,11 @@ def read_sources(handbook_id, model=DEFAULT_MODEL, root=ROOT):
     root = Path(root)
     row = None
     handbooks = root / "corpus" / "handbooks.csv"
-    if not handbooks.exists():
-        raise LoadError(f"{handbooks} not found")
-    with open(handbooks, encoding="utf-8-sig", newline="") as fh:
-        for r in csv.DictReader(fh):
-            if r["id"] == handbook_id:
-                row = r
+    if handbooks.exists():   # not needed for an upload (the deployed app may run without corpus/)
+        with open(handbooks, encoding="utf-8-sig", newline="") as fh:
+            for r in csv.DictReader(fh):
+                if r["id"] == handbook_id:
+                    row = r
     meta_path = root / "data" / "raw" / f"{handbook_id}.meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else None
     if row is None and meta and meta.get("uploaded_by_admin"):
@@ -107,11 +107,12 @@ def read_sources(handbook_id, model=DEFAULT_MODEL, root=ROOT):
         row = {"id": handbook_id, "title": meta.get("title"), "url": meta.get("source_url"),
                "licence": meta.get("licence")}
     if row is None:
-        raise LoadError(f"{handbook_id} is not listed in corpus/handbooks.csv")
+        raise LoadError(f"{handbook_id} is not listed in corpus/handbooks.csv and is not an admin upload "
+                        f"({meta_path.name})")
     if meta is None:
         raise LoadError(f"{meta_path} not found: the retrieval date is required (BR-001)")
-    if not row.get("url") or not meta.get("retrieved_at"):
-        raise LoadError("source URL and retrieval date are required (BR-001)")
+    if not row.get("title") or not row.get("url") or not meta.get("retrieved_at"):
+        raise LoadError("title, source URL and retrieval date are required (BR-001)")
 
     folder = root / "data" / "extracted" / handbook_id
     figures = read_jsonl(folder / "figures.jsonl")

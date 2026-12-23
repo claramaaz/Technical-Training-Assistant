@@ -595,3 +595,11 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **How we checked it:** 2 new tests in tests/test_qa.py; full pytest: 532 passed; migration 015 applied to the local database. NOT applied on Neon.
 - **Known limitations:** questions asked before migration 015 have no figure recorded. The current QA page lists these items but shows no chip for this reason (frontend, not changed).
 - **Commit / PR:** branch `feat/t20-fr003-t29`
+
+### 2026-12-23 - Search time on the server (T29, NFR-001)
+- **Who:** Clara
+- **Tool:** Claude Code (measurement, code, test)
+- **What we asked:** measure where the time goes for the first results (search, embedding call, server) and change only a safe backend thing if the measurement shows it helps.
+- **What came back:** the embedding call is the largest part of `/search`; `backend/embedding.py` now reuses one HTTP connection (120 s keep-alive). Thresholds and ranking unchanged.
+- **How we checked it:** timings before and after on the local database with the real Gemini API (EVALUATION, "Search time"): `/search` median 662 ms -> 477 ms (8 questions each); 1 new test; full pytest passed. NOT measured on Azure / Neon.
+- **Commit / PR:** branch `feat/t20-fr003-t29`

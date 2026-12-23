@@ -95,6 +95,16 @@ def test_a_database_error_keeps_every_old_row(loaded):
     assert loaded.execute("SELECT count(*) FROM pages WHERE document_id = %s", (HB,)).fetchone()[0] == 1
 
 
+def test_api_model_vectors_are_replaced_with_the_figures(loaded):
+    """The live search uses the Gemini vectors (figure_text_embeddings): a re-ingest must write them."""
+    reingest.replace_rows(loaded, HB, sources({"1-1": "new one", "1-3": "new three"}),
+                          model="gemini-embedding-001", api_vectors=np.ones((2, 768), dtype=np.float32))
+    rows = loaded.execute("""SELECT f.figure_number, e.model FROM figure_text_embeddings e
+                             JOIN figures f ON f.id = e.figure_id WHERE f.document_id = %s
+                             ORDER BY f.figure_number""", (HB,)).fetchall()
+    assert rows == [("1-1", "gemini-embedding-001"), ("1-3", "gemini-embedding-001")]
+
+
 # ---- the files ----
 
 def make_files(root, handbook_id, text):

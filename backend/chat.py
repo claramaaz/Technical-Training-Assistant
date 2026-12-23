@@ -38,18 +38,18 @@ import logging
 from pathlib import Path
 
 from backend import answer as A
-from backend import chat_style, embedding, retrieval
+from backend import chat_style, embedding, passages, retrieval
 from backend.retrieval import NO_ANSWER
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 REWRITE_PROMPT = PROMPTS / "chat_rewrite_v2.txt"   # v1 kept (EVALUATION 3.9)
-ANSWER_PROMPT = PROMPTS / "chat_answer_v5.txt"      # v3, v4 kept (EVALUATION)
+ANSWER_PROMPT = PROMPTS / "chat_answer_v6.txt"      # v3, v4, v5 kept (EVALUATION)
 
 MAX_HISTORY_MESSAGES = 20     # the last 10 questions and their answers
 MAX_HISTORY_CHARS = 2000      # per message
 OLD_ANSWER_CHARS = 80         # what is left of an old answer: enough to know its topic
 LAST_ANSWER_CHARS = 300       # the last one: "it" usually points into it
-MAX_INPUT_TOKENS = 2200       # answer request, estimated; with the reply about 3,000 a turn
+MAX_INPUT_TOKENS = 2800       # answer request, estimated; whole paragraphs need more (backend/passages.py)
 # Limits of the chat requests (our choice). MAX_TOKENS includes the model's hidden reasoning.
 ANSWER_LIMITS = {"MAX_TOKENS": 900, "TIMEOUT": 25, "REASONING_EFFORT": "low"}
 DETAIL_LIMITS = dict(ANSWER_LIMITS, MAX_TOKENS=1400)
@@ -244,19 +244,21 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None, 
     # Excerpts are added only after the figure search accepted the question: ranking and thresholds
     # are the same with or without them.
     excerpts = find_excerpts(question, excerpts_fn or retrieval.text_excerpts) if use_excerpts else []
+    # Only the model and the checks see the whole paragraphs; the page keeps the stored passage.
+    whole = passages.complete_results(results)
     limits = DETAIL_LIMITS if chat_style.style_of(message) == "detail" else ANSWER_LIMITS
     try:
-        content = llm(answer_messages(message, question, history, results, excerpts), dict(settings, **limits))
+        content = llm(answer_messages(message, question, history, whole, excerpts), dict(settings, **limits))
         sentences = A.parse_sentences(content)
     except A.LLMFailure as failure:
-        return done(A.extractive_answer(results, str(failure)), results, reason)
+        return done(A.extractive_answer(whole, str(failure)), results, reason)
     if not sentences and found.get("confidence") == "low":
         # FR-002 / UC-02 A1: the LLM found no passage about the question on a weak match.
         return done({"mode": "no_answer", "sentences": [], "fallback_reason": "llm_refused_low_confidence"},
                     [], NO_ANSWER)
-    kept = A.keep_valid(sentences, results + [{"id": e["id"], "passage": e["text"]} for e in excerpts])
+    kept = A.keep_valid(sentences, whole + [{"id": e["id"], "passage": e["text"]} for e in excerpts])
     if not kept:
-        return done(A.extractive_answer(results, "no_valid_sentences"), results, reason)
+        return done(A.extractive_answer(whole, "no_valid_sentences"), results, reason)
     asked = [m["content"] for m in history if m["role"] == "user"] + [message, question]
     turn["follow_ups"] = parse_follow_ups(content, asked)
     if use_excerpts:

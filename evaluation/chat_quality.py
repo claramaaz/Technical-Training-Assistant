@@ -2,6 +2,8 @@
 
 Usage (from the repository root, database running, LLM and embedding keys in .env):
     python evaluation/chat_quality.py run <run_name> [C01,C02,...]   # calls the LLM, with pauses
+    python evaluation/chat_quality.py new <run_name>     # the 8 questions of chat_quality_new8.csv only
+                                                         # (written by an AI before the fix of 23 Dec)
     python evaluation/chat_quality.py sheet <before_run> <after_run> [<other_run>]
 
 run: the 15 messages of evaluation/chat_quality.csv (column "after": the message is asked after the
@@ -77,7 +79,7 @@ def one_turn(item_id, message, history, calls):
     }
 
 
-def run(name, ids=None):
+def run(name, ids=None, messages=MESSAGES, no_answer=True):
     out = RUNS / name
     if out.exists():
         sys.exit(f"{out} already exists: a run is never overwritten")
@@ -96,7 +98,7 @@ def run(name, ids=None):
             time.sleep(PAUSE_SECONDS)
         return turn
 
-    for item in read_csv(MESSAGES):
+    for item in read_csv(messages):
         if ids and item["id"] not in ids:
             continue
         if item["after"] == "ALL":
@@ -106,7 +108,7 @@ def run(name, ids=None):
         turn = ask(item["id"], item["message"], history)
         if not item["after"]:
             firsts[item["id"]] = exchange(item["message"], turn)
-    for q in read_csv(QUESTIONS):
+    for q in read_csv(QUESTIONS) if no_answer else []:
         if q["type"] == "no-answer":
             ask(q["id"], q["question"], [])
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -141,6 +143,8 @@ def sheet(names):
 if __name__ == "__main__":
     if len(sys.argv) in (3, 4) and sys.argv[1] == "run":
         run(sys.argv[2], sys.argv[3].split(",") if len(sys.argv) == 4 else None)
+    elif len(sys.argv) == 3 and sys.argv[1] == "new":
+        run(sys.argv[2], messages=ROOT / "evaluation" / "chat_quality_new8.csv", no_answer=False)
     elif len(sys.argv) >= 4 and sys.argv[1] == "sheet":
         sheet(sys.argv[2:])
     else:

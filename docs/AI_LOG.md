@@ -612,3 +612,12 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What was wrong, and how it was caught:** v5 did not fix the errors reliably: the drain-hole condition is still missing in several sentences, one sentence still extends a static blockage effect to a pitot blockage, and there is one invented mechanism (details in EVALUATION.md). Caught by reading every sentence against the passages sent.
 - **How we checked it:** full pytest passed; rerun of the same 6 messages and 8 no-answer questions, excerpts off and on. This is a re-check on the same questions used to find the problem, checked by AI, not an independent human evaluation. No human judgement yet.
 - **Commit / PR:** branch `feat/chat-quality`
+
+### 2026-12-23 - Chat: whole paragraphs for the model, prompt v6 (FR-009, BR-002, BR-004)
+- **Who:** Clara
+- **Tool:** Claude Code (code, prompt, measurement, sentence-by-sentence check); the 8 new questions were written by Claude chat before the fix, not by a human
+- **What we asked:** no cut sentence or lost condition in the text given to the model; fix factual errors with general rules; no change to retrieval, ranking or thresholds; at most two rounds.
+- **What came back:** `backend/passages.py`, excerpts cut between paragraphs, `chat_answer_v6` (v5 kept), `evaluation/chat_quality_new8.csv`.
+- **What was wrong, and how it was caught:** errors remain (listed in EVALUATION.md, last section), and v6 is worse than v5 on two answers. Four questions of round 2 hit the Groq limit of 100 requests a day and were run again. Excerpts on not measured.
+- **How we checked it:** tests/test_passages.py, full pytest passed; answers checked by AI against the passages sent. No human judgement yet.
+- **Commit / PR:** branch `feat/chat-quality`

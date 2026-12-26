@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import Skeleton from "../Skeleton.jsx";
 import PageHead from "./PageHead.jsx";
 
 // Analytics page (P7-43; FR-007, UC-09, FR-010). Reads GET /admin/analytics?from=&to=.
@@ -72,7 +73,7 @@ export default function Analytics({ page, onSessionExpired }) {
       </div>
 
       {state.status === "error" && <p className="notice notice-error" role="alert">{state.error}</p>}
-      {state.status === "loading" && !data && <p className="loading-line">Loading the numbers…</p>}
+      {state.status === "loading" && !data && <Skeleton kind="dashboard" label="Loading the numbers…" />}
 
       {data && (
         <div className={state.status === "loading" ? "stale" : undefined} aria-busy={state.status === "loading"}>
@@ -112,7 +113,7 @@ function Tiles({ data }) {
   const lat = data.latency_ms;
   const rated = data.ratings.good + data.ratings.bad;
   return (
-    <dl className="tiles">
+    <dl className="tiles stagger">
       <div className="tile">
         <dt>Questions</dt>
         <dd className="tile-value num">{t.questions}</dd>
@@ -282,7 +283,7 @@ function BadResponses({ rows, total }) {
 }
 
 function answerMode(mode) {
-  return { llm: "Written answer", extractive: "Quoted passages (no summary)", no_answer: "No answer" }[mode] || "Figures only";
+  return { llm: "Written answer", extractive: "Quoted passages (no summary)", no_answer: "No answer", chat: "Conversation" }[mode] || "Figures only";
 }
 function percent(rate) {
   if (rate === null || rate === undefined) return "–";

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import Skeleton from "../Skeleton.jsx";
+import { toast } from "../toast.js";
 import PageHead from "./PageHead.jsx";
 
 // Sources panel (P7-40; FR-001, FR-008, UC-01, UC-10, BR-001).
@@ -19,9 +21,19 @@ export default function Sources({ page, onSessionExpired }) {
   const [message, setMessage] = useState(null); // { kind: "info" | "error", text }
   const [adding, setAdding] = useState(false);
 
-  const load = useCallback(async () => {
+  const running = useRef(new Set()); // ids of the jobs that were queued or running at the last look
+
+  const load = useCallback(async (quiet = false) => {
     try {
-      setData(await api("/admin/documents", { onSessionExpired }));
+      const next = await api("/admin/documents", { quiet, onSessionExpired });
+      setData(next);
+      // A job that was running and has now ended is announced, wherever the page is scrolled to.
+      for (const job of next.jobs) {
+        if (!running.current.has(job.id)) continue;
+        if (job.status === "done") toast(`${jobTitle(job)}: finished.`, { kind: "good" });
+        if (job.status === "failed") toast(`${jobTitle(job)}: failed. The error is in the jobs list.`, { kind: "error", duration: 0 });
+      }
+      running.current = new Set(next.jobs.filter(isActive).map((j) => j.id));
       setError("");
     } catch (e) {
       if (e.status !== 401) setError(e.message);
@@ -32,10 +44,10 @@ export default function Sources({ page, onSessionExpired }) {
     load();
   }, [load]);
 
-  const active = data?.jobs?.some((j) => j.status === "queued" || j.status === "running");
+  const active = data?.jobs?.some(isActive);
   useEffect(() => {
     if (!active) return undefined;
-    const timer = setInterval(load, POLL_MS);
+    const timer = setInterval(() => load(true), POLL_MS);
     return () => clearInterval(timer);
   }, [active, load]);
 
@@ -80,7 +92,7 @@ export default function Sources({ page, onSessionExpired }) {
       )}
 
       {error && <p className="notice notice-error" role="alert">{error}</p>}
-      {!data && !error && <p className="loading-line">Loading the handbooks…</p>}
+      {!data && !error && <Skeleton label="Loading the handbooks…" />}
 
       {data && (
         <>
@@ -88,7 +100,7 @@ export default function Sources({ page, onSessionExpired }) {
           {data.documents.length === 0 ? (
             <div className="admin-empty"><strong>No handbook loaded yet.</strong> Add one to make it searchable.</div>
           ) : (
-            <ul className="doc-list">
+            <ul className="doc-list stagger">
               {data.documents.map((d) => (
                 <li key={d.id} className="doc">
                   <div className="doc-main">
@@ -131,15 +143,22 @@ export default function Sources({ page, onSessionExpired }) {
   );
 }
 
+const isActive = (job) => job.status === "running" || job.status === "queued";
+
+function jobTitle(job) {
+  if (job.title !== "Re-index") return `${job.document_id}, ${job.title}`;
+  return `Re-index ${job.document_id === "ALL" ? "all handbooks" : job.document_id}`;
+}
+
 function Job({ job }) {
-  const running = job.status === "running" || job.status === "queued";
+  const running = isActive(job);
   const pct = job.steps_total ? Math.round((job.steps_done / job.steps_total) * 100) : 0;
   const report = job.report;
   return (
     <li className={`job job-${job.status}`}>
       <div className="job-head">
         <StatusChip status={job.status} />
-        <span className="job-title">{job.title === "Re-index" ? `Re-index ${job.document_id === "ALL" ? "all handbooks" : job.document_id}` : `${job.document_id}, ${job.title}`}</span>
+        <span className="job-title">{jobTitle(job)}</span>
         <span className="job-time">{formatDateTime(job.created_at)}{job.email ? `, by ${job.email}` : ""}</span>
       </div>
       {running && (
@@ -267,7 +286,7 @@ function UploadForm({ onStarted, onSessionExpired }) {
       </div>
       {error && <p className="notice notice-error" role="alert">{error}</p>}
       <div className="upload-actions">
-        <button type="submit" className="btn" disabled={uploading}>{uploading ? "Uploading…" : "Upload and start ingestion"}</button>
+        <button type="submit" className="btn" disabled={uploading}>{uploading && <span className="spinner" aria-hidden="true" />}{uploading ? "Uploading…" : "Upload and start ingestion"}</button>
         {uploading && (
           <span className="upload-progress">
             <span className="bar"><span style={{ width: `${progress}%` }} /></span>

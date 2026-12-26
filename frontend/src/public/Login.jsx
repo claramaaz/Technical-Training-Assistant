@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LogoMark } from "../Logo.jsx";
+import ThemeToggle from "../ThemeToggle.jsx";
 import "./public.css";
 
 // The ONE login page (P7-35; FR-004, UC-05). The role comes from the account, never from the page:
@@ -39,6 +40,9 @@ export default function Login({ notice, onLoggedIn }) {
 
   return (
     <div className="login-wrap">
+      <div className="login-theme">
+        <ThemeToggle />
+      </div>
       <main className="login-card">
         <a href="#/" className="login-logo" aria-label="FlightWise home">
           <LogoMark size={40} />
@@ -63,6 +67,7 @@ export default function Login({ notice, onLoggedIn }) {
           </label>
           {error && <p className="notice notice-error" role="alert">{error}</p>}
           <button type="submit" className="btn login-submit" disabled={busy}>
+            {busy && <span className="spinner" aria-hidden="true" />}
             {busy ? "Logging in…" : "Log in"}
           </button>
         </form>

@@ -4,30 +4,32 @@
 .wordmark-name { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
 .wordmark-sub { font-size: 12px; color: var(--muted); }
 
-.public { min-height: 100vh; background: var(--white); display: flex; flex-direction: column; }
+.public { min-height: 100vh; display: flex; flex-direction: column; }
 .public-top {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   width: 100%; max-width: 1120px; margin: 0 auto; padding: 16px;
 }
+
+.public-actions { display: flex; align-items: center; gap: 10px; }
 
 .hero {
   width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 16px 40px;
   display: grid; gap: 40px; align-items: center;
 }
 .hero h1 { font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; max-width: 13ch; }
-.hero-lead { font-size: 18px; color: #3a4554; max-width: 34em; margin: 0 0 24px; }
+.hero-lead { font-size: 18px; color: var(--ink-soft); max-width: 34em; margin: 0 0 24px; }
 .hero-cta { min-height: 48px; padding: 12px 22px; font-size: 16px; }
 .hero-note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
 
 .sample {
   margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 14px;
-  background: var(--grey); box-shadow: var(--shadow);
+  background: var(--glass); box-shadow: var(--shadow);
 }
 .sample-label { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .sample-question {
   margin: 0 0 12px auto; width: fit-content; max-width: 85%;
   padding: 10px 14px; border-radius: 14px 14px 4px 14px;
-  background: var(--navy); color: var(--white); font-size: 15px;
+  background: var(--primary); color: var(--on-primary); font-size: 15px;
 }
 .sample-answer { margin: 0 0 12px; font-size: 15px; }
 
@@ -36,10 +38,10 @@
   display: grid; gap: 24px; border-top: 1px solid var(--line);
 }
 .facts h2 { font-size: 17px; margin: 0 0 6px; }
-.facts p { margin: 0; color: #3a4554; font-size: 15px; max-width: 34em; }
+.facts p { margin: 0; color: var(--ink-soft); font-size: 15px; max-width: 34em; }
 
 .public-foot {
-  margin-top: auto; padding: 20px 16px; background: var(--grey); border-top: 1px solid var(--line);
+  margin-top: auto; padding: 20px 16px; border-top: 1px solid var(--line);
   display: flex; gap: 10px; align-items: flex-start; color: var(--navy);
 }
 .public-foot p { margin: 0; font-size: 13px; color: var(--muted); max-width: 70em; }
@@ -51,10 +53,12 @@
 }
 
 /* Login */
+.login-theme { position: absolute; top: 16px; right: 16px; }
 .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
 .login-card {
   width: 100%; max-width: 400px; padding: 32px 24px;
-  background: var(--white); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  animation: rise 0.45s var(--ease);
 }
 .login-logo { color: var(--navy); display: inline-block; }
 .login-card h1 { font-size: 24px; margin: 16px 0 2px; }
@@ -63,3 +67,8 @@
 .login-form .notice { margin: 0; }
 .login-submit { width: 100%; min-height: 46px; margin-top: 4px; }
 .login-foot { margin: 20px 0 0; font-size: 14px; color: var(--muted); }
+
+/* Arrival: the words, then the example, then the four forces one after the other. */
+.hero-copy { animation: rise 0.55s var(--ease); }
+.sample { animation: rise 0.55s var(--ease) 0.12s backwards; }
+.force { animation: fade 0.5s ease-out backwards; animation-delay: calc(0.6s + var(--i) * 0.18s); }

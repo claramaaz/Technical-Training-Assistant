@@ -5,7 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FlightWise — Technical Training Assistant</title>
     <meta name="description" content="Answers from the FAA training handbooks with the actual figure and the handbook page." />
-    <meta name="theme-color" content="#102a4c" />
+    <meta name="theme-color" content="#0a1019" />
+    <script>
+      // Before the first paint, so dark mode does not flash white. Same rule as src/theme.js.
+      (function () {
+        var saved = null;
+        try { saved = localStorage.getItem("flightwise-theme"); } catch (e) {}
+        document.documentElement.dataset.theme = saved === "light" ? "light" : "dark"; // dark first
+      })();
+    </script>
+    <style>html[data-theme="dark"] { background: #0a1019; color-scheme: dark; }</style>
     <link rel="icon" href="/src/favicon.svg" type="image/svg+xml" />
   </head>
   <body>

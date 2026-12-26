@@ -8,13 +8,14 @@
 .flag-form label { font-weight: 600; }
 .flag-form textarea {
   font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); resize: vertical;
+  background: var(--surface);
 }
 .flag-actions { display: flex; gap: 8px; }
 .flag-send, .flag-cancel {
   min-height: 34px; padding: 5px 12px; border-radius: var(--radius-s); font-size: 14px; font-weight: 600; cursor: pointer;
 }
-.flag-send { border: 1px solid var(--danger); background: var(--danger); color: var(--white); }
-.flag-cancel { border: 1px solid var(--line); background: var(--white); color: var(--ink); }
+.flag-send { border: 1px solid var(--danger); background: var(--danger-solid); color: var(--on-primary); }
+.flag-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 .flag-send:disabled, .flag-cancel:disabled { opacity: 0.6; cursor: default; }
 .flag-error { color: var(--danger); margin: 0; }
 .flag-done { margin: 0; font-size: 14px; color: var(--good); }

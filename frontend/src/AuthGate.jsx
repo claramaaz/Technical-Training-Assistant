@@ -1,17 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
-import AdminArea from "./admin/AdminArea.jsx";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ADMIN_PAGES } from "./admin/adminPages.js";
-import "./admin/admin.css";
-import ChatPage from "./chat/ChatPage.jsx";
-import { LogoMark, Wordmark } from "./Logo.jsx";
+import ErrorBoundary from "./ErrorBoundary.jsx";
+import { LogoMark } from "./Logo.jsx";
 import Landing from "./public/Landing.jsx";
 import Login from "./public/Login.jsx";
+import Skeleton from "./Skeleton.jsx";
+import TopNav from "./TopNav.jsx";
 import useHashRoute, { navigate } from "./useHashRoute.js";
+
+// Downloaded only when needed: a visitor of the landing page does not load the chat, and a Learner
+// never loads the admin pages. The login page starts loading the chat while the user is typing.
+const loadChat = () => import("./chat/ChatPage.jsx");
+const ChatPage = lazy(loadChat);
+const AdminArea = lazy(() => import("./admin/AdminArea.jsx"));
+const prefetchChat = () => { loadChat().catch(() => {}); }; // a failure is shown when the page is opened
 
 // Which screens a visitor sees (P7-35, P7-36; FR-004, UC-05, BR-003).
 //   logged out   landing page (#/) and the ONE login page (#/login)
 //   Learner      the chat only (P7-56)
-//   Admin        a sidebar: Chat, Sources, QA queue, Coverage, Analytics
+//   Admin        the chat, and the admin pages in the top navigation
+// Everyone arrives on the chat after logging in.
 // The login token lives in an httpOnly cookie set by the server: this code never sees it. Whether the
 // user is logged in is asked to the server (GET /me). Hiding screens here is only for convenience:
 // the server refuses every protected request on its own (401 / 403), whatever this page shows.
@@ -31,6 +39,11 @@ export default function AuthGate() {
       cancelled = true;
     };
   }, []);
+
+  const onLoginPage = session === null && route === "/login";
+  useEffect(() => {
+    if (onLoginPage) prefetchChat();
+  }, [onLoginPage]);
 
   async function logout() {
     await fetch("/logout", { method: "POST" }).catch(() => {});
@@ -62,88 +75,65 @@ export default function AuthGate() {
         onLoggedIn={(user) => {
           setNotice("");
           setSession(user);
-          navigate(user.role === "admin" ? "/admin/sources" : "/");
+          navigate("/");
         }}
       />
     );
   }
 
-  if (session.role === "admin") {
-    return <AdminShell route={route} session={session} onLogout={logout} onSessionExpired={sessionExpired} />;
-  }
+  return <Shell route={route} session={session} onLogout={logout} onSessionExpired={sessionExpired} />;
+}
+
+function Shell({ route, session, onLogout, onSessionExpired }) {
+  const admin = session.role === "admin";
+  const adminRoute = route.startsWith("/admin");
+  const inChat = !admin || !adminRoute;
+
+  // Once opened, the chat stays mounted (hidden) behind the admin pages: the conversation is not
+  // lost, and an answer can arrive while the Admin looks at another page.
+  const chatOpened = useRef(false);
+  if (inChat) chatOpened.current = true;
+
+  useEffect(() => {
+    if (admin && route === "/admin") navigate("/admin/sources");
+    if (!inChat) window.scrollTo(0, 0); // a new page starts at its top; the chat keeps its own place
+  }, [admin, inChat, route]);
+
+  const links = admin
+    ? [
+        { path: "/chat", title: "Chat", main: true, active: inChat, prefetch: prefetchChat },
+        ...ADMIN_PAGES.map((p) => ({
+          path: p.path, title: p.title, active: route === p.path, prefetch: () => { p.load?.().catch(() => {}); },
+        })),
+      ]
+    : [];
 
   return (
-    <div className="learner">
-      <header className="app-header">
-        <a href="#/" className="app-home" aria-label="FlightWise">
-          <Wordmark size={26} />
-        </a>
-        <UserMenu session={session} onLogout={logout} />
-      </header>
-      {route.startsWith("/admin") && (
+    <div className={`shell ${admin ? "shell-admin" : ""}`}>
+      <TopNav links={links} session={session} onLogout={onLogout} />
+      {!admin && adminRoute && (
         <p className="notice notice-error learner-note" role="alert">
           The admin pages are only for Admin accounts.
         </p>
       )}
-      <ChatPage onSessionExpired={sessionExpired} />
-    </div>
-  );
-}
-
-function UserMenu({ session, onLogout }) {
-  return (
-    <div className="user-menu">
-      <span className="user-email" title={session.email}>{session.email}</span>
-      <button type="button" className="btn btn-quiet btn-small" onClick={onLogout}>
-        Log out
-      </button>
-    </div>
-  );
-}
-
-const ADMIN_NAV = [{ path: "/chat", title: "Chat" }, ...ADMIN_PAGES.map((p) => ({ path: p.path, title: p.title }))];
-
-function AdminShell({ route, session, onLogout, onSessionExpired }) {
-  useEffect(() => {
-    if (route === "/" || route === "/admin" || route === "/login") navigate("/admin/sources");
-    // On a phone the menu scrolls sideways: keep the current page's link in view.
-    document.querySelector(".sidebar a.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [route]);
-
-  const inChat = route === "/chat";
-  return (
-    <div className="admin-shell">
-      <aside className="sidebar">
-        <a href="#/admin/sources" className="sidebar-brand" aria-label="FlightWise administration">
-          <LogoMark size={26} />
-          <span>
-            <span className="sidebar-name">FlightWise</span>
-            <span className="sidebar-role">Administration</span>
-          </span>
-        </a>
-        <nav aria-label="Admin menu">
-          <ul>
-            {ADMIN_NAV.map((l) => (
-              <li key={l.path}>
-                <a
-                  href={`#${l.path}`}
-                  className={route === l.path ? "active" : undefined}
-                  aria-current={route === l.path ? "page" : undefined}
-                >
-                  {l.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="sidebar-user">
-          <span className="user-email" title={session.email}>{session.email}</span>
-          <button type="button" className="sidebar-logout" onClick={onLogout}>Log out</button>
-        </div>
-      </aside>
-      <div className="admin-main">
-        {inChat ? <ChatPage onSessionExpired={onSessionExpired} /> : <AdminArea route={route} onSessionExpired={onSessionExpired} />}
-      </div>
+      <main>
+        {chatOpened.current && (
+          <div hidden={!inChat}>
+            <ErrorBoundary>
+              <Suspense fallback={<div className="page-wait"><Skeleton rows={2} label="Opening the chat…" /></div>}>
+                <ChatPage visible={inChat} onSessionExpired={onSessionExpired} />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        )}
+        {!inChat && (
+          <ErrorBoundary key={route}>
+            <Suspense fallback={<div className="page-wait"><Skeleton label="Opening the page…" /></div>}>
+              <AdminArea route={route} onSessionExpired={onSessionExpired} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+      </main>
     </div>
   );
 }

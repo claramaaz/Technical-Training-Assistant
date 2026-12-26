@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import "../chat/chat.css"; // the review window uses the styles of the View source window
+import LazyImage from "../LazyImage.jsx";
+import Skeleton from "../Skeleton.jsx";
 import PageHead from "./PageHead.jsx";
 
 // QA queue (UC-04; FR-003, BR-003). One item per figure: reported by learners ("Wrong figure", UC-03),
@@ -69,7 +72,7 @@ export default function QaQueue({ page, onSessionExpired }) {
       </div>
 
       {message && <p className="notice notice-info" role="status">{message}</p>}
-      {state.status === "loading" && <p className="loading-line">Loading the queue…</p>}
+      {state.status === "loading" && <Skeleton label="Loading the queue…" />}
       {state.status === "error" && <p className="notice notice-error" role="alert">{state.error}</p>}
       {data && items.length === 0 && (
         <div className="admin-empty" role="status">
@@ -83,11 +86,11 @@ export default function QaQueue({ page, onSessionExpired }) {
         </div>
       )}
       {items.length > 0 && (
-        <ul className={`qa-list ${state.status === "refreshing" ? "stale" : ""}`}>
+        <ul className={`qa-list stagger ${state.status === "refreshing" ? "stale" : ""}`}>
           {items.map((it) => (
             <li key={it.id}>
               <button type="button" className="qa-item" onClick={() => setSelected(it.id)}>
-                <img className="qa-thumb" src={it.thumbnail_url || it.image_url} alt="" loading="lazy" />
+                <LazyImage className="qa-thumb" src={it.thumbnail_url || it.image_url} alt="" />
                 <span className="qa-body">
                   <span className="qa-source">
                     <span className="fig-tag">Figure {it.figure_number}</span> {it.handbook}, page {it.printed_page}
@@ -213,18 +216,19 @@ function ReviewDialog({ figureId, onClose, onChanged, onSessionExpired }) {
 
         <div className="source-body qa-body-grid">
           {error && <p className="notice notice-error qa-span" role="alert">{error}</p>}
+          {!fig && !error && <div className="qa-span"><Skeleton kind="answer" label="Loading the figure…" /></div>}
           {fig && (
             <>
               <section className="source-col">
                 <h3>Stored figure</h3>
                 <a href={fig.image_url} target="_blank" rel="noopener noreferrer" className="source-img-link">
-                  <img src={fig.image_url} alt={fig.caption} />
+                  <LazyImage src={fig.image_url} alt={fig.caption} />
                 </a>
               </section>
               <section className="source-col">
                 <h3>Original handbook page</h3>
                 <a href={fig.page_image_url} target="_blank" rel="noopener noreferrer" className="source-img-link">
-                  <img src={fig.page_image_url} alt={`PDF page ${fig.pdf_page}`} loading="lazy" />
+                  <LazyImage key={fig.page_image_url} src={fig.page_image_url} alt={`PDF page ${fig.pdf_page}`} />
                 </a>
                 {fig.source_pdf_url && (
                   <p className="source-note">

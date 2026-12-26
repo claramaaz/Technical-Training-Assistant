@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { api } from "../api.js";
+import LazyImage from "../LazyImage.jsx";
+import Skeleton from "../Skeleton.jsx";
 import PageHead from "./PageHead.jsx";
 
 // Coverage map (FR-006, UC-08). Reads GET /admin/coverage.
@@ -26,7 +28,7 @@ export default function Coverage({ page, onSessionExpired }) {
   return (
     <section className="admin-page">
       <PageHead page={page} />
-      {state.status === "loading" && <p className="loading-line">Loading the coverage…</p>}
+      {state.status === "loading" && <Skeleton rows={3} label="Loading the coverage…" />}
       {state.status === "error" && <p className="notice notice-error" role="alert">{state.error}</p>}
       {state.status === "ready" && state.data.handbooks.length === 0 && (
         <div className="admin-empty" role="status">
@@ -141,7 +143,7 @@ function ChapterFigures({ handbookId, chapter, onSessionExpired }) {
     return () => controller.abort();
   }, [handbookId, chapter, onSessionExpired]);
 
-  if (state.status === "loading") return <p className="loading-line">Loading the figures…</p>;
+  if (state.status === "loading") return <Skeleton rows={2} label="Loading the figures…" />;
   if (state.status === "error") return <p className="notice notice-error" role="alert">{state.error}</p>;
   const problems = state.data.figures.filter((f) => f.needs_review || f.open_reports || f.status !== "bound").length;
   return (
@@ -153,7 +155,7 @@ function ChapterFigures({ handbookId, chapter, onSessionExpired }) {
         {state.data.figures.map((f) => (
           <li key={f.id} className="cov-figure">
             <a href={f.image_url} target="_blank" rel="noopener noreferrer" className="cov-thumb">
-              <img src={f.thumbnail_url || f.image_url} alt="" loading="lazy" decoding="async" />
+              <LazyImage src={f.thumbnail_url || f.image_url} alt="" />
             </a>
             <div className="cov-figure-text">
               <p className="cov-figure-caption">{f.caption}</p>

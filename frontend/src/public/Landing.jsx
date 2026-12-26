@@ -1,4 +1,5 @@
 import { LogoMark, Wordmark } from "../Logo.jsx";
+import ThemeToggle from "../ThemeToggle.jsx";
 import "./public.css";
 
 // Public landing page (Clara's design brief: short landing + ONE login page; no sign-up, because
@@ -8,7 +9,10 @@ export default function Landing() {
     <div className="public">
       <header className="public-top">
         <Wordmark />
-        <a className="btn" href="#/login">Log in</a>
+        <div className="public-actions">
+          <ThemeToggle />
+          <a className="btn" href="#/login">Log in</a>
+        </div>
       </header>
 
       <main className="hero">
@@ -83,10 +87,10 @@ function FourForces() {
         <path d="M112 96 L100 72 L112 72 L128 92" />
         <path d="M226 92 L236 92" />
         {/* forces */}
-        <path d="M172 82 V28" markerEnd="url(#arrow)" />
-        <path d="M172 118 V160" markerEnd="url(#arrow)" />
-        <path d="M252 98 H300" markerEnd="url(#arrow)" />
-        <path d="M104 98 H44" markerEnd="url(#arrow)" />
+        <path className="force" style={{ "--i": 0 }} d="M172 82 V28" markerEnd="url(#arrow)" />
+        <path className="force" style={{ "--i": 1 }} d="M172 118 V160" markerEnd="url(#arrow)" />
+        <path className="force" style={{ "--i": 2 }} d="M252 98 H300" markerEnd="url(#arrow)" />
+        <path className="force" style={{ "--i": 3 }} d="M104 98 H44" markerEnd="url(#arrow)" />
       </g>
       <g fill="currentColor" fontSize="13" fontWeight="600" fontFamily="inherit">
         <text x="182" y="36">Lift</text>

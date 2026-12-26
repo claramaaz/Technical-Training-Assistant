@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import LazyImage from "../LazyImage.jsx";
 import { LogoMark } from "../Logo.jsx";
 import AnswerText from "./AnswerText.jsx";
 import { Caption } from "./caption.jsx";
 import FigurePlate from "./FigurePlate.jsx";
 import Rating from "./Rating.jsx";
+import Skeleton from "../Skeleton.jsx";
 
 export const NO_ANSWER = "No adequate answer was found in the handbooks.";
 // FR-002 / brief section 12: a weak match is shown, but never presented as a sure one.
@@ -19,7 +21,17 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
   if (turn.status === "loading") {
     return (
       <Assistant>
-        <p className="loading-line pulse" role="status">Searching the handbooks and writing the answer…</p>
+        <Waiting />
+      </Assistant>
+    );
+  }
+  if (turn.status === "stopped") {
+    return (
+      <Assistant>
+        <p className="loading-line" role="status">You stopped this answer.</p>
+        <button type="button" className="btn btn-quiet btn-small ask-again" onClick={onRetry} disabled={busy}>
+          Ask again
+        </button>
       </Assistant>
     );
   }
@@ -27,7 +39,7 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
     return (
       <Assistant>
         <p className="notice notice-error" role="alert">{turn.error}</p>
-        <button type="button" className="btn btn-quiet btn-small" onClick={onRetry} disabled={busy}>
+        <button type="button" className="btn btn-quiet btn-small ask-again" onClick={onRetry} disabled={busy}>
           Ask again
         </button>
       </Assistant>
@@ -35,6 +47,14 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
   }
 
   const data = turn.data;
+  // Small talk ("hey", "thanks"): a plain reply, with no figure, source or rating (chat.py).
+  if (data.answer?.mode === "chat") {
+    return (
+      <Assistant>
+        <AnswerText answer={data.answer} results={[]} onOpenSource={onOpenSource} />
+      </Assistant>
+    );
+  }
   if (data.answer?.mode === "no_answer" || !data.results?.length) {
     return (
       <Assistant>
@@ -64,11 +84,11 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
             <span aria-hidden="true">{othersOpen ? "▾" : "▸"}</span> Other figures found ({others.length})
           </button>
           {othersOpen && (
-            <ul className="others-list">
+            <ul className="others-list stagger">
               {others.map((r) => (
                 <li key={r.id}>
                   <button type="button" className="other" onClick={() => onOpenSource(r)}>
-                    <img src={r.thumbnail_url || r.image_url} alt="" loading="lazy" decoding="async" />
+                    <LazyImage src={r.thumbnail_url || r.image_url} alt="" />
                     <span className="other-text">
                       <span className="other-caption"><Caption caption={r.caption} figureNumber={r.figure_id} /></span>
                       <span className="plate-source">{r.handbook}, page {r.printed_page}</span>
@@ -97,6 +117,27 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
       )}
       <Rating queryId={data.query_id} onSessionExpired={onSessionExpired} />
     </Assistant>
+  );
+}
+
+// The server sends the answer in one piece, so the page cannot say which step it is at: it says what
+// is being done, for how long, and shows the shape of the answer.
+const LONG_WAIT_S = 12;
+
+function Waiting() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <>
+      <p className="loading-line">
+        {seconds < LONG_WAIT_S ? "Searching the handbooks and writing the answer…" : "Still working on it. You can stop and ask again if you prefer."}{" "}
+        <span className="num" aria-hidden="true">{seconds > 1 && `${seconds} s`}</span>
+      </p>
+      <Skeleton kind="answer" label="The answer is on its way" />
+    </>
   );
 }
 

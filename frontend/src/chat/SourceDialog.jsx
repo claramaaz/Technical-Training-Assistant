@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import LazyImage from "../LazyImage.jsx";
 import WrongFigure from "../WrongFigure.jsx";
 import { Caption } from "./caption.jsx";
 
@@ -47,7 +48,7 @@ export default function SourceDialog({ result, query, onClose, onSessionExpired 
             <section className="source-col">
               <h3>The figure</h3>
               <a href={result.image_url} target="_blank" rel="noopener noreferrer" className="source-img-link">
-                <img src={result.image_url} alt={result.caption} />
+                <LazyImage key={result.image_url} src={result.image_url} alt={result.caption} />
               </a>
               {result.passage && <p className="source-passage">{result.passage}</p>}
             </section>
@@ -55,7 +56,7 @@ export default function SourceDialog({ result, query, onClose, onSessionExpired 
               <h3>The handbook page</h3>
               {result.page_image_url ? (
                 <a href={result.page_image_url} target="_blank" rel="noopener noreferrer" className="source-img-link">
-                  <img src={result.page_image_url} alt={`${result.handbook}, page ${result.printed_page}`} loading="lazy" />
+                  <LazyImage key={result.page_image_url} src={result.page_image_url} alt={`${result.handbook}, page ${result.printed_page}`} />
                 </a>
               ) : (
                 <p className="notice">No image of this page was stored.</p>

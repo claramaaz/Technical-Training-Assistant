@@ -1,0 +1,117 @@
+/* Motion and live feedback, in one place. Rules:
+   - things move once, when they arrive; nothing loops except a loading state
+   - only opacity and transform are animated (smooth on a phone)
+   - "reduce motion" on the device switches all of it off (last block) */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes icon-in { from { opacity: 0; transform: rotate(-60deg) scale(0.6); } }
+@keyframes pop { 40% { transform: scale(1.12); } }
+@keyframes pulse { 50% { opacity: 0.45; } }
+@keyframes shimmer { to { transform: translateX(100%); } }
+@keyframes shimmer-bg { to { background-position: -200% 0; } }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes grow-up { from { transform: scaleY(0); } }
+@keyframes slide-bar { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+
+.pulse { animation: pulse 1.4s ease-in-out infinite; }
+.page-enter { animation: rise 0.4s var(--ease) backwards; }
+.reveal { animation: fade 0.5s ease-out backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+/* A list arrives row by row; after the sixth row all the rest come together. */
+.stagger > * { animation: rise 0.4s var(--ease) backwards; animation-delay: 0.3s; }
+.stagger > :nth-child(1) { animation-delay: 0s; }
+.stagger > :nth-child(2) { animation-delay: 0.05s; }
+.stagger > :nth-child(3) { animation-delay: 0.1s; }
+.stagger > :nth-child(4) { animation-delay: 0.15s; }
+.stagger > :nth-child(5) { animation-delay: 0.2s; }
+.stagger > :nth-child(6) { animation-delay: 0.25s; }
+
+.spinner {
+  display: inline-block; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.7s linear infinite;
+}
+
+/* Skeletons: the shape of what is loading, so the page does not jump when it arrives. */
+.sk { position: relative; overflow: hidden; background: var(--skeleton); border-radius: var(--radius-s); }
+.sk::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--shimmer), transparent); animation: shimmer 1.5s infinite;
+}
+.sk-line { height: 14px; }
+.sk-stack { display: flex; flex-direction: column; gap: 10px; }
+.sk-row { height: 92px; border-radius: var(--radius); }
+.sk-tile { height: 104px; border-radius: var(--radius); }
+.sk-panel { height: 240px; margin-top: 16px; border-radius: var(--radius); }
+.sk-plate { height: 260px; border-radius: var(--radius); }
+
+/* Images (LazyImage.jsx) */
+.lazy-img[data-state="loading"] {
+  color: transparent;
+  background: linear-gradient(90deg, var(--skeleton) 35%, var(--line-soft) 50%, var(--skeleton) 65%) 0 0 / 200% 100%;
+  animation: shimmer-bg 1.5s linear infinite;
+}
+.lazy-img[data-state="loaded"] { animation: fade 0.35s ease-out; }
+.img-failed {
+  display: flex; align-items: center; justify-content: center; padding: 4px;
+  color: var(--muted); font-size: 12px; text-align: center; background: var(--skeleton);
+}
+
+/* Thin line at the top while the server is asked for something (shown only after 0.25 s). */
+.top-progress {
+  position: fixed; inset: 0 0 auto; z-index: 45; height: 2px; overflow: hidden; pointer-events: none;
+  animation: fade 0.2s 0.25s backwards;
+}
+.top-progress::before {
+  content: ""; display: block; width: 30%; height: 100%; border-radius: 2px;
+  background: var(--accent); box-shadow: 0 0 10px rgb(var(--glow)); animation: slide-bar 1.2s ease-in-out infinite;
+}
+
+/* Short messages in the corner (toast.js) */
+.toasts {
+  position: fixed; z-index: 40; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); left: 16px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 12px; max-width: 420px; padding: 10px 10px 10px 14px; pointer-events: auto;
+  background: var(--surface); border: 1px solid var(--line-strong); border-left: 4px solid var(--accent);
+  border-radius: var(--radius); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3); font-size: 14px;
+  animation: rise 0.35s var(--ease);
+}
+.toast-good { border-left-color: var(--good); }
+.toast-error { border-left-color: var(--danger); }
+.toast-close { width: 28px; height: 28px; flex: none; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.toast-close:hover { background: var(--hover-wash); color: var(--ink); }
+@media (max-width: 899px) { .toasts { bottom: 116px; align-items: stretch; } .toast { max-width: none; } }
+
+/* Cursor light (CursorGlow.jsx): a soft light under the page that reveals a chart grid, as a lamp
+   on a chart in a dark cockpit, and a small halo around the pointer. Never takes a click. */
+#root { isolation: isolate; }
+.glow, .halo { position: fixed; top: 0; left: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s; will-change: transform; }
+.glow-on { opacity: 1; }
+.glow {
+  z-index: -1; width: 640px; height: 640px; overflow: hidden; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--glow), var(--glow-strength)), rgba(var(--glow), calc(var(--glow-strength) * 0.35)) 45%, transparent);
+  -webkit-mask-image: radial-gradient(closest-side, #000 10%, transparent);
+  mask-image: radial-gradient(closest-side, #000 10%, transparent);
+}
+.glow-chart {
+  position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; will-change: transform;
+  background-image:
+    linear-gradient(var(--chart-ink) 1px, transparent 1px),
+    linear-gradient(90deg, var(--chart-ink) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.halo { z-index: 50; width: 72px; height: 72px; }
+.halo::before {
+  content: ""; display: block; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--glow), 0.42), rgba(var(--glow), 0.12) 50%, transparent);
+  transition: transform 0.3s var(--ease);
+}
+.halo-over::before { transform: scale(1.6); }
+.halo-off { opacity: 0; } /* over a handbook figure: its colours are not changed */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop {
+    animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+}

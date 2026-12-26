@@ -31,7 +31,7 @@ export default function FigurePlate({ result, query, onOpenSource, onSessionExpi
           onClick={() => onOpenSource(result)}
           aria-label={`Enlarge figure ${result.figure_id || ""} and view its source page`}
         >
-          {state === "loading" && <span className="plate-placeholder pulse" aria-hidden="true">Loading figure…</span>}
+          {state === "loading" && <span className="plate-placeholder sk" aria-hidden="true">Loading figure…</span>}
           {start && (
             <img
               src={result.thumbnail_url || result.image_url}

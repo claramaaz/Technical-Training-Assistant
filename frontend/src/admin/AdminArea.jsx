@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import Skeleton from "../Skeleton.jsx";
 import { ADMIN_PAGES } from "./adminPages.js";
 import PageHead from "./PageHead.jsx";
-import Analytics from "./Analytics.jsx";
-import Coverage from "./Coverage.jsx";
-import QaQueue from "./QaQueue.jsx";
-import Sources from "./Sources.jsx";
+import "./admin.css";
 import "./qa.css";
 
-// The admin screens (P7-36). The sidebar is shown by AuthGate only to Admin accounts, but that is a
+const PAGES = Object.fromEntries(ADMIN_PAGES.filter((p) => p.load).map((p) => [p.path, lazy(p.load)]));
+
+// The admin screens (P7-36). Their links are shown by AuthGate only to Admin accounts, but that is a
 // convenience: before showing anything, this component asks the SERVER (GET /admin/ping, P7-35).
 // A 403 shows "Admin role required" and a 401 sends back to the login page, whatever the browser
 // believes the role is (BR-003).
@@ -28,7 +28,7 @@ export default function AdminArea({ route, onSessionExpired }) {
     };
   }, [onSessionExpired]);
 
-  if (access === "checking") return <p className="admin-status">Checking access…</p>;
+  if (access === "checking") return <Waiting label="Checking access…" />;
   if (access === "forbidden")
     return <p className="admin-status notice notice-error" role="alert">Admin role required. This account can only use the chat.</p>;
   if (access === "error")
@@ -40,11 +40,19 @@ export default function AdminArea({ route, onSessionExpired }) {
 
   const page = ADMIN_PAGES.find((p) => p.path === route);
   if (!page) return <p className="admin-status">This page does not exist. Choose a page in the menu.</p>;
-  if (page.path === "/admin/sources") return <Sources page={page} onSessionExpired={onSessionExpired} />;
-  if (page.path === "/admin/qa") return <QaQueue page={page} onSessionExpired={onSessionExpired} />;
-  if (page.path === "/admin/coverage") return <Coverage page={page} onSessionExpired={onSessionExpired} />;
-  if (page.path === "/admin/analytics") return <Analytics page={page} onSessionExpired={onSessionExpired} />;
-  return <AdminPage page={page} />;
+  const Page = PAGES[page.path];
+  if (!Page) return <AdminPage page={page} />;
+  return (
+    <Suspense fallback={<Waiting label={`Opening ${page.title}…`} />}>
+      <div className="page-enter" key={page.path}>
+        <Page page={page} onSessionExpired={onSessionExpired} />
+      </div>
+    </Suspense>
+  );
+}
+
+function Waiting({ label }) {
+  return <div className="admin-page"><Skeleton label={label} /></div>;
 }
 
 function AdminPage({ page }) {

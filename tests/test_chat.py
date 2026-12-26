@@ -29,13 +29,20 @@ HISTORY = [{"role": "user", "content": "what are the four forces"},
 
 class FakeLLM:
     def __init__(self, sentences=(), follow_ups=("What is drag?", "What is lift?", "What is thrust?"),
-                 rewrite="what opposes weight", fail_rewrite=None, fail_answer=None, rewrite_raw=None):
+                 rewrite="what opposes weight", fail_rewrite=None, fail_answer=None, rewrite_raw=None,
+                 smalltalk='{"type": "question", "reply": ""}'):
         self.sentences, self.follow_ups, self.rewrite = sentences, list(follow_ups), rewrite
         self.rewrite_raw = rewrite_raw   # text returned as it is by the rewrite call (bad JSON tests)
         self.fail_rewrite, self.fail_answer = fail_rewrite, fail_answer
+        self.smalltalk = smalltalk       # raw text of the small-talk check, or an LLMFailure to raise
         self.calls = []
 
     def __call__(self, messages, settings):
+        if messages[0]["content"] == chat.SMALLTALK_PROMPT.read_text(encoding="utf-8"):
+            self.calls.append(("smalltalk", messages))
+            if isinstance(self.smalltalk, Exception):
+                raise self.smalltalk
+            return self.smalltalk
         kind = "rewrite" if messages[0]["content"] == chat.REWRITE_PROMPT.read_text(encoding="utf-8") else "answer"
         self.calls.append((kind, messages))
         if kind == "rewrite":
@@ -134,10 +141,11 @@ def test_cited_figure_is_moved_first_and_marked():
     assert [(r["id"], r["cited"]) for r in out["results"]] == [(55, True), (748, False)]
 
 
-def test_retrieval_no_answer_does_not_call_the_llm():
+def test_retrieval_no_answer_never_asks_the_llm_for_an_answer():
     llm = FakeLLM()
     out, _, _ = run(llm=llm, retrieve=FakeRetrieve({"results": [], "reason": NO_ANSWER}))
-    assert llm.calls == [] and out["answer"]["mode"] == "no_answer"
+    # only the small-talk check: is it a question? yes -> no answer
+    assert [kind for kind, _ in llm.calls] == ["smalltalk"] and out["answer"]["mode"] == "no_answer"
     assert out["results"] == [] and out["follow_ups"] == [] and "confidence" not in out
 
 
@@ -158,6 +166,43 @@ def test_llm_failure_gives_the_extractive_answer_and_no_follow_ups():
     out, _, _ = run(llm=FakeLLM(fail_answer="timeout"))
     assert out["answer"]["mode"] == "extractive" and out["answer"]["fallback_reason"] == "timeout"
     assert out["follow_ups"] == [] and out["confidence"] == "high"
+
+
+# ---- small talk: "hey", "thanks", "what can you do?" ----
+
+HELLO = '{"type": "chat", "reply": "Hey! What would you like to learn?"}'
+
+
+@pytest.mark.parametrize("message", ["Hey", "hi!", "heyyy", "Thanks, that helped", "who are you?"])
+@pytest.mark.parametrize("history", [[], HISTORY])
+def test_small_talk_gets_a_reply_without_a_rewrite_or_a_search(message, history):
+    out, llm, retrieve = run(message, history, llm=FakeLLM(smalltalk=HELLO))
+    assert out["answer"] == {"mode": "chat", "fallback_reason": None,
+                             "sentences": [{"text": "Hey! What would you like to learn?", "citations": []}]}
+    assert out["results"] == [] and out["reason"] is None and out["question"] == message
+    assert [kind for kind, _ in llm.calls] == ["smalltalk"] and retrieve.questions == []
+
+
+@pytest.mark.parametrize("found", [{"results": [], "reason": NO_ANSWER},
+                                   {"results": RESULTS, "reason": None, "confidence": "low"},
+                                   {"results": RESULTS, "reason": None, "confidence": "high"}])
+def test_small_talk_in_other_words_is_caught_when_nothing_answers_it(found):
+    out, _, _ = run("you are really helpful", llm=FakeLLM(smalltalk=HELLO), retrieve=FakeRetrieve(found))
+    assert out["answer"]["mode"] == "chat" and out["results"] == []
+
+
+def test_greeting_with_a_question_is_answered_from_the_passages():
+    out, llm, _ = run("hey, what opposes weight?")
+    assert [kind for kind, _ in llm.calls] == ["smalltalk", "answer"] and out["answer"]["mode"] == "llm"
+
+
+@pytest.mark.parametrize("raw", [LLMFailure("timeout"), "not json", "[]", '{"type": "chat"}',
+                                 '{"type": "chat", "reply": ""}', '{"type": "chat", "reply": 3}',
+                                 '{"type": "chat", "reply": "Stall speed is 48 knots."}'])
+def test_unusable_small_talk_reply_goes_on_as_a_question_and_is_checked_once(raw):
+    out, llm, retrieve = run("hey", llm=FakeLLM(smalltalk=raw), retrieve=FakeRetrieve({"results": [], "reason": NO_ANSWER}))
+    assert out["answer"]["mode"] == "no_answer" and retrieve.questions == ["hey"]
+    assert [kind for kind, _ in llm.calls] == ["smalltalk"]
 
 
 # ---- the route (backend/app.py) ----

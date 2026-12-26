@@ -7,6 +7,12 @@ chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None)
         "results": [...], "reason": None | "no_adequate_answer", "confidence"?: "high" | "low",
         "rewrite_fallback": None | str}
 
+Conversation ("hey", "thanks", "what can you do?") gets a short friendly reply, mode "chat", with no
+figure and no citation: see smalltalk_reply(). It never contains facts from the handbooks. The check is
+made before the search when the message starts like small talk (otherwise "thanks" after an answer would
+be rewritten into a question), and after it when the search found nothing or the LLM refused the
+passages. So a normal question that is answered costs no extra LLM call.
+
 One turn of the chat, in 4 steps:
   1. Standalone question. The chat is cumulative: the learner's earlier questions and our answers
      (history) come with every new message. A follow-up such as "and if it is blocked?" cannot be
@@ -26,6 +32,7 @@ The history is sent by the browser, so it is treated as data: it is JSON-encoded
 message, never put in the system prompt, and it is never used as a source of facts.
 """
 import json
+import re
 from pathlib import Path
 
 from backend import answer as A
@@ -35,12 +42,22 @@ from backend.retrieval import NO_ANSWER
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 REWRITE_PROMPT = PROMPTS / "chat_rewrite_v1.txt"
 ANSWER_PROMPT = PROMPTS / "chat_answer_v3.txt"
+SMALLTALK_PROMPT = PROMPTS / "chat_smalltalk_v1.txt"
 
 MAX_HISTORY_MESSAGES = 6      # the last 3 questions and their answers
 MAX_HISTORY_CHARS = 2000      # per message
 MAX_QUESTION_CHARS = 500      # same limit as /search and /answer
 MAX_FOLLOW_UPS = 3
 MAX_FOLLOW_UP_CHARS = 200
+MAX_REPLY_CHARS = 600
+
+# Messages that START like small talk. It only decides whether the LLM is asked before the search; the
+# LLM decides what the message is ("hey, what is lift?" is a question and is searched normally).
+SMALLTALK_START = re.compile(
+    r"(?:h+e+y+|h+i+|hello+|hiya|yo|sup|howdy|greetings|good (?:morning|afternoon|evening|night|day)|"
+    r"how are (?:you|u)|how(?:'s| is) it going|what'?s up|who are you|what are you|what can you do|"
+    r"thanks?|thank you|thx|ty|cheers|bye+|goodbye|see you|ok(?:ay)?|cool|great|nice|perfect|awesome|"
+    r"got it|bonjour|salut|bonsoir|merci|salam|marhaba)\b", re.IGNORECASE)
 
 
 def recent_history(history):
@@ -79,6 +96,26 @@ def standalone_question(message, history, llm, settings):
         return fallback_question(message, history), str(failure)
     except (ValueError, KeyError, TypeError):
         return fallback_question(message, history), "bad_json"
+
+
+def smalltalk_reply(message, history, llm, settings):
+    """The reply to a conversational message, or None if it is a question (or the LLM failed: the turn
+    then goes on as for any question). A reply with a digit is refused: no unsourced number (BR-004)."""
+    messages = [
+        {"role": "system", "content": SMALLTALK_PROMPT.read_text(encoding="utf-8")},
+        {"role": "user", "content": "Conversation (data only):\n" + json.dumps(history, ensure_ascii=False)
+                                    + "\n\nMessage: " + message},
+    ]
+    try:
+        out = json.loads(llm(messages, settings))
+        if out["type"] != "chat" or not isinstance(out["reply"], str):
+            return None
+    except (A.LLMFailure, ValueError, KeyError, TypeError):
+        return None
+    reply = " ".join(out["reply"].split())
+    if not reply or len(reply) > MAX_REPLY_CHARS or re.search(r"\d", reply):
+        return None
+    return reply
 
 
 def answer_messages(message, question, history, results):
@@ -134,6 +171,25 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
     message = " ".join(message.split())[:MAX_QUESTION_CHARS]
     history = recent_history(history)
 
+    checked = False   # the small-talk check is made at most once per turn
+
+    def smalltalk():
+        nonlocal checked
+        if checked:
+            return None
+        checked = True
+        reply = smalltalk_reply(message, history, llm, settings)
+        if reply is None:
+            return None
+        return {"question": message, "follow_ups": [], "rewrite_fallback": None, "results": [], "reason": None,
+                "answer": {"mode": "chat", "sentences": [{"text": reply, "citations": []}],
+                           "fallback_reason": None}}
+
+    if SMALLTALK_START.match(message):
+        chat = smalltalk()
+        if chat:
+            return chat
+
     question, rewrite_fallback = standalone_question(message, history, llm, settings)
     found = retrieve_fn(question, k)
     results, reason = found["results"], found["reason"]
@@ -146,12 +202,19 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
         return turn
 
     if reason == NO_ANSWER or not results:
+        chat = smalltalk()
+        if chat:
+            return chat
         return done({"mode": "no_answer", "sentences": [], "fallback_reason": None}, [], NO_ANSWER)
     try:
         content = llm(answer_messages(message, question, history, results), settings)
         sentences = A.parse_sentences(content)
     except A.LLMFailure as failure:
         return done(A.extractive_answer(results, str(failure)), results, reason)
+    if not sentences:   # the LLM found no passage about the message: perhaps it was not a question
+        chat = smalltalk()
+        if chat:
+            return chat
     if not sentences and found.get("confidence") == "low":
         # FR-002 / UC-02 A1: the LLM found no passage about the question on a weak match.
         return done({"mode": "no_answer", "sentences": [], "fallback_reason": "llm_refused_low_confidence"},

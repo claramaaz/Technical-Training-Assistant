@@ -44,15 +44,18 @@ def figures_of(conn, handbook_id=None, figure_id=None):
                         (handbook_id,)).fetchall()
 
 
-def rebuild(conn, rows, model=None, local=local_vectors, api=embedding.embed_api):
-    """Compute every vector of rows [(figure id, text)], then write them in one transaction.
-    Returns the number of figures. Raises (and writes nothing) if a computation fails."""
-    if not rows:
-        return 0
+def compute(rows, model=None, local=local_vectors, api=embedding.embed_api):
+    """Every new vector of rows [(figure id, text)]. No database here: it can take minutes."""
     model = model or embedding.configured_model()
     ids, texts = [r[0] for r in rows], [r[1] for r in rows]
     bge = local(texts)
     api_vectors = api(model, texts, "document") if embedding.is_api_model(model) else None
+    return model, ids, bge, api_vectors
+
+
+def write(conn, computed):
+    """Write the vectors of compute() in ONE transaction."""
+    model, ids, bge, api_vectors = computed
     with conn.transaction():
         for i, fid in enumerate(ids):
             conn.execute("UPDATE figures SET embedding = %s WHERE id = %s", (bge[i], fid))
@@ -61,7 +64,15 @@ def rebuild(conn, rows, model=None, local=local_vectors, api=embedding.embed_api
                                 ON CONFLICT (figure_id, model) DO UPDATE
                                 SET embedding = EXCLUDED.embedding, embedded_at = now()""",
                              (fid, model, api_vectors[i]))
-    return len(ids)
+
+
+def rebuild(conn, rows, **kw):
+    """Compute every vector of rows, then write them in one transaction on conn.
+    Returns the number of figures. Raises (and writes nothing) if a computation fails."""
+    if not rows:
+        return 0
+    write(conn, compute(rows, **kw))
+    return len(rows)
 
 
 def reembed_figure(conn, figure_id, **kw):
@@ -69,17 +80,30 @@ def reembed_figure(conn, figure_id, **kw):
     return rebuild(conn, figures_of(conn, figure_id=figure_id), **kw)
 
 
-def reindex(conn, handbook_id=ALL, **kw):
-    """Every figure of one handbook, or of all of them (handbook_id "ALL")."""
-    return rebuild(conn, figures_of(conn, handbook_id), **kw)
+def connect():
+    conn = psycopg.connect(connection_string(), autocommit=True)   # no transaction unless we open one
+    register_vector(conn)
+    return conn
+
+
+def reindex(handbook_id=ALL, connect=connect, **kw):
+    """Every figure of one handbook, or of all of them (handbook_id "ALL").
+    No connection stays open while the vectors are computed: Neon closes a connection left idle in a
+    transaction. So: read, close; compute; open a new connection and write."""
+    with connect() as conn:
+        rows = figures_of(conn, handbook_id)
+    if not rows:
+        return 0
+    computed = compute(rows, **kw)
+    with connect() as conn:
+        write(conn, computed)
+    return len(rows)
 
 
 def main():
     if len(sys.argv) != 2:
         sys.exit("Usage: python ingestion/reindex.py <handbook-id>|ALL")
-    with psycopg.connect(connection_string()) as conn:
-        register_vector(conn)
-        done = reindex(conn, sys.argv[1])
+    done = reindex(sys.argv[1])
     if done == 0:
         sys.exit(f"no figure found for {sys.argv[1]}")
     print(f"Re-indexed {done} figures ({sys.argv[1]}) with {embedding.configured_model()}")

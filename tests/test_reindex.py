@@ -63,6 +63,47 @@ def test_unknown_figure_is_zero():
     assert reindex.reembed_figure(FakeConn([]), 999, local=local) == 0
 
 
+# ---- the command: no connection while the vectors are computed (Neon idle timeout) ----
+
+class FakeDatabase:
+    """connect() gives a FakeConn and counts how many are open."""
+    def __init__(self, rows):
+        self.rows, self.open, self.conns = rows, 0, []
+
+    @contextmanager
+    def connect(self):
+        conn = FakeConn(self.rows)
+        self.conns.append(conn)
+        self.open += 1
+        yield conn
+        self.open -= 1
+
+
+def test_no_connection_is_open_during_embedding():
+    db = FakeDatabase([(1, "a"), (2, "b")])
+
+    def slow_local(texts):
+        assert db.open == 0
+        return local(texts)
+
+    def slow_api(model, texts, kind):
+        assert db.open == 0
+        return np.ones((len(texts), 768))
+    assert reindex.reindex("H", connect=db.connect, model=GEMINI, local=slow_local, api=slow_api) == 2
+    read, write = db.conns
+    assert read.writes == [] and len(write.writes) == 4
+
+
+def test_a_failed_reindex_never_opens_the_writing_connection():
+    db = FakeDatabase([(1, "a")])
+
+    def no_quota(*a):
+        raise embedding.EmbeddingError("embedding API failed: HTTP 429")
+    with pytest.raises(embedding.EmbeddingError):
+        reindex.reindex("H", connect=db.connect, model=GEMINI, local=local, api=no_quota)
+    assert len(db.conns) == 1 and db.conns[0].writes == []
+
+
 # ---- routes ----
 
 @pytest.fixture

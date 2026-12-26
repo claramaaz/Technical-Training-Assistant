@@ -282,6 +282,36 @@ def test_no_retrieval_date_is_refused(tmp_path):
         sources(tmp_path)
 
 
+# --- admin upload without corpus/handbooks.csv (UC-01, FR-001) ------------------------------
+
+def make_upload(root, **changes):
+    """The files of an admin upload on a server that has no corpus/ folder."""
+    make_handbook(root)
+    (root / "corpus" / "handbooks.csv").unlink()
+    meta = {"id": HID, "title": "Uploaded Handbook", "source_url": "https://example.org/up.pdf",
+            "licence": "Public domain", "retrieved_at": "2026-12-23", "uploaded_by_admin": True, **changes}
+    (root / "data" / "raw" / f"{HID}.meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+
+def test_an_upload_needs_no_handbooks_csv(tmp_path):
+    make_upload(tmp_path)
+    document = sources(tmp_path)["document"]
+    assert (document["title"], document["source_url"], document["licence"]) == (
+        "Uploaded Handbook", "https://example.org/up.pdf", "Public domain")
+
+
+@pytest.mark.parametrize("missing", ["title", "source_url", "retrieved_at"])
+def test_an_upload_without_a_required_value_is_refused(tmp_path, missing):
+    make_upload(tmp_path, **{missing: ""})
+    with pytest.raises(load_db.LoadError, match="BR-001"):
+        sources(tmp_path)
+
+
+def test_an_upload_with_an_unknown_licence_has_no_licence(tmp_path):
+    make_upload(tmp_path, licence="unknown")          # NULL licence: never searchable (BR-001)
+    assert sources(tmp_path)["document"]["licence"] is None
+
+
 # --- the files must agree before the database is touched -----------------------------------
 
 def test_refuses_when_the_figure_embeddings_have_a_different_row_count(db, root):

@@ -575,6 +575,35 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **How we checked it:** tests/test_chat_quality.py and test_chat.py, full pytest: 520 passed; a small sample only: 6 answerable messages and 8 no-answer questions, before and after (EVALUATION, last section). This is not a full evaluation. The answers are NOT yet judged by a person: `evaluation/chat_quality_judge.md`.
 - **Commit / PR:** branch `feat/chat-quality`
 
+### 2026-12-23 - Re-ingest of a loaded handbook, backend (UC-01 A5, T20; FR-001, UC-04, BR-003)
+- **Who:** Clara
+- **Tool:** Claude Code (design, code, tests, local run)
+- **What we asked:** when a handbook is already loaded, offer cancel or re-ingest; a failed re-ingest must keep the old data; warn what happens to the admin's figure corrections; keep the current page working.
+- **What came back:** `POST /admin/documents` still answers 409 (now with `code: "already_loaded"` and the number of corrected and removed figures); the same form with `reingest=true` replaces the handbook. The new PDF is processed under the staging id `<id>.reingest`; `ingestion/reingest.py` then swaps the files (old ones renamed `.old-<date>`, not deleted) and replaces the rows in one transaction.
+- **Our choice (not in the SRS):** admin work is kept. Figures are updated in place by figure number; a corrected figure keeps its corrected fields, a removed one stays removed, a figure missing from the new PDF is hidden with a history note and can be restored.
+- **What was wrong, and how it was caught:** the first version left the old "already loaded" check in `save_upload` (NameError, caught by the tests). `load_db.py --reset` could not be used: it deletes the figures and, by cascade, their reports and history.
+- **How we checked it:** tests/test_reingest.py (11 tests, one for the API vectors with fake values); full pytest: 534 passed. On the local database, one temporary 30-page handbook with the bge model: upload, correction of one figure, re-ingest (same figure ids, correction kept), then a re-ingest with a simulated database loss (rows and files unchanged); the temporary handbook was deleted from the database afterwards. Later the same day, the same 30-page test was run once on the local database with gemini-embedding-001: load, correction, 409 warning, re-ingest (35 of 36 vectors rewritten, the corrected figure's vector kept), simulated database loss (vectors, rows and files unchanged), test data deleted. NOT checked: on Azure / Neon, or with a really different edition of a PDF.
+- **Known limitations:** the old files use disk space until someone removes them; vectors of the chunks for the API model and CLIP image vectors (both unused by the live search) must be recomputed after a re-ingest.
+- **Commit / PR:** branch `feat/t20-fr003-t29`
+
+### 2026-12-23 - Low-confidence figures in the QA queue, backend (FR-003, UC-04, FR-002)
+- **Who:** Clara
+- **Tool:** Claude Code (code, migration, tests)
+- **What we asked:** record which figure was returned with low confidence and return these figures in the admin QA queue API.
+- **What came back:** migration 015 (`query_log.low_confidence_figure_id`); `GET /admin/qa` lists these figures in "open", with the new reason `low_confidence` and `low_confidence_count`; `GET /admin/figures/{id}` adds `low_confidence_queries` (last 10 questions and scores).
+- **Our choice (not in the SRS):** only the first figure of a low-confidence result is recorded. An item leaves "open" when an admin confirms, corrects, removes or restores the figure, and comes back if a new low-confidence question returns it.
+- **How we checked it:** 2 new tests in tests/test_qa.py; full pytest: 532 passed; migration 015 applied to the local database. NOT applied on Neon.
+- **Known limitations:** questions asked before migration 015 have no figure recorded. The current QA page lists these items but shows no chip for this reason (frontend, not changed).
+- **Commit / PR:** branch `feat/t20-fr003-t29`
+
+### 2026-12-23 - Search time on the server (T29, NFR-001)
+- **Who:** Clara
+- **Tool:** Claude Code (measurement, code, test)
+- **What we asked:** measure where the time goes for the first results (search, embedding call, server) and change only a safe backend thing if the measurement shows it helps.
+- **What came back:** the embedding call is the largest part of `/search`; `backend/embedding.py` now reuses one HTTP connection (120 s keep-alive). Thresholds and ranking unchanged.
+- **How we checked it:** timings before and after on the local database with the real Gemini API (EVALUATION, "Search time"): `/search` median 662 ms -> 477 ms (8 questions each); 1 new test; full pytest passed. NOT measured on Azure / Neon.
+- **Commit / PR:** branch `feat/t20-fr003-t29`
+
 ### 2026-12-23 - Chat prompt v5 and re-check of the blocked pitot errors (FR-009, BR-002, BR-004)
 - **Who:** Clara
 - **Tool:** Claude Code (text check against the handbook pages, prompt, measurement, sentence-by-sentence check)

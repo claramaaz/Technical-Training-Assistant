@@ -38,6 +38,10 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ba
 OPENAI_URL = "https://api.openai.com/v1/embeddings"
 TIMEOUT_SECONDS = 60
 RETRIES = 5                 # on HTTP 429 (rate limit) and 5xx, waiting 2, 4, 8, 16, 32 s
+# T29 (NFR-001): one client for every call, so the HTTPS connection is reused. A new connection for
+# each question cost about 190 ms (EVALUATION, "Search time"). httpx closes an idle connection after
+# 5 s by default, shorter than the pause between two questions, so it is kept for 120 s.
+HTTP = httpx.Client(limits=httpx.Limits(keepalive_expiry=120))
 
 
 class EmbeddingError(Exception):
@@ -78,7 +82,7 @@ def normalise(vectors):
 
 def _post(url, body, headers, post=None, sleep=time.sleep):
     """POST with retries on 429 / 5xx. Returns the JSON body. Raises EmbeddingError."""
-    post = post or httpx.post
+    post = post or HTTP.post
     for attempt in range(RETRIES + 1):
         try:
             response = post(url, json=body, headers=headers, timeout=TIMEOUT_SECONDS)

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -339,14 +339,17 @@ def admin_analytics(start: str = Query(..., alias="from"), end: str = Query(...,
 @app.post("/admin/documents", status_code=202)
 def upload_document(file: UploadFile = File(...), id: str = Form(...), title: str = Form(...),
                     source_url: str = Form(...), licence: str = Form(...), retrieved_at: str = Form(""),
-                    user=Depends(auth.require_admin)):
+                    reingest: bool = Form(False), user=Depends(auth.require_admin)):
     # P7-54 (UC-01, BR-001, BR-003; supervisor 13 Nov): an Admin uploads a handbook PDF from the
     # Sources panel. The file is checked and stored, then the ingestion runs in the background:
     # 202 Accepted with the job id; the page follows the job with GET /admin/ingestion-jobs/{id}.
+    # UC-01 A5: a handbook already loaded answers 409 with code "already_loaded"; sending the same
+    # form again with reingest=true replaces it (the old data is kept if that job fails).
     try:
-        job_id = ingest_jobs.save_upload(file.file, id, title, source_url, licence, retrieved_at, user["id"])
+        job_id = ingest_jobs.save_upload(file.file, id, title, source_url, licence, retrieved_at, user["id"],
+                                         reingest=reingest)
     except ingest_jobs.UploadError as exc:
-        raise HTTPException(status_code=exc.args[1], detail=exc.args[0]) from None
+        return JSONResponse({"detail": exc.args[0], **exc.extra}, status_code=exc.args[1])
     ingest_jobs.start(job_id)
     return {"job_id": job_id, "status": "queued"}
 

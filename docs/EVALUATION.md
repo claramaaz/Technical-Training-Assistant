@@ -555,6 +555,25 @@ Still not in the top 5 with Gemini (both scopes): Q006 (15B 4-7), Q030 (25C 17-5
 - Times were measured on a laptop with the local database, not on Azure.
 - Not measured: the other 9 messages with the new code, a long real conversation, several users at once, the Groq daily limit.
 
+## Search time: where the first results spend it (T29, 23 December 2026, NFR-001)
+
+Measured on a laptop with the local database and the real Gemini API, one user. **Not measured on Azure or Neon.**
+
+| Part (median) | Time | Samples |
+| --- | --- | --- |
+| Embedding call, new HTTPS connection each time (before) | 515 ms | 8 |
+| Embedding call, reused connection | 321 ms | 8 |
+| `retrieve()` when the question vector is already known | 90 ms | 20 |
+| of which: ranking in the database, with its connection | 75 ms | 20 |
+| of which: opening a database connection + `register_vector` | 63 ms | 20 |
+| Figure index, loaded once at start-up | 364 ms | 3 |
+| **`GET /search`, before** | **662 ms** | 8 |
+| **`GET /search`, after** | **477 ms** | 8 |
+
+**Change.** `backend/embedding.py` uses one HTTP client, keeping an idle connection for 120 s. Thresholds and ranking are unchanged (same request, same vector). After idle pauses of 15, 60 and 180 s the connection was reused; after 300 s a new one was opened, with no error and no retry. A first question after more than 120 s idle gains nothing.
+
+**Not changed.** The chat (`POST /chat`, the learner page) also waits for the LLM: median 3.27 s end to end in the local query log (5 answers, older runs), so the LLM is its largest part. A database connection pool could save part of the 63 ms per connection, more with a remote database; not done, because Neon closes idle connections and it could not be tested there. `GET /search` times exclude the query log write (one more database connection). Page loading on a slow connection is frontend work (T29, Mia).
+
 ## Chat prompt v5: re-check of the blocked pitot errors (23 December 2026, FR-009, BR-004)
 
 **This is a re-check on the same questions that were used to find the problem, checked by AI (Claude), not an independent human evaluation.** 6 answerable messages and 8 no-answer questions, one run each. A sentence-by-sentence reading against the passages the model was given (now saved in `results.json`, field `request`).

@@ -95,7 +95,7 @@ def test_learner_cannot_upload_or_list():
 def test_admin_upload_stores_and_starts_the_job(as_admin, monkeypatch):
     seen, started = [], []
     monkeypatch.setattr(ingest_jobs, "save_upload",
-                        lambda f, *args: seen.append((f.read(), args)) or 42)
+                        lambda f, *args, reingest: seen.append((f.read(), args)) or 42)
     monkeypatch.setattr(ingest_jobs, "start", started.append)
     r = client.post("/admin/documents", data=FORM, files={"file": ("h.pdf", PDF, "application/pdf")})
     assert r.status_code == 202 and r.json() == {"job_id": 42, "status": "queued"}
@@ -106,7 +106,7 @@ def test_admin_upload_stores_and_starts_the_job(as_admin, monkeypatch):
 
 @pytest.mark.parametrize("message, status", [("the file is not a PDF", 422), ("already loaded", 409)])
 def test_upload_error_becomes_its_http_status(as_admin, monkeypatch, message, status):
-    def refuse(*_a):
+    def refuse(*_a, **_kw):
         raise UploadError(message, status)
     monkeypatch.setattr(ingest_jobs, "save_upload", refuse)
     monkeypatch.setattr(ingest_jobs, "start", lambda job: pytest.fail("job started"))

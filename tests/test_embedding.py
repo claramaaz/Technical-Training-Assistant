@@ -209,3 +209,11 @@ def test_question_vectors_are_cached_on_disk(monkeypatch, tmp_path):
     second = retrieval.embed_query("q1")
     assert calls == [["q1"]] and np.allclose(first, second)
 
+
+def test_calls_without_a_given_post_share_one_client(monkeypatch):
+    """T29: the connection is reused only if every call goes through the same client."""
+    post = FakePost("gemini")
+    monkeypatch.setattr(embedding.HTTP, "post", post)
+    embed_api(GEMINI, ["a"], "query", key="k", sleep=no_sleep)
+    embed_api(GEMINI, ["b"], "query", key="k", sleep=no_sleep)
+    assert len(post.calls) == 2

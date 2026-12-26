@@ -1,0 +1,378 @@
+{
+ "meta": {
+  "date_utc": "2026-12-23 16:39",
+  "commit": "8ca5c4b",
+  "backend_has_uncommitted_changes": false,
+  "model": "openai/gpt-oss-120b",
+  "embedding_model": "gemini-embedding-001"
+ },
+ "rows": [
+  {
+   "id": "N01",
+   "message": "Why can ice form in a carburetor on a warm day?",
+   "searched": "Why can ice form in a carburetor on a warm day?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "Ice can form in a carburetor on a warm day because the fuel\u2011vaporization and pressure drop in the venturi cause a sharp temperature drop inside the carburetor, potentially bringing the temperature to freezing or below. [882]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    }
+   ],
+   "seconds": 1.55,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 882, \"text\": \"Figure 7-11. The formation of carburetor ice may reduce or block fuel-air flow to the engine. Carburetor Icing As mentioned earlier, one disadvantage of the float-type carburetor is its icing tendency. Carburetor ice occurs due to the effect of fuel vaporization and the decrease in air pressure in the venturi, which causes a sharp temperature drop in the carburetor. If water vapor in the air condenses when the carburetor temperature is at or below freezing, ice may form on internal surfaces of the carburetor, including the throttle valve. [Figure 7-11]\"}, {\"id\": 883, \"text\": \"Figure 7-12. Although carburetor ice is most likely to form when the temperature and humidity are in ranges indicated by this chart, carburetor icing is possible under conditions not depicted. Celsius degrees) (Remember there are 180 Fahrenheit degrees from freezing to boiling versus 100 degrees for the Celsius scale.) Therefore, an outside air temperature of 100 F (38 C), a temperature drop of an absolute 70 F degrees (38.89 Celsius degrees) results in an air temperature in the carburetor of 30 F (-1 C). [Figure 7-12]\"}, {\"id\": 72, \"text\": \"Figure 4-18. Clear ice buildup with horns. for essentially the same type of ice accretion. This type of ice is denser, harder, and sometimes more transparent than rime ice. With larger accretions, clear ice may form \u201chorns.\u201d [Figure 4-18] Temperatures close to the freezing point, large amounts of liquid water, high aircraft velocities, and large droplets are conducive to the formation of clear ice.\"}, {\"id\": 71, \"text\": \"Figure 4-19. Rime ice. Rime Ice A rough, milky, opaque ice formed by the instantaneous or very rapid freezing of super cooled droplets as they strike the aircraft is known as rime ice. [Figure 4-19] The rapid freezing results in the formation of air pockets in the ice, giving it an opaque appearance and making it porous and brittle. For larger accretions, rime ice may form a streamlined extension of the wing. Low temperatures, lesser amounts of liquid water, low velocities, and small droplets are conducive to the formation of rime ice.\"}, {\"id\": 69, \"text\": \"Figure 4-17. Clear ice. Clear Ice A glossy, transparent ice formed by the relatively slow freezing of super cooled water is referred to as clear ice. [Figure 4-17] The terms \u201cclear\u201d and \u201cglaze\u201d have been used\"}]\n\nQuestion: Why can ice form in a carburetor on a warm day?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1284,
+     "completion": 256
+    }
+   ],
+   "tokens": 1540
+  },
+  {
+   "id": "N02",
+   "message": "My magnetic compass swings when I speed up on an east heading. Why?",
+   "searched": "My magnetic compass swings when I speed up on an east heading. Why?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "When you accelerate on an easterly heading the magnetic compass shows a false turn toward north because the pendulous mounting tilts the compass card upward during acceleration. [95]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-14"
+     ]
+    },
+    {
+     "text": "The magnetic dip and inertia forces cause the aft end of the compass card to lift, creating this north\u2011ward indication. [959]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-27"
+     ]
+    }
+   ],
+   "seconds": 1.25,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 95, \"text\": \"Figure 5-21. The effects of acceleration error. changes of airspeed. When accelerating on either an easterly or westerly heading , the error appears as a turn indication toward north. When decelerating on either of these headings, the compass indicates a turn toward south. The word \\\"ANDS\\\" (Acceleration-North/Deceleration-South) may help you to remember the acceleration error. [Figure 5-21]\"}, {\"id\": 959, \"text\": \"Figure 8-37. The effects of acceleration error. Acceleration Error The magnetic dip and the forces of inertia cause magnetic compass errors when accelerating and decelerating on easterly and westerly headings. Because of the pendulous- type mounting, the aft end of the compass card is tilted upward when accelerating and downward when decelerating during changes of airspeed. When accelerating on either an easterly or westerly heading, the error appears as a turn indication toward north. When decelerating on either of these headings, the compass indicates a turn toward south. A mnemonic, or memory jogger, for the effect of acceleration error \"}, {\"id\": 957, \"text\": \"Figure 8-36. Northerly and southerly turning errors. Northerly Turning Errors The center of gravity of the float assembly is located lower than the pivotal point. As the aircraft turns, the force that results from the magnetic dip causes the float assembly to swing in the same direction that the float turns. The result is a false northerly turn indication. Because of this lead of the compass card, or float assembly, a northerly turn should be stopped prior to arrival at the desired heading. This compass error is amplified with the proximity to either magnetic pole. One rule of thumb to correct for this leading error is to stop the turn 15 degree\"}, {\"id\": 96, \"text\": \"Figure 5-20. Northerly turning error. Northerly Turning Errors The center of gravity of the float assembly is located lower than the pivotal point. As the airplane turns, the force that results from the magnetic dip causes the float assembly to swing in the same direction that the float turns. The result is a false northerly turn indication. Because of this lead of the compass card, or float assembly, a northerly turn should be stopped prior to arrival at the desired heading. This compass error is amplified with the proximity to either pole. One rule of thumb to correct for this leading error is to stop the turn 15\u00b0 plus half of t\"}, {\"id\": 956, \"text\": \"Figure 8-34. Utilization of a compass rose aids compensation for deviation errors. To swing the compass, an AMT positions the aircraft on a series of known headings, usually at a compass rose. [Figure 8-34] A compass rose consists of a series of lines marked every 30\u00b0 on an airport ramp, oriented to magnetic north. There is minimal magnetic interference at the compass rose. The pilot or the AMT, if authorized, can taxi the aircraft to the compass rose and maneuver the aircraft to the headings prescribed by the AMT.\"}]\n\nQuestion: My magnetic compass swings when I speed up on an east heading. Why?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1379,
+     "completion": 228
+    }
+   ],
+   "tokens": 1607
+  },
+  {
+   "id": "N03",
+   "message": "What happens to the attitude indicator if the vacuum system fails?",
+   "searched": "What happens to the attitude indicator if the vacuum system fails?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "If the vacuum system fails, the attitude indicator\u2019s gyroscope can slow down and wander, producing erroneous indications that may mislead the pilot. [340]",
+     "pages": [
+      "FAA-H-8083-15B p. 11-8"
+     ]
+    },
+    {
+     "text": "The incorrect indication can be especially hazardous if the pilot does not notice the off or failed flags on the instrument. [340]",
+     "pages": [
+      "FAA-H-8083-15B p. 11-8"
+     ]
+    },
+    {
+     "text": "In an electrical failure, the pilot can rely on emergency backup instruments, some of which do not require vacuum power. [159]",
+     "pages": [
+      "FAA-H-8083-15B p. 6-18"
+     ]
+    }
+   ],
+   "seconds": 1.49,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 941, \"text\": \"Figure 8-20. Typical vacuum system. As shown in Figure 8-20, air is drawn into the vacuum system by the engine-driven vacuum pump. It first goes through a filter, which prevents foreign matter from entering the vacuum or pressure system. The air then moves through the attitude and heading indicators where it causes the gyros to spin. A relief valve prevents the vacuum pressure, or suction, from exceeding prescribed limits. After that, the air is expelled overboard or used in other systems, such as for inflating pneumatic deicing boots.\"}, {\"id\": 340, \"text\": \"Figure 11-8. Vacuum failure. Figure 11-8 illustrates inoperative vacuum driven attitude and heading indicators that can fail progressively. As the gyroscopes slow down, they may wander, which, if connected to the autopilot and/or flight director, can cause incorrect movement or erroneous indications. In Figure 11-8, the aircraft is actually level and at 2,000 feet mean sea level (MSL). It is not in a turn to the left which the pilot may misinterpret if he or she fails to see the off or failed flags. If that occurs, the pilot may transform a normally benign situation into a hazardous situation. Again, good decision- making\"}, {\"id\": 104, \"text\": \"Figure 5-28. Single-engine instrument vacuum system using a steel-vane, wet-type vacuum pump. Vacuum Pump Systems Wet-Type Vacuum Pump Steel-vane air pumps have been used for many years to evacuate the instrument cases. The vanes in these pumps are lubricated by a small amount of engine oil metered into the pump and discharged with the air. In some aircraft the discharge air is used to inflate rubber deicer boots on the wing and empennage leading edges. To keep the oil from deteriorating the rubber boots, it must be removed with an oil separator like the one in Figure 5-28.\"}, {\"id\": 102, \"text\": \"Figure 5-27. A venturi tube system that provides necessary vacuum to operate key instruments. Venturi Tube Systems Aircraft that do not have a pneumatic pump to evacuate the instrument case can use venturi tubes mounted on the outside of the aircraft, similar to the system shown in Figure 5-27. Air flowing through the venturi tube speeds up in the narrowest part and, according to Bernoulli\u2019s principle, the pressure drops. This location is connected to the instrument case by a piece of tubing. The two attitude instruments operate on approximately 4 \\\"Hg of suction; the turn-and-slip indicator needs only 2 \\\"Hg, so a pressure-reducing needle valve is used to decrease the suction. Air flows\"}, {\"id\": 159, \"text\": \"Figure 6-24. Emergency back-up of the airspeed indicator, attitude indicator, and altitude indicator. However, in the event of electrical failure, the pilot still has emergency instruments as a backup. These instruments either do not require electrical power, or as in the case of many attitude indicators, they are battery equipped. [Figure 6-24]\"}]\n\nQuestion: What happens to the attitude indicator if the vacuum system fails?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1365,
+     "completion": 222
+    }
+   ],
+   "tokens": 1587
+  },
+  {
+   "id": "N04",
+   "message": "What is the difference between a stall and a spin?",
+   "searched": "What is the difference between a stall and a spin?",
+   "mode": "extractive",
+   "fallback_reason": "no_valid_sentences",
+   "sentences": [
+    {
+     "text": "The stalling speed of an aircraft is also higher in a level turn than in straight-and-level flight.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "[Figure 5-39] Centrifugal force is added to the aircraft\u2019s weight and the wing must produce sufficient additional lift to counterbalance the load imposed by the combination of centrifugal force and weight.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "In a turn, the necessary additional lift is acquired by applying back pressure to the elevator control.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "This increases the wing\u2019s",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "Low speed is not necessary to produce a stall.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "The wing can be brought into an excessive AOA at any speed.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "For example, an aircraft is in a dive with an airspeed of 100 knots when the pilot pulls back sharply on the elevator control.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "[Figure 5-38] Gravity and centrifugal force prevent an immediate alteration of the flight path, but the aircraft\u2019s AOA changes abruptly from quite low to very high.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "Since the flight path of the aircraft in relation to the oncoming air determines the direction of the relative wind, the AOA is suddenly increased, and the aircraft would reach the stalling angle at a",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "Corkscrew Effect The high-speed rotation of an aircraft propeller gives a corkscrew or spiraling rotation to the slipstream.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-31"
+     ]
+    },
+    {
+     "text": "At high propeller speeds and low forward speed (as in the takeoffs and approaches to power-on stalls), this spiraling rotation is very compact and exerts a strong sideward force on the aircraft\u2019s vertical tail surface.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-31"
+     ]
+    },
+    {
+     "text": "[Figure 5-48]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-31"
+     ]
+    },
+    {
+     "text": "Airfoil shape and degradation of that shape must also be considered in a discussion of stalls.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "For example, if ice, snow, and frost are allowed to accumulate on the surface of an aircraft, the smooth airflow over the wing is disrupted.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "This causes the boundary layer to separate at an AOA lower than that of the critical angle.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "Lift is greatly reduced, altering expected aircraft performance.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "If ice is allowed to accumulate on the aircraft during flight, the weight of the aircraft is increased while the ability to generate lift is decreased.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "[Figure 5-40] As little as 0.8 millimeter of ice on the",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "A compressor stall is an imbalance between the two vector quantities, inlet velocity, and compressor rotational speed.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-24"
+     ]
+    },
+    {
+     "text": "Compressor stalls occur when the compressor blades\u2019 AOA exceeds the critical AOA.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-24"
+     ]
+    },
+    {
+     "text": "At this point, smooth airflow is interrupted and turbulence is created with pressure fluctuations.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-24"
+     ]
+    },
+    {
+     "text": "Compressor stalls cause air flowing in the compressor to slow down and stagnate, sometimes reversing direction.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-24"
+     ]
+    },
+    {
+     "text": "[Figure 7-28]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-24"
+     ]
+    }
+   ],
+   "seconds": 2.49,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 816, \"text\": \"Figure 5-39. Increase in stall speed and load factor. The stalling speed of an aircraft is also higher in a level turn than in straight-and-level flight. [Figure 5-39] Centrifugal force is added to the aircraft\u2019s weight and the wing must produce sufficient additional lift to counterbalance the load imposed by the combination of centrifugal force and weight. In a turn, the necessary additional lift is acquired by applying back pressure to the elevator control. This increases the wing\u2019s\"}, {\"id\": 814, \"text\": \"Figure 5-38. Forces exerted when pulling out of a dive. Low speed is not necessary to produce a stall. The wing can be brought into an excessive AOA at any speed. For example, an aircraft is in a dive with an airspeed of 100 knots when the pilot pulls back sharply on the elevator control. [Figure 5-38] Gravity and centrifugal force prevent an immediate alteration of the flight path, but the aircraft\u2019s AOA changes abruptly from quite low to very high. Since the flight path of the aircraft in relation to the oncoming air determines the direction of the relative wind, the AOA is suddenly increased, and the aircraft would reach the stalling angle at a \"}, {\"id\": 824, \"text\": \"Figure 5-48. Corkscrewing slipstream. Corkscrew Effect The high-speed rotation of an aircraft propeller gives a corkscrew or spiraling rotation to the slipstream. At high propeller speeds and low forward speed (as in the takeoffs and approaches to power-on stalls), this spiraling rotation is very compact and exerts a strong sideward force on the aircraft\u2019s vertical tail surface. [Figure 5-48]\"}, {\"id\": 815, \"text\": \"Figure 5-40. Inflight ice formation. Airfoil shape and degradation of that shape must also be considered in a discussion of stalls. For example, if ice, snow, and frost are allowed to accumulate on the surface of an aircraft, the smooth airflow over the wing is disrupted. This causes the boundary layer to separate at an AOA lower than that of the critical angle. Lift is greatly reduced, altering expected aircraft performance. If ice is allowed to accumulate on the aircraft during flight, the weight of the aircraft is increased while the ability to generate lift is decreased. [Figure 5-40] As little as 0.8 millimeter of ice on the\"}, {\"id\": 899, \"text\": \"Figure 7-28. Comparison of normal and distorted airflow into the compressor section. A compressor stall is an imbalance between the two vector quantities, inlet velocity, and compressor rotational speed. Compressor stalls occur when the compressor blades\u2019 AOA exceeds the critical AOA. At this point, smooth airflow is interrupted and turbulence is created with pressure fluctuations. Compressor stalls cause air flowing in the compressor to slow down and stagnate, sometimes reversing direction. [Figure 7-28]\"}]\n\nQuestion: What is the difference between a stall and a spin?\nStyle requested: a comparison: say what each one is and how they differ, only as the passages state it.",
+     "prompt": 1347,
+     "completion": 51
+    }
+   ],
+   "tokens": 1398
+  },
+  {
+   "id": "N05",
+   "message": "Why does the airplane pull to the left during takeoff?",
+   "searched": "Why does the airplane pull to the left during takeoff?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The airplane pulls to the left during takeoff because the propeller\u2019s torque reaction tries to rotate the aircraft opposite the direction the propeller spins, creating a left\u2011yawing moment [823].",
+     "pages": [
+      "FAA-H-8083-25C p. 5-31"
+     ]
+    },
+    {
+     "text": "When the tail is raised during the takeoff roll, gyroscopic precession adds a force 90\u00b0 ahead of the propeller\u2019s plane of rotation, which also produces a yawing moment to the left around the vertical axis [826].",
+     "pages": [
+      "FAA-H-8083-25C p. 5-32"
+     ]
+    }
+   ],
+   "seconds": 3.64,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 824, \"text\": \"Figure 5-48. Corkscrewing slipstream. Corkscrew Effect The high-speed rotation of an aircraft propeller gives a corkscrew or spiraling rotation to the slipstream. At high propeller speeds and low forward speed (as in the takeoffs and approaches to power-on stalls), this spiraling rotation is very compact and exerts a strong sideward force on the aircraft\u2019s vertical tail surface. [Figure 5-48]\"}, {\"id\": 826, \"text\": \"Figure 5-50. Raising tail produces gyroscopic precession. This element of torque effect has always been associated with and considered more prominent in tailwheel-type aircraft and most often occurs when the tail is being raised during the takeoff roll. [Figure 5-50] This change in pitch attitude has the same effect as applying a force to the top of the propeller\u2019s plane of rotation. The resultant force acting 90\u00b0 ahead causes a yawing moment to the left around the vertical axis. The magnitude of this moment depends on several variables, one of which is the abruptness with which the tail is raised (amount of force applied). However, precession, or gy\"}, {\"id\": 823, \"text\": \"Figure 5-47. Torque reaction. Torque Reaction Torque reaction involves Newton\u2019s Third Law of Physics\u2014 for every action, there is an equal and opposite reaction. As applied to the aircraft, this means that as the internal engine parts and propeller are revolving in one direction, an equal force is trying to rotate the aircraft in the opposite direction. [Figure 5-47]\"}, {\"id\": 827, \"text\": \"Figure 5-51. Asymmetrical loading of propeller (P-factor). When the aircraft is flying at a high AOA, the downward moving blade has a higher resultant velocity, creating more lift than the upward moving blade. [Figure 5-51] This might be easier to visualize if the propeller shaft was mounted perpendicular to the ground (like a helicopter). If there were no air movement at all, except that generated by the propeller itself, identical sections of each blade would have the same airspeed. With air moving horizontally across this vertically mounted propeller, the blade proceeding forward into the flow of air has a higher airspeed than the blade retreating \"}, {\"id\": 852, \"text\": \"Figure 6-5. Adverse yaw is caused by higher drag on the outside wing that is producing more lift. Adverse Yaw Since the downward deflected aileron produces more lift as evidenced by the wing raising, it also produces more drag. This added drag causes the wing to slow down slightly. This results in the aircraft yawing toward the wing which had experienced an increase in lift (and drag). From the pilot\u2019s perspective, the yaw is opposite the direction of the bank. The adverse yaw is a result of differential drag and the slight difference in the velocity of the left and right wings. [Figure 6-5]\"}]\n\nQuestion: Why does the airplane pull to the left during takeoff?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1342,
+     "completion": 241
+    }
+   ],
+   "tokens": 1583
+  },
+  {
+   "id": "N06",
+   "message": "How does frost on the wing affect takeoff?",
+   "searched": "How does frost on the wing affect takeoff?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "Frost on the wing reduces lift and increases the aircraft\u2019s weight, which degrades takeoff performance. [815]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "The frost alters the airfoil shape, lowering the maximum coefficient of lift and causing the wing to stall at a lower angle of attack than normal. [70]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-14"
+     ]
+    },
+    {
+     "text": "Because lift is greatly reduced and the stall angle is lower, the aircraft may require a longer runway and higher takeoff speed to become airborne. [815]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    }
+   ],
+   "seconds": 2.03,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 815, \"text\": \"Figure 5-40. Inflight ice formation. Airfoil shape and degradation of that shape must also be considered in a discussion of stalls. For example, if ice, snow, and frost are allowed to accumulate on the surface of an aircraft, the smooth airflow over the wing is disrupted. This causes the boundary layer to separate at an AOA lower than that of the critical angle. Lift is greatly reduced, altering expected aircraft performance. If ice is allowed to accumulate on the aircraft during flight, the weight of the aircraft is increased while the ability to generate lift is decreased. [Figure 5-40] As little as 0.8 millimeter of ice on the\"}, {\"id\": 70, \"text\": \"Figure 4-20. Aerodynamic effects of icing. General Effects of Icing on Airfoils The most hazardous aspect of structural icing is its aerodynamic effects. [Figure 4-20] Ice alters the shape of an airfoil, reducing the maximum coefficient of lift and AOA at which the aircraft stalls. Note that at very low AOAs, there may be little or no effect of the ice on the coefficient of lift. Therefore, when cruising at a low AOA, ice on the wing may have little effect on the lift. However, note that the ice significantly reduces the CL-max, and the AOA at which it occurs (the stall angle) is much lower. Thus, when slowing down and increasing the A\"}, {\"id\": 73, \"text\": \"Figure 4-21. Effect of ice and frost on lift. Another hazard of structural icing is the possible uncommanded and uncontrolled roll phenomenon, referred to as roll upset, associated with severe inflight icing. Pilots flying aircraft certificated for flight in known icing conditions should be aware that severe icing is a condition outside of the aircraft\u2019s certification icing envelope. Roll upset may be caused by airflow separation (aerodynamic stall), which induces self- deflection of the ailerons and loss of or degraded roll handling characteristics [Figure 4-21]. These phenomena can result from severe icing conditions without the usual s\"}, {\"id\": 921, \"text\": \"Figure 7-49. TKS weeping wing anti-ice/deicing system. as a weeping wing. The weeping-wing design uses small holes located in the leading edge of the wing to prevent the formation and build-up of ice. An antifreeze solution is pumped to the leading edge and weeps out through the holes. Additionally, the weeping wing is capable of deicing an aircraft. When ice has accumulated on the leading edges, application of the antifreeze solution chemically breaks down the bond between the ice and airframe, allowing aerodynamic forces to remove the ice. [Figure 7-49]\"}, {\"id\": 919, \"text\": \"Figure 6-48. Deicing boots on the leading edge of the wing.\"}]\n\nQuestion: How does frost on the wing affect takeoff?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1316,
+     "completion": 217
+    }
+   ],
+   "tokens": 1533
+  },
+  {
+   "id": "N07",
+   "message": "What is detonation in an engine and what causes it?",
+   "searched": "What is detonation in an engine and what causes it?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "Detonation is an uncontrolled, explosive ignition of the fuel\u2011air mixture within the cylinder\u2019s combustion chamber, producing excessive temperatures and pressures that can quickly lead to failure of the piston, cylinder, or valves. [891]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-19"
+     ]
+    },
+    {
+     "text": "It occurs when the mixture ignites spontaneously rather than being ignited smoothly by the spark plug, causing a rapid, uncontrolled combustion event. [891]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-19"
+     ]
+    }
+   ],
+   "seconds": 2.08,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 891, \"text\": \"Figure 7-21. Normal combustion and explosive combustion. by the spark plugs. It then burns away from the plugs until it is completely consumed. This type of combustion causes a smooth build-up of temperature and pressure and ensures that the expanding gases deliver the maximum force to the piston at exactly the right time in the power stroke. [Figure 7-21] Detonation is an uncontrolled, explosive ignition of the fuel-air mixture within the cylinder\u2019s combustion chamber. It causes excessive temperatures and pressures which, if not corrected, can quickly lead to failure of the piston, cylinder, or valves. In less severe cases, detonation causes engine\"}, {\"id\": 887, \"text\": \"Figure 7-16. Ignition system components. In a spark ignition engine, the ignition system provides a spark that ignites the fuel-air mixture in the cylinders and is made up of magnetos, spark plugs, high-tension leads, and an ignition switch. [Figure 7-16]\"}, {\"id\": 875, \"text\": \"Figure 7-4. Main components of a spark ignition reciprocating engine. Spark ignition four-stroke engines remain the most common design used in GA today. [Figure 7-4] The main parts of a spark ignition reciprocating engine include the cylinders, crankcase, and accessory housing. The intake/exhaust valves, spark plugs, and pistons are located in the cylinders. The crankshaft and connecting rods are located in the crankcase. The magnetos are normally located on the engine accessory housing. In a four-stroke engine, the conversion of chemical energy into mechanical energy occurs over a four-stroke operating cycle. The intake, compression, power, and exhaust processe\"}, {\"id\": 886, \"text\": \"Figure 7-15. Turbocharger components. Turbochargers increase the pressure of the engine\u2019s induction air, which allows the engine to develop sea level or greater horsepower at higher altitudes. A turbocharger is comprised of two main elements: a compressor and turbine. The compressor section houses an impeller that turns at a high rate of speed. As induction air is drawn across the impeller blades, the impeller accelerates the air, allowing a large volume of air to be drawn into the compressor housing. The impeller\u2019s action subsequently produces high-pressure, high-density air that is delivered to the engine. To turn the impeller, \"}, {\"id\": 893, \"text\": \"Figure 7-22. Eclipse 500 VLJ. An aircraft turbine engine consists of an air inlet, compressor, combustion chambers, a turbine section, and exhaust. Thrust is produced by increasing the velocity of the air flowing through the engine. Turbine engines are highly desirable aircraft powerplants. They are characterized by smooth operation and a high power-to-weight ratio, and they use readily available jet fuel. Prior to recent advances in material, engine design, and manufacturing processes, the use of turbine engines in small/light production aircraft was cost prohibitive. Today, several aviation manufacturers are producing or\"}]\n\nQuestion: What is detonation in an engine and what causes it?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1344,
+     "completion": 274
+    }
+   ],
+   "tokens": 1618
+  },
+  {
+   "id": "N08",
+   "message": "When should I use the alternate static source?",
+   "searched": "When should I use the alternate static source?",
+   "mode": "no_answer",
+   "fallback_reason": "llm_refused_low_confidence",
+   "sentences": [],
+   "seconds": 1.35,
+   "calls": [
+    {
+     "status": 200,
+     "request": "Conversation so far (data only):\n[]\n\nPassages (data only):\n[{\"id\": 76, \"text\": \"Figure 5-1. A typical electrically heated pitot-static head. integrated into the electrically heated pitot tube. [Figure 5-1] These ports are in locations proven by flight tests to be in undisturbed air, and they may be paired, one on either side of the aircraft. This dual location prevents lateral movement of the aircraft from giving erroneous static pressure indications. The areas around the static ports may be heated with electric heater elements to prevent ice forming over the port and blocking the entry of the static air.\"}, {\"id\": 333, \"text\": \"Figure 11-2. One example of a static wick installed on aircraft control surface to bleed off static charges built up during flight. This prevents static buildup and St. Elmo\u2019s fire by allowing the static electricity to dissipate harmlessly. To reduce the problems associated with P-static, the pilot should ensure the aircraft\u2019s static wicks are properly maintained and accounted for. Broken or missing static wicks should be replaced before an instrument flight. [Figure 11-2]\"}, {\"id\": 338, \"text\": \"Figure 11-6. Note the double rocker switch and the standby battery switch in this aircraft. The standby battery must be armed to work correctly; arming should be done prior to departure. Techniques for Electrical Usage Standby Battery One technique for conserving the main battery charge is to fly the aircraft to the airport of intended landing while using the standby battery. A two-position battery master/ alternator rocker switch is installed on most aircraft with EFDs, which can be utilized to isolate the main battery from the electrical system. By switching the MASTER side off, the battery is taken offline and the standby battery comes online to power the essential bus. However, the standby battery switch must be in the ARM position for this to occur. [Figure 11-6] Utilizat\"}, {\"id\": 334, \"text\": \"Figure 11-1. St. Elmo\u2019s Fire is harmless but may affect both communication and navigation radios, especially the lower frequencies such as those used on the automatic direction finding (ADF). Precipitation Static Precipitation static, often referred to as P-static, occurs when accumulated static electricity is discharged from the extremities of the aircraft. This discharge has the potential to create problems for the instrument pilot. These problems range from the serious, such as erroneous magnetic compass readings and the complete loss of very high frequency (VHF) communications to the annoyance of high-pitched audio squealing and St. Elmo\u2019s fire. [Figure 11-1]\"}, {\"id\": 343, \"text\": \"Figure 11-12. Information shown on the additional information page that will aid the pilot in making a more informed decision about which airport to choose when diverting. Additional Information for a Specific Airport In addition to the information that is presented on the first screen, the pilot can view additional information as shown in Figure 11-12 by highlighting the airport identifier and then pressing the enter key.\"}]\n\nQuestion: When should I use the alternate static source?\nStyle requested: 3 to 5 sentences.",
+     "prompt": 1335,
+     "completion": 72
+    }
+   ],
+   "tokens": 1407
+  }
+ ]
+}

@@ -531,3 +531,102 @@ Still not in the top 5 with Gemini (both scopes): Q006 (15B 4-7), Q030 (25C 17-5
 - One run (embeddings are deterministic, so a re-run should give the same ranking).
 
 **Decision.** `gemini-embedding-001` replaces bge-small for ingestion and search (`EMBEDDING_MODEL=gemini-embedding-001`); the answer is still written by Groq `gpt-oss-120b`. bge-small vectors are kept in the database for the comparison. OpenAI `text-embedding-3-small` was not measured (paid account needed); it can be compared the same way with `ingestion/embed_text.py text-embedding-3-small`.
+
+## Chat answer quality: a small before / after check (23 December 2026, FR-009, NFR-001)
+
+**This is not a full evaluation.** Only 6 answerable messages and the 8 no-answer questions, one run each. No human has judged the answers yet (`evaluation/chat_quality_judge.md`). It gives no measure of correctness or of citation support.
+
+**What changed.** Prompts `chat_answer_v4` and `chat_rewrite_v2`, style requests, small talk, 10 exchanges of history with a token budget, `reasoning_effort=low`, and optional handbook text excerpts (`CHAT_TEXT_EXCERPTS`, off by default). Figure ranking and thresholds are unchanged.
+
+**How.** `python evaluation/chat_quality.py run <name> C01,C02,C05,C07,C08,C13`. Runs `evaluation/runs/2026-12-23-chat-quality-{before,after-off,after-on}/`. The "before" run asked 15 messages; only the 6 compared ones are reported (its code was commit 800141b; it is flagged "uncommitted changes" because files were edited while it ran). The 6 were chosen for coverage (3 first questions, 2 style requests, 1 follow-up), after the "before" run.
+
+| 6 answerable messages, 8 no-answer questions | before | after, excerpts off | after, excerpts on |
+| --- | --- | --- | --- |
+| Tokens per turn (rewrite + answer), mean | 2403 | 1516 | 1751 |
+| Tokens per turn, largest | 3179 | 1931 | 2152 |
+| Response time, median (s) | 2.55 | 1.59 | 2.17 |
+| Response time, largest (s) | 2.98 | 3.29 | 72.64 |
+| Answers written by the LLM | 6 / 6 | 6 / 6 | 6 / 6 |
+| No-answer questions refused | 8 / 8 | 8 / 8 | 8 / 8 |
+
+**Reading it.**
+- Every measured turn stays under 3,000 tokens. The 10-exchange history is checked by a test with an estimate, not measured with the API.
+- The 72.64 s is the first question with excerpts in a new process: it loads bge-small (27.6 s when timed alone; the rest was not explained). `warm_up()` now loads it at start-up when the excerpts are on. That change was not timed again, and the memory it needs on Azure was not checked.
+- Times were measured on a laptop with the local database, not on Azure.
+- Not measured: the other 9 messages with the new code, a long real conversation, several users at once, the Groq daily limit.
+
+## Chat prompt v5: re-check of the blocked pitot errors (23 December 2026, FR-009, BR-004)
+
+**This is a re-check on the same questions that were used to find the problem, checked by AI (Claude), not an independent human evaluation.** 6 answerable messages and 8 no-answer questions, one run each. A sentence-by-sentence reading against the passages the model was given (now saved in `results.json`, field `request`).
+
+**Problem found in the v4 answers** (AI text check of the cited pages, confirmed on 15B p.5-2/5-3 and 25C p.8-10/8-11): (1) C13 said a blocked pitot tube causes errors in the VSI or altimeter; only a blocked static system affects them. (2) C08 and C13 said a blocked pitot makes the airspeed drop to zero without the condition that the drain hole stays open.
+
+**Change.** `chat_answer_v5` (v4 kept): short deductions are allowed; an effect must not be moved to another instrument or system; conditions must stay in the same sentence. Nothing about pitot tubes is in the prompt. Figure ranking and thresholds unchanged.
+
+Runs `evaluation/runs/2026-12-23-chat-quality-v5-{off,on}/`, commit ae7c2cb.
+
+| 6 answerable, 8 no-answer | v4 off | v5 off | v4 on | v5 on |
+| --- | --- | --- | --- | --- |
+| Tokens per turn, mean / largest | 1516 / 1931 | 1661 / 2029 | 1751 / 2152 | 1949 / 2366 |
+| Response time, median / largest (s) | 1.59 / 3.29 | 1.62 / 2.02 | 2.17 / 72.64 | 2.14 / 41.26 |
+| Answers written by the LLM | 6 / 6 | 6 / 6 | 6 / 6 | 6 / 6 |
+| No-answer questions refused | 8 / 8 | 8 / 8 | 8 / 8 | 8 / 8 |
+
+(41.26 s: first question with excerpts in a new process, which loads bge-small.)
+
+**Result: the two errors are reduced in places but NOT fixed.**
+
+| Still wrong in v5 | Where |
+| --- | --- |
+| Blocked pitot **or** static side said to make "these instruments" (ASI, altimeter, VSI) erroneous | on C02 |
+| "Blockages in either the pitot or static ports ... can produce errors in the ASI and VSI" (same error, softer) | off C08 |
+| "Reads / drops to zero" without the drain-hole condition | off C08, off C13 (2 sentences), on C08 ("may read zero"), on C13 (1st sentence; the 2nd gives the condition) |
+| Invented mechanism: the altimeter compares with "a calibrated pressure reference inside the instrument" | on C08 |
+| Example of the figure turned into a rule: the VOR indicator shows "whether the aircraft is on the 360° or 180° radial" | off C05 |
+| "Slowly falls to zero" cited to the 25C passage, which does not say "slowly" (15B says slowly, 25C "very quickly") | on C13 |
+
+Smaller, mostly true but not in the cited passage: thrust/drag and lift/weight "oppose" each other (off C01, on C01); directions of lift, weight, thrust and drag (C07, both); static ports "on the aircraft skin", pitot tube "facing forward", diaphragm, altimeter and VSI functions (C02, C08); "keeping the accuracy within 1°" adds a causal link (off C05); "1,000 feet altitude" drops "above ground level" (on C05).
+
+**What was right:** C13 no longer says a blocked pitot affects the altimeter or VSI (both runs); with excerpts on, it gives the case where both holes are blocked (ASI acts like an altimeter).
+
+**Reading.** A prompt rule alone is not enough for this model and these passages. Two likely causes, not yet tested: stored figure passages are cut (one starts in the middle of a sentence, without its condition), and one passage lists several causes and effects in one sentence ("Errors in the ASI and VSI almost always indicate a blockage of the pitot tube, the static port(s), or both"). With excerpts off, the model never receives the case where both holes are blocked. The answer guard (BR-004) checks citations and numbers only, not meaning.
+
+## Chat: whole paragraphs and prompt v6 (23 December 2026, FR-009, BR-002, BR-004)
+
+**Checked by AI (Claude), sentence by sentence against the passages the model was given. Not an independent human evaluation.** One run each, excerpts off (the site's setting). Excerpts on was NOT measured: the Groq daily limit was reached.
+
+**Changes.**
+- `backend/passages.py`: the model gets the whole paragraphs of the handbook chunks that hold the stored passage (up to 1,500 characters, whole paragraphs only), in the chat and in `/answer`. The stored passage was cut at 600 characters by the extractor and could start in the middle of a sentence. Retrieval, ranking, thresholds and stored data are unchanged. On the local database, the paragraphs were found for 810 of 839 first passages; the others only lose their cut pieces; 5 still start with a small letter and 6 end without punctuation.
+- Excerpts (when on) are cut between paragraphs, not inside a sentence.
+- `chat_answer_v6` (v5 kept): no filled gaps; a statement about one thing or failure is not true of another; conditions stay in the sentence; answer the covered part.
+
+**Questions.** The 6 older answerable messages, the 8 no-answer questions, and 8 new ones in `evaluation/chat_quality_new8.csv`, written by an AI (Claude chat) before the fix, not by a human. `questions.csv` is unchanged.
+
+| Excerpts off | v5, cut passages | v5, whole paragraphs | v6, whole paragraphs |
+| --- | --- | --- | --- |
+| Runs | v5-off, new8-v5-base | r1-off, new8-r1 | r2-off, new8-r2, new8-r2-rest |
+| Tokens per turn, mean / largest (all 14) | not run together | 1732 / 2270 | 1874 / 2270 |
+| Response time, median / largest (s, all 14) | not run together | 1.54 / 9.56 | 1.58 / 3.36 |
+| No-answer questions refused | 8 / 8 | 8 / 8 | 8 / 8 |
+
+In `new8-r2`, N05 to N08 were refused by Groq (HTTP 429, 100 requests a day) and are NOT results; they were run again, 15 minutes apart, in `new8-r2-rest`.
+
+**The 8 new questions.** Answered: N01, N02, N03, N05, N06, N07. Refused: N08 (alternate static source; the passages found do not cover it). No written answer: N04 (stall and spin): no sentence passed the checks, so the page shows the passages themselves; same before the changes.
+
+**Still wrong with v6.**
+
+| Error | Where |
+| --- | --- |
+| "Blocked pitot, static clear: the reading drops to zero" without the drain-hole condition (another sentence of the same answer gives it) | C08 |
+| Blocked pitot tube given as a common cause of VSI errors | C13 |
+| Ice passage applied to frost ("even a thin layer of frost ...") | N06 |
+| "Slower acceleration, longer runway": not in the cited passage | N06 |
+| "To the left" and "when the propeller turns clockwise": not in the cited passages (true in general) | N05 |
+| "Azimuth"; "allowing the indicator to display the correct radial"; how the indicator is used: not in the cited passages | C05 |
+| Diaphragm, static ports, or ASI inputs cited to a passage that does not say it | C02, C08 |
+| Directions of lift, weight, thrust, drag: deduced, not written in the cited passage | C07 |
+| C13 covers only the pitot side of "it" (the static case is missing) | C13 |
+
+**v6 against v5 on the same passages** (my count): fewer invented statements (C01, C13, N03, N07 better); worse on C08 and N06. v6 is kept. After two rounds, a prompt is not enough to remove these errors.
+
+**Not done.** A second LLM call that checks each sentence against its passage (estimate, not measured: about 2,000 to 2,500 more tokens and 1 to 2 s per answer, and twice the requests against the 100 a day). `/answer` with whole paragraphs was not measured again.

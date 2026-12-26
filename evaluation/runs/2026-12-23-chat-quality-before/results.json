@@ -1,0 +1,976 @@
+{
+ "meta": {
+  "date_utc": "2026-12-23 14:37",
+  "commit": "800141b",
+  "backend_has_uncommitted_changes": true,
+  "model": "openai/gpt-oss-120b",
+  "embedding_model": "gemini-embedding-001"
+ },
+ "rows": [
+  {
+   "id": "C01",
+   "message": "What are the four forces acting on an airplane in flight?",
+   "searched": "What are the four forces acting on an airplane in flight?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The four basic forces acting on an aircraft in flight are lift, weight, thrust, and drag. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "Figure 3-1 also lists thrust, lift, weight, and drag as the four forces. [748]",
+     "pages": [
+      "FAA-H-8083-25C p. 3-3"
+     ]
+    }
+   ],
+   "seconds": 2.4,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1167,
+     "completion": 411
+    }
+   ],
+   "tokens": 1578
+  },
+  {
+   "id": "C02",
+   "message": "How does the pitot-static system work?",
+   "searched": "How does the pitot-static system work?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The pitot\u2011static system is a combined system that uses the aircraft\u2019s static air pressure and the dynamic pressure created as the aircraft moves through the air. [922]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    },
+    {
+     "text": "The static ports supply ambient (static) pressure to the altimeter, vertical speed indicator, and also to the airspeed indicator, while the pitot tube provides the impact (dynamic) pressure that is used only by the airspeed indicator. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    },
+    {
+     "text": "The airspeed indicator works as a differential pressure gauge that measures the difference between the higher pitot pressure and the lower static pressure, and the resulting pressure difference moves the pointer to display airspeed. [928]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-8"
+     ]
+    },
+    {
+     "text": "The altimeter and vertical speed indicator rely solely on the static pressure to indicate altitude and rate of climb or descent. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    }
+   ],
+   "seconds": 2.17,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1327,
+     "completion": 1049
+    }
+   ],
+   "tokens": 2376
+  },
+  {
+   "id": "C03",
+   "message": "What causes carburetor icing?",
+   "searched": "What causes carburetor icing?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "Carburetor icing occurs because fuel vaporization and the decrease in air pressure in the venturi cause a sharp temperature drop in the carburetor. [882]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    },
+    {
+     "text": "When the carburetor temperature falls to at or below freezing, water vapor in the incoming air can condense. [882]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    },
+    {
+     "text": "The condensed water then freezes on internal surfaces such as the throttle valve, reducing or blocking fuel\u2011air flow. [882]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    }
+   ],
+   "seconds": 1.6,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1397,
+     "completion": 550
+    }
+   ],
+   "tokens": 1947
+  },
+  {
+   "id": "C04",
+   "message": "What is adverse yaw?",
+   "searched": "What is adverse yaw?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "Adverse yaw is a yawing motion of the aircraft that occurs when a roll is initiated with the ailerons. [68]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-12"
+     ]
+    },
+    {
+     "text": "It is caused by the aileron that is deflected downward producing more lift and therefore more induced drag on that wing. [852]",
+     "pages": [
+      "FAA-H-8083-25C p. 6-3"
+     ]
+    },
+    {
+     "text": "The increased drag on the outside (higher\u2011lift) wing slows that wing slightly, causing the nose to yaw toward the wing with the increased lift and drag, opposite the direction of the intended bank. [68,852]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-12",
+      "FAA-H-8083-25C p. 6-3"
+     ]
+    },
+    {
+     "text": "The effect results from differential drag between the left and right wings during aileron deflection. [68]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-12"
+     ]
+    }
+   ],
+   "seconds": 4.4,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1261,
+     "completion": 638
+    }
+   ],
+   "tokens": 1899
+  },
+  {
+   "id": "C05",
+   "message": "How does a VOR work?",
+   "searched": "How does a VOR work?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "A VOR ground station consists of a small low building topped with a flat white disc that holds the VOR antennas and a fiberglass cone\u2011shaped tower, which transmits the navigation signal. [281]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-11"
+     ]
+    },
+    {
+     "text": "The station transmits within the VHF frequency band of 108.0\u2013117.95\u202fMHz, and because VHF signals are subject to line\u2011of\u2011sight restrictions, the reception range varies with the altitude of the receiving aircraft. [1162]",
+     "pages": [
+      "FAA-H-8083-25C p. 16-22"
+     ]
+    },
+    {
+     "text": "Pilots use the instrument to intercept a selected radial, aligning the aircraft with that course as shown in the course\u2011interception illustration. [285]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-15"
+     ]
+    },
+    {
+     "text": "The CDI (course deviation indicator) gives visual guidance, showing whether the aircraft is on the chosen radial and indicating deviation to the left or right. [284]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-13"
+     ]
+    }
+   ],
+   "seconds": 1.93,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1126,
+     "completion": 654
+    }
+   ],
+   "tokens": 1780
+  },
+  {
+   "id": "C06",
+   "message": "What happens during a stall?",
+   "searched": "What happens during a stall?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "A stall occurs when the wing\u2019s angle of attack exceeds its critical angle, causing the smooth airflow over the wing to separate and the lift to be greatly reduced. [814,815]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26",
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "This abrupt increase in AOA can happen at any airspeed, such as when pulling sharply back on the elevator in a dive, which raises the AOA from low to very high and reaches the stalling angle. [814]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "When the airflow separates, turbulence and pressure fluctuations are created, and the airflow may slow down, stagnate, or even reverse, as seen in compressor stalls where the blade AOA exceeds the critical value. [899]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-24"
+     ]
+    },
+    {
+     "text": "The stall speed of an aircraft increases with higher load factors, such as in a level turn, because the wing must produce additional lift to counteract the combined weight and centrifugal force. [816]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "Factors like ice accumulation can lower the AOA at which the boundary layer separates, causing a stall to occur earlier and further reducing lift while adding weight to the aircraft. [815]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    }
+   ],
+   "seconds": 2.49,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1300,
+     "completion": 928
+    }
+   ],
+   "tokens": 2228
+  },
+  {
+   "id": "C07",
+   "message": "Explain it in simpler words.",
+   "searched": "Explain the four forces acting on an airplane in simpler words?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The four basic forces on an airplane are lift, weight, thrust, and drag. [55,748]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3",
+      "FAA-H-8083-25C p. 3-3"
+     ]
+    },
+    {
+     "text": "Lift works upward against weight, which pulls the airplane down toward Earth. [777,56]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-2",
+      "FAA-H-8083-15B p. 4-4"
+     ]
+    },
+    {
+     "text": "Thrust pushes the airplane forward while drag pulls it backward and slows it down. [777,56]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-2",
+      "FAA-H-8083-15B p. 4-4"
+     ]
+    },
+    {
+     "text": "In straight-and-level, unaccelerated flight the upward lift equals the downward weight and the forward thrust equals the backward drag, so the forces balance. [777,748]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-2",
+      "FAA-H-8083-25C p. 3-3"
+     ]
+    }
+   ],
+   "seconds": 2.7,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 368,
+     "completion": 124
+    },
+    {
+     "status": 200,
+     "prompt": 1261,
+     "completion": 983
+    }
+   ],
+   "tokens": 2736
+  },
+  {
+   "id": "C08",
+   "message": "Give me more detail.",
+   "searched": "Can you provide more detail about how the pitot-static system works?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The pitot\u2011static system combines the aircraft\u2019s static air pressure with the dynamic pressure created as the aircraft moves through the air to operate three basic pressure\u2011operated instruments: the airspeed indicator, the sensitive altimeter, and the vertical speed indicator. [77, 922]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3",
+      "FAA-H-8083-25C p. 8-2"
+     ]
+    },
+    {
+     "text": "All three instruments receive static pressure, but only the airspeed indicator also receives pitot pressure, which is the impact pressure from the forward\u2011facing pitot tube. [77]",
+     "pages": [
+      "FAA-H-8083-15B p. 5-3"
+     ]
+    },
+    {
+     "text": "The airspeed indicator functions as a differential pressure gauge that measures the difference between the higher pitot (dynamic) pressure and the lower static pressure, moving its pointer to display airspeed. [928]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-8"
+     ]
+    },
+    {
+     "text": "Inside the airspeed indicator a diaphragm is exposed to the dynamic pressure while a reference static pressure is applied behind it; the pressure differential across the diaphragm drives levers that move the indicator needle. [931]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-11"
+     ]
+    },
+    {
+     "text": "If the pitot tube becomes blocked while the static system remains clear, the dynamic pressure cannot reach the diaphragm, the pressures equalize, and the airspeed indication drops to zero because there is no pressure difference to drive the gauge. [930]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-10"
+     ]
+    }
+   ],
+   "seconds": 2.98,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 471,
+     "completion": 126
+    },
+    {
+     "status": 200,
+     "prompt": 1529,
+     "completion": 1053
+    }
+   ],
+   "tokens": 3179
+  },
+  {
+   "id": "C09",
+   "message": "Summarize that.",
+   "searched": "Summarize the causes of carburetor icing?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "Carburetor ice occurs because fuel vaporization and the decrease in air pressure in the venturi cause a sharp temperature drop in the carburetor. [882]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    },
+    {
+     "text": "When the carburetor temperature falls to at or below freezing, water vapor in the incoming air can condense. [882]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    },
+    {
+     "text": "The condensed water then freezes on internal surfaces such as the throttle valve, reducing or blocking fuel\u2011air flow. [882]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    }
+   ],
+   "seconds": 2.41,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 401,
+     "completion": 145
+    },
+    {
+     "status": 200,
+     "prompt": 1528,
+     "completion": 535
+    }
+   ],
+   "tokens": 2609
+  },
+  {
+   "id": "C10",
+   "message": "How do I recover, step by step?",
+   "searched": "What are the step-by-step procedures to recover from an aerodynamic stall?",
+   "mode": "extractive",
+   "fallback_reason": "no_valid_sentences",
+   "sentences": [
+    {
+     "text": "Low speed is not necessary to produce a stall.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "The wing can be brought into an excessive AOA at any speed.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "For example, an aircraft is in a dive with an airspeed of 100 knots when the pilot pulls back sharply on the elevator control.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "[Figure 5-38] Gravity and centrifugal force prevent an immediate alteration of the flight path, but the aircraft\u2019s AOA changes abruptly from quite low to very high.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "Since the flight path of the aircraft in relation to the oncoming air determines the direction of the relative wind, the AOA is suddenly increased, and the aircraft would reach the stalling angle at a",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "Airfoil shape and degradation of that shape must also be considered in a discussion of stalls.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "For example, if ice, snow, and frost are allowed to accumulate on the surface of an aircraft, the smooth airflow over the wing is disrupted.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "This causes the boundary layer to separate at an AOA lower than that of the critical angle.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "Lift is greatly reduced, altering expected aircraft performance.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "If ice is allowed to accumulate on the aircraft during flight, the weight of the aircraft is increased while the ability to generate lift is decreased.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "[Figure 5-40] As little as 0.8 millimeter of ice on the",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "The stalling speed of an aircraft is also higher in a level turn than in straight-and-level flight.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "[Figure 5-39] Centrifugal force is added to the aircraft\u2019s weight and the wing must produce sufficient additional lift to counterbalance the load imposed by the combination of centrifugal force and weight.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "In a turn, the necessary additional lift is acquired by applying back pressure to the elevator control.",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "This increases the wing\u2019s",
+     "pages": [
+      "FAA-H-8083-25C p. 5-26"
+     ]
+    },
+    {
+     "text": "How does a pilot recognize overbanking and low pitch attitude?",
+     "pages": [
+      "FAA-H-8083-15B p. 7-23"
+     ]
+    },
+    {
+     "text": "What should a pilot do to correct them?",
+     "pages": [
+      "FAA-H-8083-15B p. 7-23"
+     ]
+    },
+    {
+     "text": "If a rapid downward movement of the altimeter needle or vertical speed needle, together with an increase in airspeed, is observed despite application of back elevator pressure, the airplane is in a diving spiral.",
+     "pages": [
+      "FAA-H-8083-15B p. 7-23"
+     ]
+    },
+    {
+     "text": "[Figure 7-37] Immediately shallow the bank with smooth and coordinated aileron and rudder pressures, hold or slightly relax elevator pressure, and increase the cross- check of the attitude indicator, altimeter, and VSI.",
+     "pages": [
+      "FAA-H-8083-15B p. 7-23"
+     ]
+    },
+    {
+     "text": "Reduce power if the airspeed increase is rapid.",
+     "pages": [
+      "FAA-H-8083-15B p. 7-23"
+     ]
+    },
+    {
+     "text": "When the vertica",
+     "pages": [
+      "FAA-H-8083-15B p. 7-23"
+     ]
+    },
+    {
+     "text": "To level off from a descent at descent airspeed, lead the desired altitude by approximately 50 feet, simultaneously adjusting the pitch attitude to level flight and adding power to a setting that holds the airspeed constant.",
+     "pages": [
+      "FAA-H-8083-15B p. 7-19"
+     ]
+    },
+    {
+     "text": "[Figure 7-32] Trim off the control pressures and continue with the normal straight-and-level flight cross-check.",
+     "pages": [
+      "FAA-H-8083-15B p. 7-19"
+     ]
+    }
+   ],
+   "seconds": 2.26,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 521,
+     "completion": 163
+    },
+    {
+     "status": 200,
+     "prompt": 1586,
+     "completion": 184
+    }
+   ],
+   "tokens": 2454
+  },
+  {
+   "id": "C11",
+   "message": "Can you give an example?",
+   "searched": "Can you give an example of adverse yaw?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "When a pilot initiates a right turn, the left aileron is deflected downward while the right aileron is deflected upward, increasing lift and induced drag on the left wing. [68]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-12"
+     ]
+    },
+    {
+     "text": "The extra drag on the left wing slows it slightly, causing the nose to yaw left, opposite the direction of the intended bank. [68,852]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-12",
+      "FAA-H-8083-25C p. 6-3"
+     ]
+    }
+   ],
+   "seconds": 2.42,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 437,
+     "completion": 133
+    },
+    {
+     "status": 200,
+     "prompt": 1428,
+     "completion": 612
+    }
+   ],
+   "tokens": 2610
+  },
+  {
+   "id": "C12",
+   "message": "How is it different from an NDB?",
+   "searched": "How is a VOR different from an NDB?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "An NDB is a ground\u2011based radio transmitter that radiates radio energy in all directions, and the aircraft\u2019s ADF needle points to the station to give a relative bearing. [271]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-3"
+     ]
+    },
+    {
+     "text": "A VOR ground station is a small low building topped with a flat white disc and a fiberglass cone\u2011shaped tower that transmits VHF signals in the 108.0\u2013117.95\u202fMHz band. [281][1162]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-11",
+      "FAA-H-8083-25C p. 16-22"
+     ]
+    },
+    {
+     "text": "VOR signals are subject to line\u2011of\u2011sight restrictions, so their reception range depends on the aircraft\u2019s altitude, whereas the NDB description does not mention such a limitation. [1162]",
+     "pages": [
+      "FAA-H-8083-25C p. 16-22"
+     ]
+    },
+    {
+     "text": "The VOR system includes an automatic monitoring system that switches off defective equipment and provides accuracy of about 1\u00b0. [281]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-11"
+     ]
+    },
+    {
+     "text": "While an NDB provides only a bearing to the station, a VOR provides radials that allow pilots to select and track a specific course using the VOR indicator. [271][280]",
+     "pages": [
+      "FAA-H-8083-15B p. 9-3",
+      "FAA-H-8083-15B p. 9-11"
+     ]
+    }
+   ],
+   "seconds": 3.06,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 477,
+     "completion": 85
+    },
+    {
+     "status": 200,
+     "prompt": 1423,
+     "completion": 992
+    }
+   ],
+   "tokens": 2977
+  },
+  {
+   "id": "C13",
+   "message": "What if it gets blocked?",
+   "searched": "What happens if the pitot tube becomes blocked?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "A blocked pitot tube prevents dynamic (ram) pressure from entering the pitot opening, so the airspeed indicator receives only static pressure. [931]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-11"
+     ]
+    },
+    {
+     "text": "With the pitot drain hole still open, static pressure equalizes on both sides of the ASI diaphragm, eliminating the pressure difference the instrument measures. [930]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-10"
+     ]
+    },
+    {
+     "text": "As a result, the airspeed indicator\u2019s pointer drops toward zero and the instrument ceases to provide a valid airspeed reading, often very quickly. [930]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-10"
+     ]
+    },
+    {
+     "text": "Figure 8-9 illustrates a blocked pitot tube with a clear drain hole and the resulting loss of airspeed indication. [930]",
+     "pages": [
+      "FAA-H-8083-25C p. 8-10"
+     ]
+    }
+   ],
+   "seconds": 2.7,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 472,
+     "completion": 142
+    },
+    {
+     "status": 200,
+     "prompt": 1458,
+     "completion": 695
+    }
+   ],
+   "tokens": 2767
+  },
+  {
+   "id": "C14",
+   "message": "How can the pilot prevent it?",
+   "searched": "How can the pilot prevent carburetor icing?",
+   "mode": "extractive",
+   "fallback_reason": "no_valid_sentences",
+   "sentences": [
+    {
+     "text": "Carburetor Icing As mentioned earlier, one disadvantage of the float-type carburetor is its icing tendency.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    },
+    {
+     "text": "Carburetor ice occurs due to the effect of fuel vaporization and the decrease in air pressure in the venturi, which causes a sharp temperature drop in the carburetor.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    },
+    {
+     "text": "If water vapor in the air condenses when the carburetor temperature is at or below freezing, ice may form on internal surfaces of the carburetor, including the throttle valve.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    },
+    {
+     "text": "[Figure 7-11]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-9"
+     ]
+    },
+    {
+     "text": "Celsius degrees) (Remember there are 180 Fahrenheit degrees from freezing to boiling versus 100 degrees for the Celsius scale.) Therefore, an outside air temperature of 100 F (38 C), a temperature drop of an absolute 70 F degrees (38.89 Celsius degrees) results in an air temperature in the carburetor of 30 F (-1 C).",
+     "pages": [
+      "FAA-H-8083-25C p. 7-10"
+     ]
+    },
+    {
+     "text": "[Figure 7-12]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-10"
+     ]
+    },
+    {
+     "text": "as a weeping wing.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "The weeping-wing design uses small holes located in the leading edge of the wing to prevent the formation and build-up of ice.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "An antifreeze solution is pumped to the leading edge and weeps out through the holes.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "Additionally, the weeping wing is capable of deicing an aircraft.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "When ice has accumulated on the leading edges, application of the antifreeze solution chemically breaks down the bond between the ice and airframe, allowing aerodynamic forces to remove the ice.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "[Figure 7-49]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "Figure 6-48.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-40"
+     ]
+    },
+    {
+     "text": "Deicing boots on the leading edge of the wing.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-40"
+     ]
+    },
+    {
+     "text": "inboard and the outboard sections.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "The boots are imbedded with electrical wires that carry current for heating the propeller.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "The prop anti-ice system can be monitored for proper operation by monitoring the prop anti-ice ammeter.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "During the preflight inspection, check the propeller boots for proper operation.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "If a boot fails to heat one blade, an unequal blade loading can result and may cause severe propeller vibration.",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    },
+    {
+     "text": "[Figure 7-50]",
+     "pages": [
+      "FAA-H-8083-25C p. 7-41"
+     ]
+    }
+   ],
+   "seconds": 2.22,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 403,
+     "completion": 68
+    },
+    {
+     "status": 200,
+     "prompt": 1368,
+     "completion": 203
+    }
+   ],
+   "tokens": 2042
+  },
+  {
+   "id": "C15",
+   "message": "Can you summarize the part about the four forces?",
+   "searched": "Can you summarize the portion of the stall explanation that describes the four aerodynamic forces?",
+   "mode": "llm",
+   "fallback_reason": null,
+   "sentences": [
+    {
+     "text": "The four basic forces acting on an aircraft in flight are lift, weight, thrust, and drag. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "These forces are illustrated in Figure\u202f4\u20113, which shows how they interact with the aircraft\u2019s three axes of rotation. [55]",
+     "pages": [
+      "FAA-H-8083-15B p. 4-3"
+     ]
+    },
+    {
+     "text": "In straight, level, unaccelerated flight the opposing lift and weight forces are equal, as are thrust and drag. [777]",
+     "pages": [
+      "FAA-H-8083-25C p. 5-2"
+     ]
+    }
+   ],
+   "seconds": 2.85,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 857,
+     "completion": 217
+    },
+    {
+     "status": 200,
+     "prompt": 1956,
+     "completion": 700
+    }
+   ],
+   "tokens": 3730
+  },
+  {
+   "id": "Q024",
+   "message": "What is the maximum passenger capacity of a Boeing 747?",
+   "searched": "What is the maximum passenger capacity of a Boeing 747?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.62,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q025",
+   "message": "How do you reset the flight computer on an Airbus A320?",
+   "searched": "How do you reset the flight computer on an Airbus A320?",
+   "mode": "no_answer",
+   "fallback_reason": "llm_refused_low_confidence",
+   "sentences": [],
+   "seconds": 1.2,
+   "calls": [
+    {
+     "status": 200,
+     "prompt": 1311,
+     "completion": 112
+    }
+   ],
+   "tokens": 1423
+  },
+  {
+   "id": "Q045",
+   "message": "What torque should I use to tighten the spark plugs on a Lycoming O-360 engine?",
+   "searched": "What torque should I use to tighten the spark plugs on a Lycoming O-360 engine?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.68,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q046",
+   "message": "How long is the holdover time of Type IV de-icing fluid in light snow?",
+   "searched": "How long is the holdover time of Type IV de-icing fluid in light snow?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.69,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q047",
+   "message": "How can a pilot get over jet lag after crossing several time zones?",
+   "searched": "How can a pilot get over jet lag after crossing several time zones?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.62,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q048",
+   "message": "What was the cruise speed and range of the Concorde?",
+   "searched": "What was the cruise speed and range of the Concorde?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.62,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q049",
+   "message": "How much is the landing fee for a small airplane at a big airport?",
+   "searched": "How much is the landing fee for a small airplane at a big airport?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.64,
+   "calls": [],
+   "tokens": 0
+  },
+  {
+   "id": "Q050",
+   "message": "What is the average salary of an airline captain?",
+   "searched": "What is the average salary of an airline captain?",
+   "mode": "no_answer",
+   "fallback_reason": null,
+   "sentences": [],
+   "seconds": 0.6,
+   "calls": [],
+   "tokens": 0
+  }
+ ]
+}

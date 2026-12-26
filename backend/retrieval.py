@@ -179,6 +179,52 @@ TEXT_SCORE_SQL = """
     WHERE id = ANY(%(ids)s::bigint[])"""
 
 
+# Handbook text excerpts for the chat answer (FR-009). They do not rank or filter any figure. They use
+# the bge-small chunk vectors already stored at loading time: no API call and no quota.
+EXCERPT_ID_BASE = 1_000_000_000     # excerpt ids must not collide with figure ids in citations
+EXCERPT_SQL = """
+    SELECT id, document_id, handbook, text, printed_pages
+    FROM searchable_chunks
+    WHERE array_length(array_remove(array_remove(printed_pages, NULL), ''), 1) > 0
+    ORDER BY embedding <=> %(q)s, id
+    LIMIT %(n)s"""
+
+
+def cut_at_sentence(text, limit):
+    """At most limit characters, ending on a full sentence when there is one."""
+    if len(text) <= limit:
+        return text
+    short = text[:limit]
+    end = max(short.rfind(mark) for mark in (". ", "! ", "? "))
+    return short[:end + 1] if end > 0 else short
+
+
+def cut_at_paragraph(text, limit):
+    """Whole paragraphs up to limit characters (at least the first one): no cut sentence or condition."""
+    kept, size = [], 0
+    for paragraph in text.split("\n\n"):
+        paragraph = " ".join(paragraph.split())
+        if kept and size + len(paragraph) > limit:
+            break
+        kept.append(paragraph)
+        size += len(paragraph)
+    return " ".join(kept)
+
+
+def text_excerpts(question, n=2, max_chars=1200, dsn=None):
+    """The n handbook passages nearest to the question, each with handbook and page (BR-002)."""
+    vector = _model().encode([QUERY_PREFIX + question], normalize_embeddings=True)[0]
+    with connect(dsn or load_index().dsn) as conn:
+        rows = conn.execute(EXCERPT_SQL, {"q": vector, "n": n}).fetchall()
+    out = []
+    for chunk_id, handbook_id, handbook, text, pages in rows:
+        pages = [p for p in pages if p]
+        page = pages[0] if len(pages) == 1 else f"{pages[0]} to {pages[-1]}"
+        out.append({"id": EXCERPT_ID_BASE + chunk_id, "handbook_id": handbook_id, "handbook": handbook,
+                    "printed_page": page, "text": cut_at_paragraph(text, max_chars)})
+    return out
+
+
 def connect(dsn):
     conn = psycopg.connect(dsn)
     register_vector(conn)

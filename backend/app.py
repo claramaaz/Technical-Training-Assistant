@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import analytics, auth, coverage, embedding, flags, ingest_jobs, qa, ratings, retrieval
+from backend import analytics, auth, coverage, embedding, flags, ingest_jobs, passages, qa, ratings, retrieval
 from backend.answer import generate_answer
 from backend.chat import chat_turn
 from backend.query_log import elapsed_ms, log_query
@@ -42,6 +42,8 @@ def warm_up():
         retrieval.embed_query("warm-up")  # loads the model (cached) and runs one encoding
         if retrieval.retrieval_mode() != "text":
             retrieval.embed_image_query("warm-up")  # P7-30: the CLIP model too, in image/joint mode
+        if embedding.setting("CHAT_TEXT_EXCERPTS").lower() == "on":
+            retrieval._model()          # the excerpts use bge-small: loading it takes about 30 s (NFR-001)
     except Exception as exc:
         log.warning("warm-up failed (%s): %s", type(exc).__name__, exc)
         return False
@@ -181,7 +183,7 @@ def answer(q: str = Query(..., min_length=1, max_length=500), k: int = Query(5, 
     query, start = q.strip(), time.perf_counter()
     try:
         found = retrieve(query, k)
-        answer_ = generate_answer(query, found["results"], found["reason"],
+        answer_ = generate_answer(query, passages.complete_results(found["results"]), found["reason"],
                                   confidence=found.get("confidence"))
         if answer_["mode"] == "no_answer" and found["results"]:
             # The LLM found no passage about the question on a low-confidence match (answer.py, rule 4).
@@ -221,6 +223,9 @@ def chat(body: ChatBody):
     except Exception as exc:
         log_query("chat", message, elapsed_ms(start), error=exc)
         raise
+    if turn["answer"]["mode"] == "smalltalk":
+        turn["query_id"] = None     # "hello" is not a question: not in the analytics, nothing to rate
+        return turn
     found = {"results": turn["results"], "reason": turn["reason"]}
     if "confidence" in turn:
         found["confidence"] = turn["confidence"]

@@ -91,6 +91,44 @@ def sources(root):
     return load_db.read_sources(HID, MODEL, root)
 
 
+def test_a_figure_without_a_picture_is_skipped_and_the_others_keep_their_vectors(root):
+    # The extractor writes image_path null when it finds a caption but no picture (status caption_only).
+    path = root / "data" / "extracted" / HID / "figures.jsonl"
+    figures = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    figures[1].update(status="caption_only", bbox=None, image_path=None)     # figure 1-2
+    write_jsonl(path, figures)
+
+    src = sources(root)
+
+    assert src["skipped_figures"] == ["1-2"]
+    assert [f["figure_number"] for f in src["figures"]] == ["1-1", "2-1"]
+    assert np.array_equal(src["figure_vectors"], vectors(3, 1)[[0, 2]])      # not the vector of 1-2
+    assert src["image_keys"] == [f"{HID}/figures/1-1.png", f"{HID}/figures/2-1.png"]
+
+
+def test_a_figure_number_used_twice_keeps_only_the_first_figure(root):
+    path = root / "data" / "extracted" / HID / "figures.jsonl"
+    figures = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    figures[1].update(figure_number="1-1")     # the second figure reuses the number of the first
+    write_jsonl(path, figures)
+
+    src = sources(root)
+
+    assert src["repeated_figures"] == ["1-1 (PDF page 4)"]
+    assert [f["caption"] for f in src["figures"]] == ["Figure 1-1. Airspace.", "Figure 2-1. Charts."]
+    assert np.array_equal(src["figure_vectors"], vectors(3, 1)[[0, 2]])
+
+
+def test_the_skipped_figures_are_added_to_the_extraction_report(root):
+    src = {"skipped_figures": ["9-53"], "repeated_figures": ["2-14 (PDF page 25)"]}
+
+    load_db.record_skipped(HID, src, root)
+
+    report = json.loads((root / "data" / "extracted" / HID / "report.json").read_text(encoding="utf-8"))
+    assert report == {"pdf_pages": 5, "skipped_without_picture": ["9-53"],
+                      "skipped_repeated_number": ["2-14 (PDF page 25)"]}
+
+
 def scalar(conn, sql, *args):
     value = conn.execute(sql, args).fetchone()[0]
     conn.commit()

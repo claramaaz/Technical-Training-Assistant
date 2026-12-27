@@ -621,3 +621,13 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What was wrong, and how it was caught:** errors remain (listed in EVALUATION.md, last section), and v6 is worse than v5 on two answers. Four questions of round 2 hit the Groq limit of 100 requests a day and were run again. Excerpts on not measured.
 - **How we checked it:** tests/test_passages.py, full pytest passed; answers checked by AI against the passages sent. No human judgement yet.
 - **Commit / PR:** branch `feat/chat-quality`
+
+### 2026-12-27 - Upload failing on a handbook with picture-less or repeated figure numbers (FR-001, UC-01)
+- **Who:** Clara
+- **Tool:** Claude Code (diagnosis, code, tests, check runs)
+- **What we asked:** find why the upload of FAA-H-8083-1B failed at "load database" after about 14 minutes, fix it so it does not fail again, and show the admin the figures that are left out.
+- **What came back:** `ingestion/load_db.py` now skips a caption without a picture and keeps only the first figure of a number used twice (our choice); both lists are written in the extraction report and shown on the admin Sources page. 3 new tests in tests/test_load_db.py.
+- **What was wrong, and how it was caught:** the first fix handled only the missing pictures; loading the real handbook into a throwaway database then failed on repeated figure numbers, fixed in a second step. In one end-to-end run the re-upload also failed on a network error of the embedding API; the next run passed, no code change.
+- **How we checked it:** full pytest: 544 passed; upload and re-upload of FAA-H-8083-1B on a throwaway database (144 figures loaded); Sources page checked on screen with a prepared job. The checks were run by AI, no independent human check yet.
+- **Known limitations:** 2 figures without a picture and 7 with a number already used cannot be consulted. Only FAA-H-8083-1B was tried. Jobs run before this change show no list.
+- **Commit / PR:** branch `fix/loader-figure-without-image`

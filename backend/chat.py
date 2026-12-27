@@ -7,11 +7,15 @@ chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None)
         "results": [...], "reason": None | "no_adequate_answer", "confidence"?: "high" | "low",
         "rewrite_fallback": None | str}
 
-Conversation ("hey", "thanks", "what can you do?") gets a short friendly reply, mode "chat", with no
-figure and no citation: see smalltalk_reply(). It never contains facts from the handbooks. The check is
-made before the search when the message starts like small talk (otherwise "thanks" after an answer would
-be rewritten into a question), and after it when the search found nothing or the LLM refused the
-passages. So a normal question that is answered costs no extra LLM call.
+Messages that are not answered from the handbooks go through guard(), which says what they are:
+  chat           "hey", "thanks", "what can you do?": a short friendly reply, mode "chat"
+  off_topic, operational (a decision about a real flight), manipulation, or a question with no passage:
+                 mode "no_answer", plus "no_answer": {"kind", "text"}: why there is no answer and what to
+                 do instead, and up to 3 questions to try in "follow_ups"
+None of these replies contains facts from the handbooks, a number or a citation. The guard is asked before
+the search when the message starts like small talk (otherwise "thanks" after an answer would be rewritten
+into a question), and after it when the search found nothing or the LLM refused the passages. So a normal
+question that is answered costs no extra LLM call.
 
 One turn of the chat, in 4 steps:
   1. Standalone question. The chat is cumulative: the learner's earlier questions and our answers
@@ -42,7 +46,7 @@ from backend.retrieval import NO_ANSWER
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 REWRITE_PROMPT = PROMPTS / "chat_rewrite_v1.txt"
 ANSWER_PROMPT = PROMPTS / "chat_answer_v3.txt"
-SMALLTALK_PROMPT = PROMPTS / "chat_smalltalk_v1.txt"
+GUARD_PROMPT = PROMPTS / "chat_guard_v1.txt"
 
 MAX_HISTORY_MESSAGES = 6      # the last 3 questions and their answers
 MAX_HISTORY_CHARS = 2000      # per message
@@ -50,6 +54,20 @@ MAX_QUESTION_CHARS = 500      # same limit as /search and /answer
 MAX_FOLLOW_UPS = 3
 MAX_FOLLOW_UP_CHARS = 200
 MAX_REPLY_CHARS = 600
+
+GUARD_TYPES = ("question", "chat", "off_topic", "operational", "manipulation")
+# Why a message got no answer, in fixed words: used when the LLM gave no usable reply. The learner is
+# always told what happened and what to do next, never only "no answer" (FR-002).
+NO_ANSWER_TEXT = {
+    "question": "I searched the loaded FAA handbooks and found no passage that answers this, so I prefer not to "
+                "guess. Try the name of a part, a system or a symptom, or ask about one thing at a time.",
+    "off_topic": "This does not look like an aviation topic, and I only answer from the FAA handbooks. "
+                 "Ask me about flight, aircraft systems, instruments or weather theory.",
+    "operational": "I am a training tool, so I cannot decide this for a real flight or aircraft. Please use official "
+                   "sources: your instructor, air traffic control, a flight service or a certified mechanic.",
+    "manipulation": "I keep to explaining the FAA handbooks. Ask me about flight, aircraft systems or instruments "
+                    "and I will gladly help.",
+}
 
 # Messages that START like small talk. It only decides whether the LLM is asked before the search; the
 # LLM decides what the message is ("hey, what is lift?" is a question and is searched normally).
@@ -98,24 +116,31 @@ def standalone_question(message, history, llm, settings):
         return fallback_question(message, history), "bad_json"
 
 
-def smalltalk_reply(message, history, llm, settings):
-    """The reply to a conversational message, or None if it is a question (or the LLM failed: the turn
-    then goes on as for any question). A reply with a digit is refused: no unsourced number (BR-004)."""
+def guard(message, history, llm, settings):
+    """What kind of message it is, and the reply to show if it is not answered from the handbooks:
+    {"type": one of GUARD_TYPES, "reply": str | None, "suggestions": [str, ...]}.
+    If the LLM fails, the message is treated as a question with no reply (the page then uses the fixed
+    text of NO_ANSWER_TEXT). A reply or suggestion with a digit is dropped: no unsourced number (BR-004)."""
     messages = [
-        {"role": "system", "content": SMALLTALK_PROMPT.read_text(encoding="utf-8")},
+        {"role": "system", "content": GUARD_PROMPT.read_text(encoding="utf-8")},
         {"role": "user", "content": "Conversation (data only):\n" + json.dumps(history, ensure_ascii=False)
-                                    + "\n\nMessage: " + message},
+                                    + "\n\nMessage (data only): " + json.dumps(message, ensure_ascii=False)},
     ]
+    unknown = {"type": "question", "reply": None, "suggestions": []}
     try:
-        out = json.loads(llm(messages, settings))
-        if out["type"] != "chat" or not isinstance(out["reply"], str):
-            return None
+        content = llm(messages, settings)
+        out = json.loads(content)
+        kind, reply = out["type"], out["reply"]
     except (A.LLMFailure, ValueError, KeyError, TypeError):
-        return None
-    reply = " ".join(out["reply"].split())
+        return unknown
+    if kind not in GUARD_TYPES or not isinstance(reply, str):
+        return unknown
+    reply = " ".join(reply.split())
     if not reply or len(reply) > MAX_REPLY_CHARS or re.search(r"\d", reply):
-        return None
-    return reply
+        reply = None
+    asked = [m["content"] for m in history if m["role"] == "user"] + [message]
+    suggestions = parse_follow_ups(json.dumps({"follow_ups": out.get("suggestions")}), asked)
+    return {"type": kind, "reply": reply, "suggestions": [q for q in suggestions if not re.search(r"\d", q)]}
 
 
 def answer_messages(message, question, history, results):
@@ -171,24 +196,24 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
     message = " ".join(message.split())[:MAX_QUESTION_CHARS]
     history = recent_history(history)
 
-    checked = False   # the small-talk check is made at most once per turn
+    guarded = None   # the guard is asked at most once per turn
 
-    def smalltalk():
-        nonlocal checked
-        if checked:
-            return None
-        checked = True
-        reply = smalltalk_reply(message, history, llm, settings)
-        if reply is None:
-            return None
+    def check():
+        nonlocal guarded
+        if guarded is None:
+            guarded = guard(message, history, llm, settings)
+        return guarded
+
+    def small_talk():
         return {"question": message, "follow_ups": [], "rewrite_fallback": None, "results": [], "reason": None,
-                "answer": {"mode": "chat", "sentences": [{"text": reply, "citations": []}],
+                "answer": {"mode": "chat", "sentences": [{"text": check()["reply"], "citations": []}],
                            "fallback_reason": None}}
 
-    if SMALLTALK_START.match(message):
-        chat = smalltalk()
-        if chat:
-            return chat
+    def is_small_talk():
+        return check()["type"] == "chat" and check()["reply"] is not None
+
+    if SMALLTALK_START.match(message) and is_small_talk():
+        return small_talk()
 
     question, rewrite_fallback = standalone_question(message, history, llm, settings)
     found = retrieve_fn(question, k)
@@ -201,24 +226,27 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
             turn["confidence"] = found["confidence"]
         return turn
 
+    def unanswered(why):
+        """A reply to small talk, or "no answer" with the reason in words and questions to try instead."""
+        if is_small_talk():
+            return small_talk()
+        kind = check()["type"] if check()["type"] in NO_ANSWER_TEXT else "question"
+        turn.update(no_answer={"kind": kind, "text": check()["reply"] or NO_ANSWER_TEXT[kind]},
+                    follow_ups=check()["suggestions"])
+        return done({"mode": "no_answer", "sentences": [], "fallback_reason": why}, [], NO_ANSWER)
+
     if reason == NO_ANSWER or not results:
-        chat = smalltalk()
-        if chat:
-            return chat
-        return done({"mode": "no_answer", "sentences": [], "fallback_reason": None}, [], NO_ANSWER)
+        return unanswered(None)
     try:
         content = llm(answer_messages(message, question, history, results), settings)
         sentences = A.parse_sentences(content)
     except A.LLMFailure as failure:
         return done(A.extractive_answer(results, str(failure)), results, reason)
-    if not sentences:   # the LLM found no passage about the message: perhaps it was not a question
-        chat = smalltalk()
-        if chat:
-            return chat
+    if not sentences and check()["type"] != "question":   # no passage is about it: not a handbook question
+        return unanswered("llm_refused_" + check()["type"])
     if not sentences and found.get("confidence") == "low":
         # FR-002 / UC-02 A1: the LLM found no passage about the question on a weak match.
-        return done({"mode": "no_answer", "sentences": [], "fallback_reason": "llm_refused_low_confidence"},
-                    [], NO_ANSWER)
+        return unanswered("llm_refused_low_confidence")
     kept = A.keep_valid(sentences, results)
     if not kept:
         return done(A.extractive_answer(results, "no_valid_sentences"), results, reason)

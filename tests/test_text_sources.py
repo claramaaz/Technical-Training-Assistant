@@ -72,6 +72,59 @@ def test_when_the_text_is_given_to_the_chat(monkeypatch, found, score, used):
     assert text == used if used is None else [t["caption"] for t in text] == used
 
 
+def ask_twice(first, second, texts=(TEXT,)):
+    """chat_turn with a good figure match: the LLM's first answer, then the one with the handbook text."""
+    calls = []
+
+    def llm(messages, settings):
+        if not messages[0]["content"].startswith("You are a technical training assistant for aviation learners. You explain"):
+            return json.dumps({"type": "question", "reply": None, "suggestions": []})
+        calls.append(messages)
+        reply = [first, second][len(calls) - 1]
+        if isinstance(reply, Exception):
+            raise reply
+        return json.dumps({"sentences": reply, "follow_ups": []})
+    found = {"results": [FIGURE], "reason": None, "confidence": "high", "more_text": lambda: list(texts)}
+    return chat_turn("What is lift?", [], llm=llm, settings={}, retrieve_fn=lambda q, k: dict(found)), len(calls)
+
+
+@pytest.mark.parametrize("first", [[], [{"text": "The passages do not contain this.", "citations": [7]}],
+                                   [{"text": "The passages provided do not contain this.", "citations": [7]}],
+                                   [{"text": "The elevator moves 40 degrees.", "citations": [7]}]])
+def test_a_good_figure_match_without_an_answer_tries_the_text(first):
+    turn, calls = ask_twice(first, CITED)
+    assert calls == 2 and turn["answer"]["mode"] == "llm"
+    assert turn["answer"]["sentences"] == [{"text": "Lift opposes weight.", "citations": [TEXT["id"]]}]
+    assert [r["id"] for r in turn["results"]] == [TEXT["id"], 7]
+
+
+def test_the_text_is_not_tried_when_the_figures_answer():
+    turn, calls = ask_twice([{"text": "The elevator moves.", "citations": [7]}], AssertionError("asked again"))
+    assert calls == 1 and [r["id"] for r in turn["results"]] == [7]
+
+
+@pytest.mark.parametrize("second, texts, calls", [([], [TEXT], 2), (LLMFailure("timeout"), [TEXT], 2),
+                                                  ([{"text": "Lift is 40 units.", "citations": [1]}], [TEXT], 2), (None, [], 1)])
+def test_when_the_text_does_not_help_the_figure_is_quoted_as_before(second, texts, calls):
+    turn, asked = ask_twice([], second, texts)
+    assert asked == calls and turn["answer"]["mode"] == "extractive"
+    assert turn["answer"]["fallback_reason"] == "no_valid_sentences" and [r["id"] for r in turn["results"]] == [7]
+
+
+@pytest.mark.parametrize("score, given", [(0.69, []), (0.71, ["Lift"])])
+def test_only_a_clearly_good_text_is_offered_after_a_good_figure_match(monkeypatch, score, given):
+    monkeypatch.setattr(retrieval, "retrieve", lambda q, k: {"results": [FIGURE], "reason": None, "confidence": "high"})
+    monkeypatch.setattr(retrieval, "text_sources", lambda q: [dict(TEXT, score=score)])
+    assert [t["caption"] for t in retrieval.retrieve_with_text("What is lift?")["more_text"]()] == given
+
+
+@pytest.mark.parametrize("headings, chapter, heading", [
+    (["Pilot Certifications", "Sport Pilot", "Privileges:"], "1", "Sport Pilot, Privileges"),
+    (["Forces", "Lift"], "5", "Lift"), (["Privileges:"], "1", "Privileges:"), (["Lift"], "G", "Glossary, Lift"), ([], "1", "Handbook text")])
+def test_a_text_passage_says_what_it_is_about(headings, chapter, heading):
+    assert retrieval._heading(headings, chapter) == heading
+
+
 def test_real_handbooks_define_lift(monkeypatch):
     """The real database: the reported question finds the "Lift" passages with their page."""
     try:

@@ -62,7 +62,7 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
       </Assistant>
     );
   }
-  if (data.answer?.mode === "no_answer" || !data.results?.length) {
+  if (data.answer?.mode === "no_answer" || !data.answer?.sentences?.length && !data.results?.length) {
     return (
       <Assistant>
         <div className="no-answer" role="alert">
@@ -70,11 +70,12 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
           <p>{data.no_answer?.text || "Try other words, or ask about a topic covered by the FAA handbooks."}</p>
         </div>
         <FollowUps title="You could ask" questions={data.follow_ups} onAsk={onAsk} busy={busy} />
-        <Rating queryId={data.query_id} onSessionExpired={onSessionExpired} />
+        <Rating queryId={data.query_id} initial={data.rating} onSessionExpired={onSessionExpired} />
       </Assistant>
     );
   }
 
+  // A reopened chat may have no figure left, if an Admin removed it since (conversations.py).
   const [main, ...others] = data.results;
   return (
     <Assistant>
@@ -84,7 +85,7 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
         </p>
       )}
       <AnswerText answer={data.answer} results={data.results} onOpenSource={onOpenSource} />
-      <FigurePlate result={main} query={turn.message} onOpenSource={onOpenSource} onSessionExpired={onSessionExpired} />
+      {main && <FigurePlate result={main} query={turn.message} onOpenSource={onOpenSource} onSessionExpired={onSessionExpired} />}
 
       {others.length > 0 && (
         <div className="others">
@@ -110,7 +111,7 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
       )}
 
       <FollowUps title="Ask next" questions={data.follow_ups} onAsk={onAsk} busy={busy} />
-      <Rating queryId={data.query_id} onSessionExpired={onSessionExpired} />
+      <Rating queryId={data.query_id} initial={data.rating} onSessionExpired={onSessionExpired} />
     </Assistant>
   );
 }

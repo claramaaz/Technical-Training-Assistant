@@ -144,7 +144,6 @@
   font-size: 12px; color: var(--muted);
 }
 .composer-foot p { margin: 0; }
-.composer-foot .btn-text { flex: none; font-size: 13px; }
 
 /* View source window (UC-07). Full screen on a phone. */
 .source-dialog {
@@ -173,4 +172,53 @@
 @media (min-width: 760px) {
   .source-dialog { height: auto; max-height: 92dvh; margin: auto; border-radius: 14px; box-shadow: 0 20px 60px rgba(16, 42, 76, 0.3); }
   .source-body { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+
+/* Saved chats (ChatHistory.jsx): beside the conversation on a wide screen, a drawer on a small one. */
+.chat-layout > .chat { flex: 1; min-width: 0; }
+.new-chat { white-space: nowrap; }
+.history { display: none; }
+.history-bar { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px 0; }
+.history-list { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0; }
+.history-list h3 { margin: 0 0 4px; padding: 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.history-list ul { list-style: none; margin: 0; padding: 0; }
+.history-list li { display: flex; align-items: center; min-height: 40px; border-radius: 8px; transition: background-color 0.18s; }
+.history-list li:hover { background: var(--hover-wash); }
+.history-list .history-current { background: var(--pill); }
+.history-open {
+  flex: 1; min-width: 0; align-self: stretch; padding: 6px 4px 6px 10px; border: 0; background: none; text-align: left;
+  font-size: 14px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.history-current .history-open { font-weight: 600; color: var(--navy); }
+.history-delete { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.history-delete:hover { color: var(--danger); }
+.history-open:focus-visible, .history-delete:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .history-list li:not(:hover, :focus-within) .history-delete { opacity: 0; } }
+@media (pointer: coarse) { .history-list li { min-height: 44px; } .history-delete { width: 44px; height: 44px; } }
+.history-confirm { flex: 1; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 14px; }
+.history-confirm span { flex: 1; }
+.history-confirm .history-yes { color: var(--danger); }
+.history-note { margin: 0; padding: 0 10px; font-size: 14px; color: var(--muted); }
+
+.history-dialog { width: min(340px, 88vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.history-dialog::backdrop { background: var(--backdrop); }
+.history-dialog[open] { animation: fade 0.2s; }
+.history-dialog-inner { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 14px 10px; }
+.history-dialog-head { display: flex; align-items: center; justify-content: space-between; padding-left: 10px; }
+.history-dialog-head h2 { margin: 0; font-size: 17px; }
+
+@media (min-width: 1000px) {
+  .chat-layout { display: flex; align-items: flex-start; }
+  .history-bar { display: none; }
+  .history {
+    position: sticky; top: var(--header-h, 56px); flex: none; width: 264px; height: calc(100dvh - var(--header-h, 56px));
+    display: flex; flex-direction: column; gap: 16px; padding: 14px 10px; border-right: 1px solid var(--line);
+  }
+}
+/* The row of buttons takes its height from the screen, so an empty chat does not scroll. */
+@media (max-width: 999px) {
+  .chat-layout > .chat { min-height: calc(100dvh - var(--header-h, 56px) - 60px); }
+  .history-bar { position: sticky; top: var(--header-h, 56px); z-index: 10; height: 60px; align-items: center; padding: 0 16px; background: var(--grey); }
+  .turn { scroll-margin-top: calc(var(--header-h, 56px) + 72px); }
+  .turn:last-child { min-height: calc(100dvh - var(--header-h, 56px) - 210px); }
 }

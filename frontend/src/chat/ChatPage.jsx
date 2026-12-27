@@ -1,14 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { toast } from "../toast.js";
+import Skeleton from "../Skeleton.jsx";
 import { navigate } from "../useHashRoute.js";
 import AssistantTurn, { NO_ANSWER } from "./AssistantTurn.jsx";
+import ChatHistory from "./ChatHistory.jsx";
 import SourceDialog from "./SourceDialog.jsx";
 import "./chat.css";
 
 const MAX_LENGTH = 500;         // same limit as the server (POST /chat)
 const COUNT_FROM = 400;         // from here the number of characters left is shown
 const HISTORY_TURNS = 3;        // the server keeps the last 3 questions and answers (chat.py)
+const OPEN_CHAT = "flightwise-chat"; // sessionStorage: the open chat, so a page reload keeps it
 const EXAMPLES = [
   "What are the four forces acting on an airplane in flight?",
   "How does the pitot-static system work?",
@@ -18,6 +21,8 @@ const EXAMPLES = [
 // The learner page (P7-56; FR-009, UC-02): a cumulative chat, like the middle column of NotebookLM.
 // Every message is sent with the conversation so far, so a follow-up such as "and if it is blocked?"
 // is understood (the server rewrites it into a standalone question before searching).
+// Every chat is saved on the server (ChatHistory.jsx lists them) and can be reopened and continued.
+// Changing chat does not stop a running question: its answer is saved, and announced in a toast.
 //
 // visible: false while an Admin looks at another page. The chat stays mounted, so the conversation
 // is kept, a running question goes on, and its answer is announced in a toast.
@@ -29,18 +34,28 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
   const busy = turns.some((t) => t.status === "loading");
   const [settled, setSettled] = useState(() => new Set()); // answers already seen: not animated again
   const lastTurnRef = useRef(null);
-  const requestRef = useRef(null); // AbortController of the running question
+  const requests = useRef(new Map()); // turn id -> AbortController of the running questions
+  const [chats, setChats] = useState(null); // see ChatHistory
+  const [chatId, setChatId] = useState(null); // null = a new chat, not saved before its first question
+  const chatIdRef = useRef(null); // the same, for an answer that arrives later
+  const [opening, setOpening] = useState(false);
   const scrollRef = useRef(0);     // where the conversation was when the page was left
   const visibleRef = useRef(visible);
   const inputRef = useRef(null);
   const nextId = useRef(1);
+  const reopened = useRef(false); // the turns that arrive next are those of a saved chat
 
   // A new question moves to the top of the screen and its answer fills the space below, so the
   // answer is read from its first line (the page does not move again when the answer arrives).
   useEffect(() => {
-    if (turns.length === 0) return;
+    if (turns.length === 0) return undefined;
+    if (reopened.current) {
+      reopened.current = false;
+      return holdAtTop(lastTurnRef.current);
+    }
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     lastTurnRef.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    return undefined;
   }, [turns.length]);
 
   useLayoutEffect(() => {
@@ -60,7 +75,61 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
     if (visible && window.matchMedia("(pointer: fine)").matches) inputRef.current?.focus({ preventScroll: true });
   }, [visible]);
 
-  useEffect(() => () => requestRef.current?.abort(), []); // logged out: drop the running question
+  useEffect(() => () => requests.current.forEach((r) => r.abort()), []); // logged out: drop the running questions
+
+  const loadChats = useCallback(async () => {
+    try {
+      setChats((await api("/chats", { quiet: true, onSessionExpired })).chats);
+    } catch {
+      setChats((list) => (Array.isArray(list) ? list : "error"));
+    }
+  }, [onSessionExpired]);
+
+  useEffect(() => {
+    loadChats();
+    const saved = remembered();
+    if (saved) openChat(saved, { quiet: true });
+  }, []);
+
+  function setCurrent(id) {
+    chatIdRef.current = id;
+    setChatId(id);
+    remember(id);
+  }
+
+  async function openChat(id, { quiet = false } = {}) {
+    if (id === chatIdRef.current && turns.length > 0) return;
+    setCurrent(id);
+    setTurns([]);
+    setEmpty(false);
+    setOpening(true);
+    try {
+      const chat = await api(`/chats/${id}`, { quiet: true, onSessionExpired });
+      if (chatIdRef.current !== id) return; // another chat was opened meanwhile
+      const loaded = chat.turns.map((t) => ({ id: nextId.current++, message: t.message, status: "done", data: t.data }));
+      setSettled((seen) => new Set([...seen, ...loaded.map((t) => t.id)]));
+      reopened.current = loaded.length > 0;
+      setTurns((list) => [...loaded, ...list.filter((t) => !loaded.some((l) => sameAnswer(l, t)))]);
+    } catch (error) {
+      if (chatIdRef.current !== id || error.status === 401) return;
+      setCurrent(null);
+      if (!quiet) toast(error.message, { kind: "error", id: "chat" });
+      loadChats();
+    } finally {
+      if (chatIdRef.current === id || chatIdRef.current === null) setOpening(false);
+    }
+  }
+
+  async function deleteChat(id) {
+    try {
+      await api(`/chats/${id}`, { method: "DELETE", onSessionExpired });
+      setChats((list) => (Array.isArray(list) ? list.filter((c) => c.id !== id) : list));
+      if (chatIdRef.current === id) newChat();
+    } catch (error) {
+      if (error.status !== 401) toast(error.message, { kind: "error", id: "chat" });
+      loadChats();
+    }
+  }
 
   // The conversation sent to the server: the learner's questions and the answers as plain text.
   function historyBefore(list) {
@@ -76,24 +145,34 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
   async function ask(text) {
     const message = text.trim();
     if (!message) return setEmpty(true); // UC-02 A2
-    if (busy) return;
+    if (busy || opening) return;
     setEmpty(false);
     const id = nextId.current++;
+    const chat = chatIdRef.current ?? crypto.randomUUID();
+    if (!chatIdRef.current) setCurrent(chat);
     const earlier = turns;
     setTurns([...earlier, { id, message, status: "loading" }]);
     setDraft("");
     const request = new AbortController();
-    requestRef.current = request;
+    requests.current.set(id, request);
     try {
       const data = await api("/chat", {
         method: "POST",
-        json: { message, history: historyBefore(earlier), k: 5 },
+        json: { message, history: historyBefore(earlier), k: 5, conversation_id: chat },
         signal: request.signal,
         quiet: true, // the turn shows its own loading state
         onSessionExpired,
       });
-      setTurns((list) => list.map((t) => (t.id === id ? { ...t, status: "done", data } : t)));
-      announce("Your answer is ready.", "good");
+      const done = { id, message, status: "done", data };
+      if (chatIdRef.current === chat) {
+        setTurns((list) => {
+          if (list.some((t) => t.id === id)) return list.map((t) => (t.id === id ? done : t));
+          // The chat was left and reopened meanwhile: add the answer, unless it was loaded with the chat.
+          return list.some((t) => sameAnswer(t, done)) ? list : [...list, done];
+        });
+      }
+      loadChats();
+      announce("Your answer is ready.", "good", chat);
     } catch (error) {
       if (error.status === 401) return;
       if (error.name === "AbortError") {
@@ -101,23 +180,31 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
         return;
       }
       setTurns((list) => list.map((t) => (t.id === id ? { ...t, status: "error", error: error.message } : t)));
-      announce("Your question could not be answered.", "error");
+      announce("Your question could not be answered.", "error", chat);
+    } finally {
+      requests.current.delete(id);
     }
-    if (visibleRef.current) inputRef.current?.focus({ preventScroll: true });
+    if (visibleRef.current && chatIdRef.current === chat) inputRef.current?.focus({ preventScroll: true });
   }
 
-  function announce(text, kind) {
-    if (visibleRef.current) return;
-    toast(text, { kind, id: "chat", duration: 0, action: { label: "Open the chat", onClick: () => navigate("/chat") } });
+  // Only when the user is looking at another page or another chat.
+  function announce(text, kind, chat) {
+    if (visibleRef.current && chatIdRef.current === chat) return;
+    const show = () => { navigate("/chat"); openRef.current(chat); };
+    toast(text, { kind, id: "chat", duration: 0, action: { label: "Open the chat", onClick: show } });
   }
 
   function newChat() {
-    requestRef.current?.abort();
+    setCurrent(null);
+    setOpening(false);
     setTurns([]);
     setDraft("");
     setEmpty(false);
     inputRef.current?.focus({ preventScroll: true });
   }
+
+  const openRef = useRef(openChat); // for a toast shown long ago: always the latest function
+  openRef.current = openChat;
 
   function onKeyDown(event) {
     // Enter sends, Shift+Enter makes a new line (as in most chats).
@@ -128,9 +215,13 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
   }
 
   return (
-    <div className={`chat ${turns.length === 0 ? "chat-new" : ""}`}>
+    <div className="chat-layout">
+    <ChatHistory chats={chats} currentId={chatId} onOpen={openChat} onNew={newChat} onDelete={deleteChat} onRetry={loadChats} />
+    <div className={`chat ${turns.length === 0 && !opening ? "chat-new" : ""}`}>
       <div className="chat-scroll">
-        {turns.length === 0 ? (
+        {opening && turns.length === 0 ? (
+          <Skeleton kind="answer" label="Opening the chat…" />
+        ) : turns.length === 0 ? (
           <section className="chat-welcome">
             <h1>What would you like to understand?</h1>
             <p>
@@ -198,7 +289,7 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
             <span className="composer-count num">{MAX_LENGTH - draft.length} left</span>
           )}
           {busy ? (
-            <button key="stop" type="button" className="send send-stop" onClick={() => requestRef.current?.abort()} aria-label="Stop" title="Stop">
+            <button key="stop" type="button" className="send send-stop" onClick={() => turns.forEach((t) => requests.current.get(t.id)?.abort())} aria-label="Stop" title="Stop">
               <span className="stop-square" aria-hidden="true" />
             </button>
           ) : (
@@ -212,7 +303,6 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
         </div>
         <div className="composer-foot">
           <p>Training use only. Answers are not operational aviation guidance.</p>
-          {turns.length > 0 && <button type="button" className="btn-text" onClick={newChat}>New chat</button>}
         </div>
       </form>
 
@@ -223,11 +313,52 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
         onSessionExpired={onSessionExpired}
       />
     </div>
+    </div>
   );
+}
+
+// A reopened chat starts at its last question. The figures above it change the page height while they
+// load, so the place is kept until they are there or the user scrolls. Returns the function that stops it.
+const HOLD_MS = 4000;
+function holdAtTop(turn) {
+  const place = () => turn.scrollIntoView({ behavior: "auto", block: "start" });
+  const observer = new ResizeObserver(place);
+  const events = ["wheel", "touchstart", "pointerdown", "keydown"];
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    events.forEach((e) => window.removeEventListener(e, stop));
+  };
+  const timer = setTimeout(stop, HOLD_MS);
+  events.forEach((e) => window.addEventListener(e, stop, { passive: true }));
+  place();
+  observer.observe(turn.parentElement);
+  return stop;
+}
+
+function sameAnswer(a, b) {
+  return Boolean(a.data?.query_id) && a.data.query_id === b.data?.query_id;
+}
+
+function remembered() {
+  try {
+    return sessionStorage.getItem(OPEN_CHAT);
+  } catch {
+    return null; // storage blocked: a reload starts a new chat, the list still works
+  }
+}
+
+function remember(id) {
+  try {
+    if (id) sessionStorage.setItem(OPEN_CHAT, id);
+    else sessionStorage.removeItem(OPEN_CHAT);
+  } catch {
+    // not remembered
+  }
 }
 
 function answerText(data) {
   if (data?.answer?.mode === "chat") return data.answer.sentences.map((s) => s.text).join(" ");
-  if (!data || data.answer?.mode === "no_answer" || !data.results?.length) return data?.no_answer?.text || NO_ANSWER;
+  if (!data || data.answer?.mode === "no_answer" || !data.answer?.sentences?.length) return data?.no_answer?.text || NO_ANSWER;
   return (data.answer?.sentences || []).map((s) => s.text).join(" ");
 }

@@ -2,20 +2,46 @@ import { useEffect, useState } from "react";
 import { api, download } from "../api.js";
 import { toast } from "../toast.js";
 import Skeleton from "../Skeleton.jsx";
-import PageHead from "./PageHead.jsx";
+import { BarList, ChartPanel, ColumnChart, LineChart, share } from "./charts.jsx";
+import "./analytics.css";
 
 // Analytics page (P7-43; FR-007, UC-09, FR-010). Reads GET /admin/analytics?from=&to=.
-//   1. The admin picks a period (UC-09 step 1). Days are UTC days, as in the query log.
-//   2. Questions, failure rate (questions ending in an error, FR-007), questions with no answer,
-//      latency, and the good / bad ratings (FR-010) (step 2).
-//   3. Questions per day, as bars, with the same numbers as a table.
-//   4. The questions with no answer and the failed ones, each opening on what happened (step 3),
-//      and the answers rated bad with their question (FR-010).
+//   1. The admin picks a period (UC-09 step 1). Days and hours are UTC, as in the query log.
+//   2. One row of numbers, each compared with the period of the same length just before:
+//      questions, answered, no answer, failure rate (FR-007), latency, good ratings (FR-010) (step 2).
+//   3. Six charts side by side on a wide screen: outcomes, latency, ratings over time (per day, or per
+//      hour when the period is one day), hours of the day, spread of the latency, kinds of answer.
+//   4. The questions to review, in three tabs: no answer, failed, rated bad (step 3).
 //   A1: no question in the period -> an empty state.
 const PRESETS = [
   { key: "today", label: "Today", days: 1 },
-  { key: "7", label: "Last 7 days", days: 7 },
-  { key: "30", label: "Last 30 days", days: 30 },
+  { key: "7", label: "7 days", days: 7 },
+  { key: "30", label: "30 days", days: 30 },
+  { key: "90", label: "90 days", days: 90 },
+];
+
+// Colours follow the meaning everywhere on the page (analytics.css).
+const OUTCOMES = [
+  { key: "answered", label: "Answered", color: "var(--an-1)" },
+  { key: "low_confidence", label: "Low confidence", color: "var(--an-2)" },
+  { key: "no_answer", label: "No answer", color: "var(--an-3)" },
+  { key: "errors", label: "Failed", color: "var(--an-4)" },
+];
+const SPEEDS = [
+  { key: "p50_ms", label: "Median", color: "var(--an-1)" },
+  { key: "p95_ms", label: "95% are under", color: "var(--an-3)" },
+];
+const RATINGS = [
+  { key: "good", label: "Good", color: "var(--an-1)" },
+  { key: "bad", label: "Bad", color: "var(--an-4)" },
+];
+const ONE = [{ key: "questions", label: "Questions", color: "var(--an-1)" }];
+const MODES = [
+  { key: "llm", name: "Written answer" },
+  { key: "extractive", name: "Quoted passages" },
+  { key: "chat", name: "Conversation" },
+  { key: "no_answer", name: "No answer" },
+  { key: "none", name: "Figures only or failed" },
 ];
 
 function utcDay(offset = 0) {
@@ -47,36 +73,32 @@ export default function Analytics({ page, onSessionExpired }) {
 
   const data = state.data;
   return (
-    <section className="admin-page">
-      <PageHead page={page} />
-
-      <div className="period" role="group" aria-label="Period">
-        <div className="segmented">
-          {[...PRESETS, { key: "custom", label: "Custom" }].map((p) => (
-            <button key={p.key} type="button" aria-pressed={preset === p.key} onClick={() => setPreset(p.key)}>
-              {p.label}
-            </button>
-          ))}
+    <section className="admin-page an-page">
+      <header className="an-head">
+        <div>
+          <h1>{page.title}</h1>
+          <p>{formatDay(period.from)}{period.from !== period.to && ` to ${formatDay(period.to)}`} (UTC)</p>
         </div>
-        {preset === "custom" && (
-          <div className="period-custom">
-            <label className="field">From
-              <input type="date" value={custom.from} max={custom.to} onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} />
-            </label>
-            <label className="field">To
-              <input type="date" value={custom.to} min={custom.from} max={utcDay()} onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} />
-            </label>
+        <div className="an-period" role="group" aria-label="Period">
+          {preset === "custom" && (
+            <div className="an-custom">
+              <input type="date" aria-label="From" value={custom.from} max={custom.to} onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} />
+              <span aria-hidden="true">to</span>
+              <input type="date" aria-label="To" value={custom.to} min={custom.from} max={utcDay()} onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} />
+            </div>
+          )}
+          <div className="segmented an-presets">
+            {[...PRESETS, { key: "custom", label: "Custom" }].map((p) => (
+              <button key={p.key} type="button" aria-pressed={preset === p.key} onClick={() => setPreset(p.key)}>{p.label}</button>
+            ))}
           </div>
-        )}
-        <p className="period-note">
-          {formatDay(period.from)}{period.from !== period.to && ` to ${formatDay(period.to)}`}, days counted in UTC
-        </p>
-        <button type="button" className="btn btn-quiet btn-small" disabled={!data?.totals.questions} onClick={() =>
-          download(`/admin/reports/usage?from=${period.from}&to=${period.to}`, { onSessionExpired })
-            .catch((e) => e.status !== 401 && toast(e.message, { kind: "error", id: "document" }))}>
-          Download Excel
-        </button>
-      </div>
+          <button type="button" className="btn btn-quiet btn-small" disabled={!data?.totals.questions} onClick={() =>
+            download(`/admin/reports/usage?from=${period.from}&to=${period.to}`, { onSessionExpired })
+              .catch((e) => e.status !== 401 && toast(e.message, { kind: "error", id: "document" }))}>
+            Download Excel
+          </button>
+        </div>
+      </header>
 
       {state.status === "error" && <p className="notice notice-error" role="alert">{state.error}</p>}
       {state.status === "loading" && !data && <Skeleton kind="dashboard" label="Loading the numbers…" />}
@@ -90,220 +112,190 @@ export default function Analytics({ page, onSessionExpired }) {
             </div>
           ) : (
             <>
-              <Tiles data={data} />
-              <PerDay rows={data.per_day} />
-              <QuestionList
-                title="Questions with no answer found"
-                empty="Every question in this period found an answer."
-                rows={data.unanswered}
-                total={data.totals.no_answer}
-              />
-              <QuestionList
-                title="Questions that failed"
-                empty="No question ended in an error in this period."
-                rows={data.failed}
-                total={data.totals.error}
-              />
-              <BadResponses rows={data.bad_responses} total={data.ratings.bad} />
+              <Numbers data={data} />
+              <Charts data={data} />
+              <Review data={data} />
             </>
           )}
         </div>
       )}
-      <p className="admin-req">Requirements: {page.requirement}</p>
     </section>
   );
 }
 
-function Tiles({ data }) {
+function Numbers({ data }) {
   const t = data.totals;
-  const lat = data.latency_ms;
+  const before = data.previous;
+  const known = before.totals.questions > 0;
   const rated = data.ratings.good + data.ratings.bad;
+  const ratedBefore = before.ratings.good + before.ratings.bad;
+  const answered = (x) => (x.totals.answered + x.totals.low_confidence) / x.totals.questions;
+  const points = (now, then) => (known ? { diff: Math.round((now - then) * 100), unit: " pts" } : null);
+
   return (
-    <dl className="tiles stagger">
-      <div className="tile">
-        <dt>Questions</dt>
-        <dd className="tile-value num">{t.questions}</dd>
-        <dd className="tile-sub">
-          {t.answered} answered, {t.low_confidence} low confidence
-        </dd>
-      </div>
-      <div className="tile">
-        <dt>Failure rate</dt>
-        <dd className="tile-value num">{percent(data.failure_rate)}</dd>
-        <dd className="tile-sub">{t.error} ended in an error</dd>
-      </div>
-      <div className="tile">
-        <dt>No answer found</dt>
-        <dd className="tile-value num">{percent(data.no_answer_rate)}</dd>
-        <dd className="tile-sub">{t.no_answer} question{t.no_answer === 1 ? "" : "s"}</dd>
-      </div>
-      <div className="tile">
-        <dt>Median latency</dt>
-        <dd className="tile-value num">{seconds(lat.p50)}</dd>
-        <dd className="tile-sub">95% under {seconds(lat.p95)}, average {seconds(lat.average)}</dd>
-      </div>
-      <div className="tile">
-        <dt>Ratings</dt>
-        <dd className="tile-value num">{rated ? `${data.ratings.good} good` : "None"}</dd>
-        <dd className="tile-sub">{rated ? `${data.ratings.bad} bad` : "No answer was rated"}</dd>
-      </div>
+    <dl className="an-numbers stagger">
+      <Stat label="Questions" value={t.questions} change={known ? { diff: t.questions - before.totals.questions, unit: "" } : null} />
+      <Stat label="Answered" value={share(t.answered + t.low_confidence, t.questions)} change={points(answered(data), answered(before))} better="up" />
+      <Stat label="No answer" value={share(t.no_answer, t.questions)} change={points(data.no_answer_rate, before.no_answer_rate)} better="down" />
+      <Stat label="Failure rate" value={share(t.error, t.questions)} change={points(data.failure_rate, before.failure_rate)} better="down" />
+      <Stat
+        label="Median time" value={seconds(data.latency_ms.p50)} better="down"
+        change={data.latency_ms.p50 !== null && before.latency_ms.p50 !== null
+          ? { diff: Math.round((data.latency_ms.p50 - before.latency_ms.p50) / 100) / 10, unit: " s" } : null}
+      />
+      <Stat
+        label="Rated good" value={rated ? share(data.ratings.good, rated) : "–"} better="up"
+        change={rated && ratedBefore ? points(data.ratings.good / rated, before.ratings.good / ratedBefore) : null}
+        note={rated ? `${rated} rating${rated === 1 ? "" : "s"}` : "No ratings yet"}
+      />
     </dl>
   );
 }
 
-function PerDay({ rows }) {
-  const [asTable, setAsTable] = useState(false);
-  const [hover, setHover] = useState(null);
-  const max = Math.max(1, ...rows.map((r) => r.questions));
-  const step = niceStep(max);
-  const top = Math.ceil(max / step) * step;
-  const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
-  const labelEvery = Math.ceil(rows.length / 8);
+// change: the difference with the period before. The words say it, the colour only helps.
+function Stat({ label, value, change, better, note }) {
+  let text = note || "No earlier data";
+  let tone = "";
+  if (change) {
+    const { diff, unit } = change;
+    text = diff === 0 ? "Same as before" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}${unit === " pts" && Math.abs(diff) === 1 ? " pt" : unit} vs before`;
+    if (diff !== 0 && better) tone = (diff > 0) === (better === "up") ? "an-better" : "an-worse";
+  }
+  return (
+    <div className="an-number" title="Compared with the period of the same length just before">
+      <dt>{label}</dt>
+      <dd className="an-value">{value}</dd>
+      <dd className={`an-change ${tone}`}>{text}</dd>
+    </div>
+  );
+}
+
+function Charts({ data }) {
+  const oneDay = data.per_day.length === 1;
+  const hours = data.by_hour.map((r) => ({
+    ...r, key: r.hour, label: `${String(r.hour).padStart(2, "0")}h`, name: `${String(r.hour).padStart(2, "0")}:00 UTC`,
+  }));
+  const time = oneDay ? hours : data.per_day.map((r) => ({ ...r, key: r.day, label: shortDay(r.day), name: formatDay(r.day) }));
+  const per = oneDay ? "per hour" : "per day";
+  const first = { label: oneDay ? "Hour" : "Day", value: (r) => r.name };
+  const column = (s, format = (v) => v) => ({ label: s.label, value: (r) => format(r[s.key]) });
+  const lines = (series, format = (v) => v) => (r) => series.map((s) => ({ label: s.label, value: format(r[s.key]), color: s.color }));
+  const total = { label: "Questions", value: (r) => r.questions };
+
+  const buckets = data.latency_buckets.map((b, i, all) => {
+    const from = i ? all[i - 1].up_to_ms / 1000 : 0;
+    const to = b.up_to_ms && b.up_to_ms / 1000;
+    return {
+      ...b, key: i, label: to ? `${from}–${to}` : `${from}+`, name: to ? `${from} to ${to} seconds` : `${from} seconds or more`,
+    };
+  });
+  const modes = MODES.map((m) => ({ ...m, value: data.by_mode[m.key] || 0, color: "var(--an-1)" })).filter((m) => m.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const rated = data.ratings.good + data.ratings.bad;
+  const questions = data.totals.questions;
 
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>Questions per day</h2>
-        <button type="button" className="btn-text" onClick={() => setAsTable(!asTable)}>
-          {asTable ? "Show the chart" : "Show as a table"}
-        </button>
-      </div>
-      {asTable ? (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr><th>Day</th><th className="num">Questions</th><th className="num">No answer</th><th className="num">Errors</th><th className="num">Median latency</th></tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.day}>
-                  <td>{formatDay(r.day)}</td><td className="num">{r.questions}</td><td className="num">{r.no_answer}</td>
-                  <td className="num">{r.errors}</td><td className="num">{seconds(r.p50_ms)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="chart">
-          <div className="chart-y" aria-hidden="true">
-            {ticks.slice().reverse().map((v) => <span key={v} className="num">{v}</span>)}
-          </div>
-          <div className="chart-plot">
-            {ticks.map((v) => <span key={v} className="chart-grid" style={{ bottom: `${(v / top) * 100}%` }} />)}
-            <ol className="chart-bars" style={{ gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}>
-              {rows.map((r, i) => (
-                <li
-                  key={r.day}
-                  className="chart-col"
-                  tabIndex={0}
-                  aria-label={`${formatDay(r.day)}: ${r.questions} questions, ${r.no_answer} with no answer, ${r.errors} errors`}
-                  onMouseEnter={() => setHover(i)}
-                  onMouseLeave={() => setHover(null)}
-                  onFocus={() => setHover(i)}
-                  onBlur={() => setHover(null)}
-                >
-                  <span className="chart-bar" style={{ height: `${(r.questions / top) * 100}%` }} />
-                  {hover === i && (
-                    <span className={`chart-tip ${i > rows.length / 2 ? "chart-tip-left" : ""}`} role="tooltip">
-                      <strong>{formatDay(r.day)}</strong>
-                      <span className="num">{r.questions} questions</span>
-                      <span className="num">{r.no_answer} no answer, {r.errors} errors</span>
-                      <span className="num">median {seconds(r.p50_ms)}</span>
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </div>
-          <ol className="chart-x" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${rows.length}, 1fr)` }}>
-            {rows.map((r, i) => <li key={r.day}>{i % labelEvery === 0 ? shortDay(r.day) : ""}</li>)}
-          </ol>
-        </div>
+    <div className={`an-grid-page ${oneDay ? "an-one-day" : ""}`}>
+      <ChartPanel title={`Questions ${per}`} className="an-half" series={OUTCOMES} rows={time} columns={[first, total, ...OUTCOMES.map((s) => column(s))]}>
+        <ColumnChart rows={time} series={OUTCOMES} tip={(r) => [...lines(OUTCOMES)(r), { label: "Total", value: r.questions }]} />
+      </ChartPanel>
+      <ChartPanel title={`Response time ${per}`} className="an-half" series={SPEEDS} rows={time} columns={[first, ...SPEEDS.map((s) => column(s, seconds))]}>
+        <LineChart rows={time} series={SPEEDS} format={(v) => `${v / 1000} s`} tip={lines(SPEEDS, seconds)} />
+      </ChartPanel>
+      {!oneDay && (
+        <ChartPanel title="Busiest hours" note="UTC, all days together" rows={hours} columns={[{ label: "Hour", value: (r) => r.name }, total]}>
+          <ColumnChart rows={hours} series={ONE} labels={6} tip={lines(ONE)} />
+        </ChartPanel>
       )}
+      <ChartPanel title="How long answers take" note="Seconds, failed questions left out" rows={buckets} columns={[{ label: "Time", value: (r) => r.name }, total]}>
+        <ColumnChart rows={buckets} series={ONE} tip={lines(ONE)} />
+      </ChartPanel>
+      <ChartPanel
+        title={`Ratings ${per}`} series={RATINGS} rows={time} columns={[first, ...RATINGS.map((s) => column(s))]}
+        empty={rated ? null : "No answer of this period was rated. Learners rate an answer with the Good and Bad buttons under it."}
+      >
+        <ColumnChart rows={time} series={RATINGS} labels={4} tip={lines(RATINGS)} />
+      </ChartPanel>
+      <ChartPanel title="Kinds of answer" rows={modes} columns={[{ label: "Answer", value: (r) => r.name }, { label: "Questions", value: (r) => r.value }, { label: "Share", value: (r) => share(r.value, questions) }]}>
+        <BarList rows={modes} total={questions} />
+      </ChartPanel>
+    </div>
+  );
+}
+
+function Review({ data }) {
+  const tabs = [
+    { key: "no_answer", label: "No answer", total: data.totals.no_answer, rows: data.unanswered, empty: "Every question in this period found an answer." },
+    { key: "failed", label: "Failed", total: data.totals.error, rows: data.failed, empty: "No question ended in an error in this period." },
+    { key: "bad", label: "Rated bad", total: data.ratings.bad, rows: data.bad_responses, empty: "No answer of this period was rated bad." },
+  ];
+  const [chosen, setChosen] = useState(null);
+  // Until the admin chooses, the first list that has something in it.
+  const tab = tabs.find((t) => t.key === chosen) || tabs.find((t) => t.total > 0) || tabs[0];
+  return (
+    <section className="an-panel an-review">
+      <div className="an-panel-head">
+        <h2>Questions to review</h2>
+        <div className="segmented an-tabs" role="group" aria-label="List">
+          {tabs.map((t) => (
+            <button key={t.key} type="button" aria-pressed={t === tab} onClick={() => setChosen(t.key)}>
+              {t.label} <span className="num">{t.total}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {tab.rows.length === 0 ? (
+        <p className="an-none">{tab.empty}</p>
+      ) : (
+        <ul className="qlist an-list" key={tab.key} tabIndex={0} aria-label={tab.label}>
+          {tab.rows.map((q) => (tab.key === "bad" ? <BadAnswer key={`${q.query_id}-${q.rated_by}`} r={q} /> : <Question key={q.id} q={q} />))}
+        </ul>
+      )}
+      {tab.total > tab.rows.length && <p className="muted">Only the most recent {tab.rows.length} of {tab.total} are listed.</p>}
     </section>
   );
 }
 
-function QuestionList({ title, empty, rows, total }) {
+function Question({ q }) {
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>{title}</h2>
-        <span className="muted num">{total}</span>
-      </div>
-      {rows.length === 0 ? (
-        <p className="muted">{empty}</p>
-      ) : (
-        <ul className="qlist">
-          {rows.map((q) => (
-            <li key={q.id}>
-              <details>
-                <summary>
-                  <span className="q-text">{q.query}</span>
-                  <span className="q-time">{formatTime(q.asked_at)}</span>
-                </summary>
-                <dl className="q-detail">
-                  {q.rewritten_query && <><dt>Searched as</dt><dd>{q.rewritten_query}</dd></>}
-                  <dt>Page</dt><dd>{q.endpoint === "chat" ? "Chat" : `/${q.endpoint}`}</dd>
-                  <dt>Best match score</dt><dd className="num">{q.top_score ?? "nothing returned"}</dd>
-                  <dt>Figures returned</dt><dd className="num">{q.result_count}</dd>
-                  <dt>Answer</dt><dd>{answerMode(q.answer_mode)}</dd>
-                  <dt>Time taken</dt><dd className="num">{seconds(q.latency_ms)}</dd>
-                  {q.error && <><dt>Error</dt><dd><code>{q.error}</code></dd></>}
-                </dl>
-              </details>
-            </li>
-          ))}
-        </ul>
-      )}
-      {total > rows.length && <p className="muted">Only the most recent {rows.length} of {total} are listed.</p>}
-    </section>
+    <li>
+      <details>
+        <summary>
+          <span className="q-text">{q.query}</span>
+          <span className="q-time">{formatTime(q.asked_at)}</span>
+        </summary>
+        <dl className="q-detail">
+          {q.rewritten_query && <><dt>Searched as</dt><dd>{q.rewritten_query}</dd></>}
+          <dt>Page</dt><dd>{q.endpoint === "chat" ? "Chat" : `/${q.endpoint}`}</dd>
+          <dt>Best match score</dt><dd className="num">{q.top_score ?? "nothing returned"}</dd>
+          <dt>Figures returned</dt><dd className="num">{q.result_count}</dd>
+          <dt>Answer</dt><dd>{answerMode(q.answer_mode)}</dd>
+          <dt>Time taken</dt><dd className="num">{seconds(q.latency_ms)}</dd>
+          {q.error && <><dt>Error</dt><dd><code>{q.error}</code></dd></>}
+        </dl>
+      </details>
+    </li>
   );
 }
 
-function BadResponses({ rows, total }) {
+function BadAnswer({ r }) {
   return (
-    <section className="panel">
-      <div className="panel-head">
-        <h2>Answers rated bad</h2>
-        <span className="muted num">{total}</span>
-      </div>
-      {rows.length === 0 ? (
-        <p className="muted">No answer of this period was rated bad.</p>
-      ) : (
-        <ul className="qlist">
-          {rows.map((r) => (
-            <li key={`${r.query_id}-${r.rated_by}`} className="q-row">
-              <span className="q-text">{r.query}</span>
-              <span className="q-meta">
-                {r.rewritten_query && <>searched as “{r.rewritten_query}”, </>}
-                {answerMode(r.answer_mode).toLowerCase()}, rated by {r.rated_by} on {formatTime(r.rated_at)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <li className="q-row">
+      <span className="q-text">{r.query}</span>
+      <span className="q-meta">
+        {r.rewritten_query && <>searched as “{r.rewritten_query}”, </>}
+        {answerMode(r.answer_mode).toLowerCase()}, rated by {r.rated_by} on {formatTime(r.rated_at)}
+      </span>
+    </li>
   );
 }
 
 function answerMode(mode) {
   return { llm: "Written answer", extractive: "Quoted passages (no summary)", no_answer: "No answer", chat: "Conversation" }[mode] || "Figures only";
 }
-function percent(rate) {
-  if (rate === null || rate === undefined) return "–";
-  const p = rate * 100;
-  return `${p < 10 && p > 0 ? p.toFixed(1) : Math.round(p)}%`;
-}
 function seconds(ms) {
   if (ms === null || ms === undefined) return "–";
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
-}
-function niceStep(max) {
-  const raw = max / 4;
-  const pow = 10 ** Math.floor(Math.log10(raw || 1));
-  return Math.max(1, [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= raw) || 1);
 }
 function formatDay(day) {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });

@@ -1,5 +1,5 @@
 // Placeholder with the shape of what is loading. The label is read by screen readers.
-//   kind: rows (a list of cards) | dashboard (tiles and a chart) | answer (text and a figure)
+//   kind: rows (a list of cards) | dashboard (a row of numbers and six charts) | answer (text and a figure)
 export default function Skeleton({ kind = "rows", rows = 4, label = "Loading…" }) {
   return (
     <div className="page-enter">
@@ -7,8 +7,8 @@ export default function Skeleton({ kind = "rows", rows = 4, label = "Loading…"
       <div aria-hidden="true">
         {kind === "dashboard" && (
           <>
-            <div className="tiles">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="sk sk-tile" />)}</div>
-            <div className="sk sk-panel" />
+            <div className="sk sk-strip" />
+            <div className="sk-charts">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="sk sk-panel" />)}</div>
           </>
         )}
         {kind === "rows" && (

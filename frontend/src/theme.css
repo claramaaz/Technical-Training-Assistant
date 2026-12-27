@@ -158,6 +158,15 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .field input:focus, .field textarea:focus, .field select:focus { outline: 2px solid var(--navy-2); outline-offset: 0; border-color: var(--navy-2); }
 .field-hint { font-weight: 400; color: var(--muted); font-size: 13px; }
 
+/* Six digits or a recovery code. */
+.field .code-input { font-size: 20px; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+
+/* Picture or initials (Avatar.jsx) */
+.avatar {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover;
+  background: var(--primary); color: var(--on-primary); font-weight: 700; line-height: 1; letter-spacing: 0.02em;
+}
+
 /* Notices (always a word with the colour) */
 .notice { padding: 10px 14px; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--surface); font-size: 15px; }
 .notice-warning { background: var(--warning-bg); border-color: var(--warning-line); border-left-width: 4px; color: var(--warning-ink); }

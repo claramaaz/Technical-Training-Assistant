@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Avatar from "./Avatar.jsx";
 import { Wordmark } from "./Logo.jsx";
-import ThemeToggle from "./ThemeToggle.jsx";
 
 // The top navigation of every logged-in screen. Transparent at the top of a page; once the page is
 // scrolled it turns to blurred glass, so the text passing under it does not mix with the links.
 //   links  [{ path, title, active, main?, prefetch? }]; main = the page to use first (the chat), shown
 //          with an icon and a stronger colour. Empty for a Learner (the chat is their only page)
+//   profile  { active, prefetch } of the profile page, opened with the picture on the right: the theme,
+//            the password and "log out" are there
 // On a phone the links are on a second row that scrolls sideways.
-export default function TopNav({ links, session, onLogout }) {
+export default function TopNav({ links, session, profile }) {
   const [scrolled, setScrolled] = useState(false);
   const list = useRef(null);
   const current = links.find((l) => l.active)?.path;
@@ -62,11 +64,10 @@ export default function TopNav({ links, session, onLogout }) {
           </ul>
         </nav>
       )}
-      <div className="user-menu">
-        <span className="user-email" title={session.email}>{session.email}</span>
-        <ThemeToggle />
-        <button type="button" className="btn btn-quiet btn-small" onClick={onLogout}>Log out</button>
-      </div>
+      <a href="#/profile" className="profile-link" aria-label="Your profile" title={session.name || session.email}
+        aria-current={profile.active ? "page" : undefined} onPointerEnter={profile.prefetch} onFocus={profile.prefetch}>
+        <Avatar session={session} />
+      </a>
     </header>
   );
 }

@@ -16,9 +16,11 @@ Settings, from the environment or .env (same rule as the database settings):
   JWT_SECRET     required, the key that signs tokens. Long and random; never committed.
   COOKIE_SECURE  "true" when deployed over HTTPS (the cookie is then never sent over plain HTTP).
 
-Known limitation: a token stays valid until it expires, even if the user is deleted or their
-role changes in the meantime (the role is read from the token, not from the database, on each
-request). TOKEN_MINUTES keeps that window short.
+Each request also reads the user's row (session_user): a deleted account, a changed role, a changed
+password or "log out everywhere" (session_version, migration 015) takes effect at once.
+
+With two-step login on, POST /login gives no session but a short "mfa" token, which only
+POST /login/mfa accepts, together with a code (backend/account.py).
 """
 import os
 import sys
@@ -36,6 +38,7 @@ from migrate import connection_string, read_env_file  # noqa: E402
 
 ALGORITHM = "HS256"
 TOKEN_MINUTES = 8 * 60          # one working day
+MFA_TOKEN_MINUTES = 5
 COOKIE_NAME = "p7_token"
 ROLES = ("learner", "admin")
 
@@ -86,7 +89,7 @@ def make_token(user, now=None):
     """Signed JWT for a user dict with id, email, role. "exp" makes it expire."""
     now = int(now if now is not None else time.time())
     claims = {"sub": str(user["id"]), "email": user["email"], "role": user["role"],
-              "iat": now, "exp": now + TOKEN_MINUTES * 60}
+              "sv": user.get("session_version", 0), "iat": now, "exp": now + TOKEN_MINUTES * 60}
     return jwt.encode(claims, jwt_secret(), algorithm=ALGORITHM)
 
 
@@ -104,20 +107,47 @@ def read_token(token):
         return None
     if claims["role"] not in ROLES:
         return None
-    return {"id": int(claims["sub"]), "email": claims.get("email"), "role": claims["role"]}
+    return {"id": int(claims["sub"]), "email": claims.get("email"), "role": claims["role"],
+            "session_version": claims.get("sv", 0)}
+
+
+def make_mfa_token(user, now=None):
+    """Proof that the password was right, for the second step only. It has no role, so read_token refuses it."""
+    now = int(now if now is not None else time.time())
+    return jwt.encode({"sub": str(user["id"]), "sv": user["session_version"], "purpose": "mfa", "iat": now,
+                       "exp": now + MFA_TOKEN_MINUTES * 60}, jwt_secret(), algorithm=ALGORITHM)
+
+
+def read_mfa_token(token):
+    try:
+        claims = jwt.decode(token, jwt_secret(), algorithms=[ALGORITHM], options={"require": ["exp", "sub", "sv"]})
+    except jwt.PyJWTError:
+        return None
+    if claims.get("purpose") != "mfa":
+        return None
+    return {"id": int(claims["sub"]), "session_version": claims["sv"]}
 
 
 # --- users table ---------------------------------------------------------------------------
 
 def find_user(email):
-    """The users row for an email (id, email, password_hash, role), or None."""
+    """The users row for an email, or None."""
     with psycopg.connect(connection_string()) as conn, conn.cursor() as cur:
-        cur.execute("SELECT id, email, password_hash, role FROM users WHERE email = %s",
-                    (email.strip().lower(),))
+        cur.execute("SELECT id, email, password_hash, role, session_version, mfa_enabled_at IS NOT NULL "
+                    "FROM users WHERE email = %s", (email.strip().lower(),))
         row = cur.fetchone()
     if row is None:
         return None
-    return {"id": row[0], "email": row[1], "password_hash": row[2], "role": row[3]}
+    return {"id": row[0], "email": row[1], "password_hash": row[2], "role": row[3],
+            "session_version": row[4], "mfa": row[5]}
+
+
+def session_user(claims):
+    """The user as the database knows them now, or None if this session was ended or the account deleted."""
+    with psycopg.connect(connection_string()) as conn:
+        row = conn.execute("SELECT id, email, role FROM users WHERE id = %s AND session_version = %s",
+                           (claims["id"], claims["session_version"])).fetchone()
+    return dict(zip(("id", "email", "role"), row)) if row else None
 
 
 def authenticate(email, password):
@@ -142,7 +172,8 @@ def token_from_request(request: Request):
 
 def current_user(request: Request):
     """Any logged-in user (Learner or Admin), else 401."""
-    user = read_token(token_from_request(request))
+    claims = read_token(token_from_request(request))
+    user = session_user(claims) if claims else None
     if user is None:
         raise HTTPException(status_code=401, detail="Not authenticated",
                             headers={"WWW-Authenticate": "Bearer"})

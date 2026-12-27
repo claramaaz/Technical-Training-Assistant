@@ -72,3 +72,30 @@
 .hero-copy { animation: rise 0.55s var(--ease); }
 .sample { animation: rise 0.55s var(--ease) 0.12s backwards; }
 .force { animation: fade 0.5s ease-out backwards; animation-delay: calc(0.6s + var(--i) * 0.18s); }
+
+/* The aircraft in the airflow (FlightScene.jsx) */
+.flight {
+  position: relative; aspect-ratio: 4 / 3; overflow: hidden;
+  background: radial-gradient(90% 80% at 55% 42%, #dbe8fb, #a9c6ee 60%, #83aae0);
+}
+:root[data-theme="dark"] .flight { background: radial-gradient(90% 80% at 55% 42%, #1d3a66, #0f1f3a 55%, #0a1322); }
+.flight-view { position: absolute; inset: 0; opacity: 0; transition: opacity 0.7s; }
+.flight[data-state="ready"] .flight-view { opacity: 1; }
+.flight-view canvas { display: block; touch-action: pan-y; cursor: grab; }
+.flight-view canvas:active { cursor: grabbing; }
+.flight-labels { position: absolute; inset: 0; pointer-events: none; }
+.flight-label {
+  position: absolute; top: 0; left: 0; opacity: 0; padding: 2px 9px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; background: rgba(255, 255, 255, 0.82);
+}
+.flight-lift, .flight-weight { color: #8a4b00; }
+.flight-thrust, .flight-drag { color: #17509a; }
+:root[data-theme="dark"] .flight-label { background: rgba(10, 19, 34, 0.72); }
+:root[data-theme="dark"] :is(.flight-lift, .flight-weight) { color: #ffd07a; }
+:root[data-theme="dark"] :is(.flight-thrust, .flight-drag) { color: #a9dbff; }
+.flight-pause {
+  position: absolute; left: 8px; bottom: 8px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--glass); color: var(--navy); cursor: var(--cur-link);
+}
+.flight-pause:hover { border-color: var(--line-strong); background: var(--navy-tint); }
+@media (pointer: coarse) { .flight-pause { width: 44px; height: 44px; } }

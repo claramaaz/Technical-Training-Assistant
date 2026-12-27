@@ -12,12 +12,15 @@ import PageHead from "./PageHead.jsx";
 //      paragraph, and the questions that triggered the reports (GET /admin/figures/{id}).
 //   3. Act: confirm as correct, correct (caption, figure number, printed page, PDF page, paragraph),
 //      remove from answers (kept, can be restored), or leave a note (POST /admin/figures/{id}/review).
+//      "Descriptions to check": the text an image model wrote about the drawing. The chat uses it only
+//      after an admin approved it here, corrected first if needed.
 //   4. Every action is in the history with who and when. A correction is re-embedded by the server,
 //      so later searches use it.
 const STATUS_TABS = [
   { key: "open", label: "Open" },
   { key: "resolved", label: "Resolved" },
   { key: "removed", label: "Removed" },
+  { key: "descriptions", label: "Descriptions to check" },
 ];
 
 export default function QaQueue({ page, onSessionExpired }) {
@@ -80,6 +83,8 @@ export default function QaQueue({ page, onSessionExpired }) {
             <><strong>Nothing to review.</strong> No open item matches these filters (UC-04 A3).</>
           ) : filters.status === "resolved" ? (
             <><strong>No resolved item yet.</strong> Items an admin confirmed or corrected appear here.</>
+          ) : filters.status === "descriptions" ? (
+            <><strong>No description to check.</strong> Every description was approved or rejected.</>
           ) : (
             <><strong>No removed figure.</strong> A removed figure stays here and can be restored.</>
           )}
@@ -141,11 +146,13 @@ export default function QaQueue({ page, onSessionExpired }) {
 
 const ACTION_LABEL = {
   confirmed: "confirmed as correct", corrected: "corrected", removed: "removed from answers",
-  restored: "restored", note: "note",
+  restored: "restored", note: "note", description_approved: "description approved",
+  description_rejected: "description rejected",
 };
+const DESCRIPTION_STATUS = { pending: "To check", approved: "Approved", rejected: "Rejected" };
 const FIELD_LABEL = {
   caption: "Caption", figure_number: "Figure number", printed_page: "Printed page", pdf_page: "PDF page",
-  passage: "Paragraph",
+  passage: "Paragraph", description: "Description",
 };
 
 function ReviewDialog({ figureId, onClose, onChanged, onSessionExpired }) {
@@ -156,11 +163,15 @@ function ReviewDialog({ figureId, onClose, onChanged, onSessionExpired }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [form, setForm] = useState(null);
+  const [description, setDescription] = useState("");
 
   useEffect(() => {
     ref.current?.showModal();
     api(`/admin/figures/${figureId}`, { onSessionExpired })
-      .then(setFig)
+      .then((data) => {
+        setFig(data);
+        setDescription(data.description?.text || "");
+      })
       .catch((e) => e.status !== 401 && setError(e.message));
   }, [figureId, onSessionExpired]);
 
@@ -180,6 +191,7 @@ function ReviewDialog({ figureId, onClose, onChanged, onSessionExpired }) {
         method: "POST", json: { action, note: note.trim() || null, ...extra }, onSessionExpired,
       });
       setFig(updated);
+      setDescription(updated.description?.text || "");
       setNote("");
       setMode("view");
       onChanged(done);
@@ -272,6 +284,32 @@ function ReviewDialog({ figureId, onClose, onChanged, onSessionExpired }) {
                   </form>
                 )}
               </section>
+
+              {fig.description && !fig.hidden && (
+                <section className="qa-span qa-panel">
+                  <h3>What the figure shows{" "}
+                    <span className={`chip ${fig.description.status === "pending" ? "chip-queued" : ""}`}>
+                      {DESCRIPTION_STATUS[fig.description.status]}
+                    </span>
+                  </h3>
+                  <label className="field">
+                    Written by {fig.description.model} from the drawing. Compare every count, colour and number with
+                    the figure, and correct the text if needed. The chat uses it only once approved.
+                    <textarea rows={7} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={6000} />
+                  </label>
+                  <p className="qa-description-actions">
+                    <button type="button" className="btn" disabled={busy || !description.trim()}
+                      onClick={() => act("approve_description", { description },
+                        `Description of Figure ${fig.figure_number} approved: the chat can use it.`)}>
+                      Approve description
+                    </button>{" "}
+                    <button type="button" className="btn btn-quiet" disabled={busy || fig.description.status === "rejected"}
+                      onClick={() => act("reject_description", {}, `Description of Figure ${fig.figure_number} rejected.`)}>
+                      Reject description
+                    </button>
+                  </p>
+                </section>
+              )}
 
               {fig.reports.length > 0 && (
                 <section className="qa-span qa-panel">

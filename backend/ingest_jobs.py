@@ -54,6 +54,7 @@ def steps(handbook_id, model=None):
         ("inspect", [py, "ingestion/inspect_pdf.py", pdf]),
         ("extract figures", [py, "ingestion/extract_figures.py", pdf]),
         ("chunk text", [py, "ingestion/chunk_text.py", "chunk", pdf]),
+        ("complete passages", [py, "ingestion/passages.py", handbook_id]),
         # bge vectors are still required by the loader (figures.embedding is NOT NULL, 001_init.sql)
         ("embed chunks (bge)", [py, "evaluation/baseline_retrieval.py", "embed", handbook_id, bge]),
         ("embed figures (bge)", [py, "evaluation/figure_retrieval.py", "embed", handbook_id, bge]),

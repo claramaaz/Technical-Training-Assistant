@@ -78,6 +78,10 @@ SMALLTALK_START = re.compile(
     r"got it|bonjour|salut|bonsoir|merci|salam|marhaba)\b", re.IGNORECASE)
 
 
+SAYS_NOT_FOUND = re.compile(r"(?:none of )?(?:the |these )?(?:provided |given |available )*passages? (?:do|does|did|contain|provide|mention)"
+                            r"(?: not|n't| no\b)", re.I)
+
+
 def recent_history(history):
     """The last MAX_HISTORY_MESSAGES valid messages: role user/assistant, non-empty, shortened."""
     cleaned = []
@@ -238,8 +242,10 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
     if reason == NO_ANSWER or not results:
         return unanswered(None)
     try:
-        content = llm(answer_messages(message, question, history, results), settings)
-        sentences = A.parse_sentences(content)
+        content = llm(answer_messages(message, question, history, results),
+                      dict(settings, response_format=A.answer_format([A.passage_id(r) for r in results])))
+        # Rule 8 of the prompt: "The provided passages do not contain..." is a refusal, not an answer.
+        sentences = [s for s in A.parse_sentences(content) if not SAYS_NOT_FOUND.match(s["text"])]
     except A.LLMFailure as failure:
         return done(A.extractive_answer(results, str(failure)), results, reason)
     if not sentences and check()["type"] != "question":   # no passage is about it: not a handbook question

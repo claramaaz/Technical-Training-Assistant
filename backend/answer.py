@@ -62,8 +62,11 @@ def passage_id(result):
 
 
 def passage_text(result):
-    """What the LLM sees and what the numeric guard checks against: caption + citing paragraph."""
-    return " ".join(part for part in (result.get("caption"), result.get("passage")) if part)
+    """What the LLM sees and what the numeric guard checks against: caption + citing paragraph, then what
+    the drawing shows when an Admin approved that description (the LLM cannot see the figure)."""
+    shows = result.get("description")
+    return " ".join(part for part in (result.get("caption"), result.get("passage"),
+                                      f"What the figure shows: {shows}" if shows else None) if part)
 
 
 def numbers_in(text):
@@ -91,9 +94,25 @@ def build_user_message(query, results):
             + "\n\nQuestion: " + query)
 
 
+def answer_format(ids):
+    """The reply format of a chat answer: one sentence per item, each citing at least one given passage.
+    Without it gpt-4.1-mini sometimes wrote the whole answer as one item without any citation (4 of 10 tries
+    on Q014, 27 Dec), and keep_valid() then rightly removed all of it."""
+    sentence = {"type": "object", "additionalProperties": False, "required": ["text", "citations"],
+                "properties": {"text": {"type": "string", "description": "Exactly one sentence."},
+                               "citations": {"type": "array", "minItems": 1,
+                                             "items": {"type": "integer", "enum": sorted(set(ids))}}}}
+    return {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": {
+        "type": "object", "additionalProperties": False, "required": ["sentences", "follow_ups"],
+        "properties": {"sentences": {"type": "array", "items": sentence},
+                       "follow_ups": {"type": "array", "items": {"type": "string"}}}}}}
+
+
 def complete(messages, settings):
     """One request to the OpenAI-compatible chat endpoint with these messages, JSON output asked.
-    Returns the model's text. Raises LLMFailure. Also used by the chat (backend/chat.py, P7-51)."""
+    Returns the model's text. Raises LLMFailure. Also used by the chat (backend/chat.py, P7-51).
+    settings["response_format"]: a stricter format (answer_format()); a service that refuses it (HTTP 400)
+    is asked again for plain JSON."""
     if not settings.get("LLM_API_KEY"):
         raise LLMFailure("missing_api_key")
     if not settings.get("LLM_BASE_URL") or not settings.get("LLM_MODEL"):
@@ -101,7 +120,7 @@ def complete(messages, settings):
     body = {
         "model": settings["LLM_MODEL"],
         "temperature": 0,
-        "response_format": {"type": "json_object"},
+        "response_format": settings.get("response_format") or {"type": "json_object"},
         "messages": messages,
     }
     url = settings["LLM_BASE_URL"].rstrip("/") + "/chat/completions"
@@ -109,6 +128,10 @@ def complete(messages, settings):
         for attempt in range(RATE_LIMIT_RETRIES + 1):
             response = httpx.post(url, json=body, timeout=TIMEOUT_SECONDS,
                                   headers={"Authorization": "Bearer " + settings["LLM_API_KEY"]})
+            if response.status_code == 400 and body["response_format"]["type"] == "json_schema":
+                body["response_format"] = {"type": "json_object"}
+                response = httpx.post(url, json=body, timeout=TIMEOUT_SECONDS,
+                                      headers={"Authorization": "Bearer " + settings["LLM_API_KEY"]})
             if response.status_code != 429 or attempt == RATE_LIMIT_RETRIES:
                 break
             # Rate limit: wait as long as Groq asks (Retry-After, seconds), at most MAX_WAIT_SECONDS.
@@ -143,6 +166,8 @@ def parse_sentences(content):
             raise TypeError
         sentences = []
         for item in raw:
+            if isinstance(item, str):             # gpt-4.1-mini sometimes sends the bare sentence "Lift... [55]"
+                item = {"text": item}
             text = item["text"]
             citations = item.get("citations")
             if not isinstance(text, str):

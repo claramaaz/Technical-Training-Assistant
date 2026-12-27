@@ -186,3 +186,22 @@ def test_groq_rate_limit_is_waited_for_and_retried(monkeypatch):
     assert answer.complete([{"role": "user", "content": "x"}], SETTINGS) == '{"sentences": []}'
     assert waits == [7.0] and answers == []
 
+
+def test_a_bare_sentence_with_its_citation_mark_is_accepted():
+    out = run(lambda *a: json.dumps({"sentences": ["Lift opposes weight. [748]", "Drag is a force."]}))
+    assert out["sentences"] == [{"text": "Lift opposes weight. [748]", "citations": [748]}]   # uncited: removed
+
+
+@pytest.mark.parametrize("statuses, formats", [([200], ["json_schema"]), ([400, 200], ["json_schema", "json_object"])])
+def test_strict_format_is_asked_and_a_service_that_refuses_it_gets_plain_json(monkeypatch, statuses, formats):
+    asked, left = [], list(statuses)
+
+    def post(url, json, timeout, headers):
+        asked.append(json["response_format"])
+        return httpx.Response(left.pop(0), json={"choices": [{"message": {"content": "{}"}}]},
+                              request=httpx.Request("POST", url))
+    monkeypatch.setattr(answer.httpx, "post", post)
+    wanted = dict(SETTINGS, response_format=answer.answer_format([55, 748, 55]))
+    assert answer.complete([], wanted) == "{}" and [f["type"] for f in asked] == formats
+    item = asked[0]["json_schema"]["schema"]["properties"]["sentences"]["items"]
+    assert item["properties"]["citations"]["items"]["enum"] == [55, 748]

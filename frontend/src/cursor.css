@@ -16,7 +16,8 @@
   :root, :root[data-theme="dark"] { --cur: auto; --cur-link: pointer; --cur-zoom: zoom-in; }
 }
 html { cursor: var(--cur); }
-a, button:not(:disabled), select, summary, label:has(input[type="checkbox"], input[type="radio"], input[type="file"]) { cursor: var(--cur-link); }
+/* :where = no weight, so a class such as .plate-image can choose the reticle. */
+:where(a, button:not(:disabled), select, summary, label:has(input[type="checkbox"], input[type="radio"], input[type="file"])) { cursor: var(--cur-link); }
 
 /* Heading ring (CursorGlow.jsx): the ticks of a heading indicator turn into place around the nose when
    the pointer reaches something to click. */

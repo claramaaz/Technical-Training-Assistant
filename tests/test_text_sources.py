@@ -61,13 +61,15 @@ def test_without_the_llm_a_weak_figure_is_quoted_as_before():
 
 
 @pytest.mark.parametrize("found, score, used", [
-    ({"results": [FIGURE], "reason": None, "confidence": "high"}, 0.9, None),
+    ({"results": [FIGURE], "reason": None, "confidence": "high"}, 0.9, ["Lift"]),     # 0.05 or more above the figure
+    ({"results": [FIGURE], "reason": None, "confidence": "high"}, 0.83, None),
     ({"results": [FIGURE], "reason": None, "confidence": "low"}, 0.69, []),
     ({"results": [FIGURE], "reason": None, "confidence": "low"}, 0.71, ["Lift"]),
     ({"results": [], "reason": retrieval.NO_ANSWER}, 0.66, ["Lift"])])
 def test_when_the_text_is_given_to_the_chat(monkeypatch, found, score, used):
     monkeypatch.setattr(retrieval, "retrieve", lambda q, k: found)
     monkeypatch.setattr(retrieval, "text_sources", lambda q: [dict(TEXT, score=score)])
+    monkeypatch.setattr(retrieval, "figure_score_like_text", lambda q, ids: 0.8)
     text = retrieval.retrieve_with_text("What is lift?").get("text")
     assert text == used if used is None else [t["caption"] for t in text] == used
 
@@ -115,6 +117,7 @@ def test_when_the_text_does_not_help_the_figure_is_quoted_as_before(second, text
 def test_only_a_clearly_good_text_is_offered_after_a_good_figure_match(monkeypatch, score, given):
     monkeypatch.setattr(retrieval, "retrieve", lambda q, k: {"results": [FIGURE], "reason": None, "confidence": "high"})
     monkeypatch.setattr(retrieval, "text_sources", lambda q: [dict(TEXT, score=score)])
+    monkeypatch.setattr(retrieval, "figure_score_like_text", lambda q, ids: 0.7)
     assert [t["caption"] for t in retrieval.retrieve_with_text("What is lift?")["more_text"]()] == given
 
 

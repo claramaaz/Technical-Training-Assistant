@@ -96,6 +96,11 @@ NO_ANSWER = "no_adequate_answer"
 # The scores are those of bge-small, used here even when EMBEDDING_MODEL ranks the figures with another model.
 TEXT_THRESHOLD = 0.65
 TEXT_PASSAGES = 3
+# A figure can match well and be about something else ("privileges of a recreational pilot" finds the private
+# pilot's figure). When a clearly good text scores this much more than the best figure, both with bge-small, the
+# LLM gets the text at once. On 68 questions (27 Dec 2026) most misleading figures were 0.06 to 0.20 behind, and the
+# right figures of the 50-question set less than 0.04 behind, except Q008 (0.058) and Q027 (0.071).
+TEXT_LEAD = 0.05
 TEXT_ID = 1_000_000_000      # the id of a text source = TEXT_ID + chunks.id, never the id of a figure
 
 # P7-57: (THRESHOLD, LOW_CONFIDENCE_BELOW) of each API model, set on the 50-question run of that model
@@ -557,14 +562,25 @@ def text_sources(query, k=TEXT_PASSAGES, index=None):
     return out
 
 
+def figure_score_like_text(query, ids):
+    """Best bge-small score of these figures: the only one that can be compared with a text's score, whatever
+    model ranked the figures."""
+    with connect(load_index().dsn) as conn:
+        rows = conn.execute(TEXT_SCORE_SQL, {"q": embed_local(query), "ids": ids}).fetchall()
+    return max((float(score) for _, score in rows), default=0.0)
+
+
 def retrieve_with_text(query, k=5):
-    """retrieve(), plus "text" = text_sources() when no figure is a clearly good match. With a good match,
-    "more_text" is a function that returns the clearly good texts: the chat calls it only when the figures gave
-    no answer. The figures, the reason and the confidence are those of retrieve(): /search and the evaluation
+    """retrieve(), plus "text" = text_sources() when no figure is a clearly good match, or when a clearly good
+    text beats the best figure by TEXT_LEAD. Otherwise "more_text" is a function that returns the clearly good
+    texts: the chat calls it only when the figures gave no answer. The figures, the reason and the confidence are those of retrieve(): /search and the evaluation
     do not change."""
     found = retrieve(query, k)
     if found.get("confidence") == "high":
-        return dict(found, more_text=lambda: [t for t in text_sources(query) if t["score"] >= LOW_CONFIDENCE_BELOW])
+        good = [t for t in text_sources(query) if t["score"] >= LOW_CONFIDENCE_BELOW]
+        if good and good[0]["score"] >= figure_score_like_text(query, [r["id"] for r in found["results"]]) + TEXT_LEAD:
+            return dict(found, text=good)
+        return dict(found, more_text=lambda: good)
     # Figures found, but a weak match: a weak text next to them made two symptom answers worse (Q031,
     # Q032), so only a clearly good text is added.
     least = LOW_CONFIDENCE_BELOW if found["results"] else TEXT_THRESHOLD

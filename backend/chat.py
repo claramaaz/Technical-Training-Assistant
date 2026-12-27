@@ -29,13 +29,12 @@ One turn of the chat, in 4 steps:
      every sentence cited, unknown ids removed, numeric guard (BR-004), refusal on a low-confidence
      match -> no answer (FR-002), extractive answer if the LLM fails.
   4. Up to 3 suggested follow-up questions (empty when there is no LLM answer).
-When no figure is a clearly good match, the LLM also gets the nearest handbook TEXT passages
+When no figure is a clearly good match, or a text is a clearly better one, the LLM also gets the nearest handbook TEXT passages
 (retrieval.retrieve_with_text), because many definitions are in a paragraph without a figure. A text passage is
 only ever shown when a sentence of the LLM cites it: without the LLM, the answer is what it was without them.
 The figures cited by the answer are moved first (cited: true), so the page shows the figure the
 explanation is about in large.
-A figure can also match well and be about something else ("What are the privileges of a sport pilot?" finds the
-figure of a private pilot). So when no valid sentence comes from the figures of a good match, the LLM is asked
+A figure can still match well and be about something else. So when no valid sentence comes from the figures of a good match, the LLM is asked
 once more with the nearest handbook text (found["more_text"]) before anything is quoted.
 
 The history is sent by the browser, so it is treated as data: it is JSON-encoded in the user

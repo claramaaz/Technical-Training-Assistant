@@ -27,12 +27,14 @@ def ask(found, sentences, kind="question"):
 
 NOTHING = {"results": [], "reason": retrieval.NO_ANSWER, "text": [TEXT]}
 WEAK = {"results": [FIGURE], "reason": None, "confidence": "low", "text": [TEXT]}
-CITED = [{"text": "Lift opposes weight.", "citations": [TEXT["id"]]}]
+# The LLM sees short numbers, the texts first: 1 = TEXT, 2 = FIGURE.
+CITED = [{"text": "Lift opposes weight. [1]", "citations": [1]}]
 
 
 def test_a_text_passage_answers_when_no_figure_matches():
     turn, prompts = ask(NOTHING, CITED)
     assert turn["answer"]["mode"] == "llm" and turn["reason"] is None and turn["confidence"] == "high"
+    assert turn["answer"]["sentences"] == [{"text": "Lift opposes weight.", "citations": [TEXT["id"]]}]
     assert [r["id"] for r in turn["results"]] == [TEXT["id"]] and "plain handbook text" in prompts[0][0]["content"]
 
 
@@ -42,11 +44,11 @@ def test_the_cited_text_comes_before_a_weak_figure():
 
 
 def test_an_uncited_text_is_not_shown():
-    turn, _ = ask(WEAK, [{"text": "The elevator moves.", "citations": [7]}])
+    turn, _ = ask(WEAK, [{"text": "The elevator moves.", "citations": [2]}])
     assert [r["id"] for r in turn["results"]] == [7] and turn["confidence"] == "low"
 
 
-@pytest.mark.parametrize("answer", [[], LLMFailure("timeout"), [{"text": "Lift is 40 units.", "citations": [TEXT["id"]]}],
+@pytest.mark.parametrize("answer", [[], LLMFailure("timeout"), [{"text": "Lift is 40 units.", "citations": [1]}], [{"text": "Lift opposes weight.", "citations": [9]}],
                                     [{"text": "Lift opposes weight.", "citations": []}]])
 def test_without_a_valid_cited_sentence_the_question_stays_unanswered(answer):
     turn, _ = ask(NOTHING, answer)

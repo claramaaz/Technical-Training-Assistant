@@ -449,6 +449,15 @@ Showing the figures cited by the answer first gains one question at rank 1 and l
 
 Judged sample: [`evaluation/provenance_2026-11-13-gemini-t.csv`](../evaluation/provenance_2026-11-13-gemini-t.csv). Limit: only first-ranked figures; the page of a figure is fixed at ingestion and does not depend on the embedding model, so the same rate holds before and after the improvement of 4.2 (same figures table).
 
+### 3.11 Basic questions answered from the handbook text
+
+"What is lift?" got no answer: its best figure scores 0.646 (limit 0.65), and the definition is in a paragraph that cites no figure. When no figure is a clearly good match, the chat now also gives the LLM the 3 nearest text chunks (`retrieval.retrieve_with_text`, prompt `chat_answer_v4.txt`). No text score separates right from wrong matches (right: 0.66 for "aileron"; wrong: 0.73 for Q047), so the limit is loose (0.65; 0.70 when weak figures were found) and the LLM must cite the passage, or the question stays unanswered.
+
+Checked by hand on one run of the final code with the live LLM (no run folder was written):
+- basic questions "What is X?": 10 of the 11 tried were answered ("roll" was not);
+- the 16 of the 50 questions without a high-confidence figure: the 8 no-answer questions are all refused; Q018 and Q026, refused before, now get a low-confidence answer. Their correctness was not judged by a person;
+- `/search`, `/answer` and the figure metrics of section 3.5 use `retrieve()`, which did not change.
+
 ## 4. Deliberate improvement: before and after (Week 10)
 
 ### 4.1 Experiment 1: query reformulation (P7-33)

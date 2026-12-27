@@ -4,6 +4,7 @@ import { LogoMark } from "../Logo.jsx";
 import AnswerText from "./AnswerText.jsx";
 import { Caption } from "./caption.jsx";
 import FigurePlate, { TextPlate } from "./FigurePlate.jsx";
+import DocumentCard from "../documents/DocumentCard.jsx";
 import Rating from "./Rating.jsx";
 import Skeleton from "../Skeleton.jsx";
 
@@ -59,6 +60,16 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
     return (
       <Assistant>
         <AnswerText answer={data.answer} results={[]} onOpenSource={onOpenSource} />
+      </Assistant>
+    );
+  }
+  // A file asked for in the chat ("make me a quiz on flaps", backend/documents.py).
+  if (data.document) {
+    return (
+      <Assistant>
+        <AnswerText answer={data.answer} results={[]} onOpenSource={onOpenSource} />
+        <DocumentCard document={data.document} onSessionExpired={onSessionExpired} />
+        <FollowUps title="Ask next" questions={data.follow_ups} onAsk={onAsk} busy={busy} />
       </Assistant>
     );
   }
@@ -150,7 +161,7 @@ function Waiting() {
   return (
     <>
       <p className="loading-line">
-        {seconds < LONG_WAIT_S ? "Searching the handbooks and writing the answer…" : "Still working on it. You can stop and ask again if you prefer."}{" "}
+        {seconds < LONG_WAIT_S ? "Searching the handbooks and writing the answer…" : "Still working on it. A document can take up to a minute."}{" "}
         <span className="num" aria-hidden="true">{seconds > 1 && `${seconds} s`}</span>
       </p>
       <Skeleton kind="answer" label="The answer is on its way" />

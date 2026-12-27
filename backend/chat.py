@@ -49,8 +49,9 @@ from backend.retrieval import NO_ANSWER
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 REWRITE_PROMPT = PROMPTS / "chat_rewrite_v1.txt"
 ANSWER_PROMPT = PROMPTS / "chat_answer_v3.txt"
+MARKER = re.compile(r"\s*\[(?:\d+\s*,?\s*)+\]")          # "... of lift. [2]": the page shows the sources itself
 ANSWER_TEXT_PROMPT = PROMPTS / "chat_answer_v4.txt"   # when text passages are given too
-GUARD_PROMPT = PROMPTS / "chat_guard_v1.txt"
+GUARD_PROMPT = PROMPTS / "chat_guard_v2.txt"
 
 MAX_HISTORY_MESSAGES = 6      # the last 3 questions and their answers
 MAX_HISTORY_CHARS = 2000      # per message
@@ -243,8 +244,16 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
     if not results and not texts:
         return unanswered(None)
     try:
-        content = llm(answer_messages(message, question, history, results + texts), settings)
-        sentences = A.parse_sentences(content)
+        if texts:
+            # Short numbers instead of the ids: the LLM sometimes miscopies the long id of a text passage.
+            given = {i: r["id"] for i, r in enumerate(texts + results, 1)}
+            numbered = [dict(r, id=i) for i, r in enumerate(texts + results, 1)]
+            content = llm(answer_messages(message, question, history, numbered), settings)
+            sentences = [dict(s, text=MARKER.sub("", s["text"]).strip(), citations=[given.get(c, c) for c in s["citations"]])
+                         for s in A.parse_sentences(content)]
+        else:
+            content = llm(answer_messages(message, question, history, results), settings)
+            sentences = A.parse_sentences(content)
     except A.LLMFailure as failure:
         if not results:
             return unanswered(str(failure))

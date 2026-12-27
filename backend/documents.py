@@ -1,11 +1,13 @@
-"""Documents the user can download (from FR-006, FR-007 and FR-009). The files themselves are built in backend/docfiles.py.
+"""Documents the user can download (from FR-006, FR-007 and FR-009). The files are built in backend/docfiles.py.
 
-Everybody     GET  /documents/chat/{id}      Word   study notes: the questions and answers of a saved chat
-              POST /documents/study-guide    Word   a guide on a topic, one section per question
-              POST /documents/quiz           Word   multiple-choice questions, the answers at the end
-              GET  /documents/figures        Excel  every figure of the handbooks, with its page
-Admin         GET  /admin/reports/usage      Excel  the analytics of a period
-              GET  /admin/reports/handbooks  Excel  the coverage, and the figures that need a check
+Kinds (KINDS): study-guide, quiz and notes (Word), figures (Excel); for an Admin also usage and handbooks (Excel).
+Two ways to make one: asking in the chat (from_chat(), called by POST /chat), or POST /documents.
+Every file is kept in user_files (migration 017), for its owner only, the latest MAX_FILES of them.
+    GET    /documents         the list, newest first, without the contents
+    POST   /documents         {kind, topic?, conversation_id?, days?} makes one
+    GET    /documents/{id}    the file
+    DELETE /documents/{id}
+    GET    /admin/reports/usage?from=&to=    the usage report of the Analytics page, not kept
 
 Every fact keeps its source. The guide is made of ordinary chat answers (backend/chat.py), so each sentence
 is cited and has passed the numeric guard (BR-004). The quiz has the same checks in valid_questions(), then a
@@ -18,7 +20,10 @@ import random
 import re
 import threading
 import unicodedata
-from datetime import date, datetime
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+from typing import Literal
 from uuid import UUID
 
 import psycopg
@@ -28,12 +33,13 @@ from pydantic import BaseModel, Field
 from backend import analytics, auth, conversations, coverage, retrieval
 from backend import answer as A
 from backend.chat import PROMPTS, chat_turn
-from backend.docfiles import DOCX, XLSX, ExcelFile, WordFile, today
+from backend.docfiles import DOCX, XLSX, ExcelFile, WordFile, clean, today
 from migrate import connection_string  # the folder is added to sys.path by backend.auth
 
 router = APIRouter()
 log = logging.getLogger("uvicorn.error")
 
+REQUEST_PROMPT = PROMPTS / "document_request_v1.txt"
 PLAN_PROMPT = PROMPTS / "document_plan_v1.txt"
 QUIZ_PROMPT = PROMPTS / "document_quiz_v1.txt"
 QUIZ_CHECK_PROMPT = PROMPTS / "document_quiz_check_v1.txt"
@@ -42,6 +48,11 @@ QUIZ_PASSAGES = 10
 QUIZ_QUESTIONS = 8
 QUIZ_MINIMUM = 3
 MAX_ROWS = 5000
+MAX_TOPIC = 120
+MAX_FILES = 50                 # kept per user
+FIGURES_ON_TOPIC = 30
+ADMIN_KINDS = ("usage", "handbooks")
+KINDS = ("study-guide", "quiz", "notes", "figures", *ADMIN_KINDS)
 writing = threading.Lock()
 
 NOTHING_FOUND = ("The handbooks have nothing clear enough on this topic. Try the name of a system, a part or a "
@@ -53,12 +64,28 @@ def connect():
     return psycopg.connect(connection_string())
 
 
-def send(content, media_type, name):
-    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+@dataclass
+class File:
+    title: str
+    details: str          # one short line shown under the title
+    content: bytes
+    media_type: str
+
+
+def filename(title, media_type):
+    ascii_name = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^A-Za-z0-9]+", "-", ascii_name).strip("-")[:80] or "document"
     extension = "docx" if media_type == DOCX else "xlsx"
+    return f"{slug}.{extension}"
+
+
+def send(content, media_type, name):
     return Response(content, media_type=media_type, headers={
-        "Content-Disposition": f'attachment; filename="{slug}.{extension}"', "Cache-Control": "no-store"})
+        "Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "private, no-store"})
+
+
+def count(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
 
 
 class Sources:
@@ -109,8 +136,7 @@ def answered(turn):
     return turn["answer"]["mode"] in ("llm", "extractive") and bool(turn["answer"]["sentences"])
 
 
-@router.get("/documents/chat/{conversation_id}")
-def study_notes(conversation_id: UUID, user=Depends(auth.current_user)):
+def study_notes(conversation_id, user):
     chat = conversations.open_chat(conversation_id, user)       # 404 for the chat of somebody else
     good = [t for t in chat["turns"] if answered(t["data"])]
     if not good:
@@ -127,13 +153,10 @@ def study_notes(conversation_id: UUID, user=Depends(auth.current_user)):
         word.text("The handbooks gave no answer to these questions. Ask your instructor.")
         word.bullets(open_questions)
     sources.write(word)
-    return send(word.bytes(), DOCX, f"Study notes {chat['title']}")
+    return File(f"Study notes: {chat['title']}", count(len(good), "answer"), word.bytes(), DOCX)
 
 
-class TopicBody(BaseModel):
-    topic: str = Field(min_length=2, max_length=120)
-
-
+@contextmanager
 def one_at_a_time():
     if not writing.acquire(blocking=False):
         raise HTTPException(status_code=429, detail="Another document is being written right now. Try again in a minute.")
@@ -141,13 +164,6 @@ def one_at_a_time():
         yield
     finally:
         writing.release()
-
-
-def topic_of(body):
-    topic = " ".join(body.topic.split())
-    if len(topic) < 2:
-        raise HTTPException(status_code=422, detail="Please type a topic.")
-    return topic
 
 
 def ask_llm(prompt, topic, data, settings):
@@ -184,9 +200,8 @@ def not_said_yet(sentences, said):
     return kept
 
 
-@router.post("/documents/study-guide", dependencies=[Depends(one_at_a_time)])
-def study_guide(body: TopicBody, user=Depends(auth.current_user)):
-    topic, settings = topic_of(body), A.load_settings()
+def study_guide(topic):
+    settings = A.load_settings()
     captions = [r["caption"] for r in found_for(topic, 8)]
     questions = [" ".join(q.split())[:200] for q in ask_llm(PLAN_PROMPT, topic, {"captions": captions}, settings)
                  if isinstance(q, str) and q.strip()]
@@ -214,7 +229,7 @@ def study_guide(body: TopicBody, user=Depends(auth.current_user)):
         word.heading("Questions to go further")
         word.bullets(review)
     sources.write(word)
-    return send(word.bytes(), DOCX, f"Study guide {topic}")
+    return File(f"Study guide: {topic}", count(len(sections), "section"), word.bytes(), DOCX)
 
 
 def valid_questions(raw, results):
@@ -255,9 +270,8 @@ def one_right_answer(questions, settings):
     return [q for i, q in enumerate(questions, 1) if found.get(i) == ["ABCD"[q["answer"]]]]
 
 
-@router.post("/documents/quiz", dependencies=[Depends(one_at_a_time)])
-def quiz(body: TopicBody, user=Depends(auth.current_user)):
-    topic, settings = topic_of(body), A.load_settings()
+def quiz(topic):
+    settings = A.load_settings()
     results = found_for(topic, QUIZ_PASSAGES)
     passages = [{"id": r["id"], "text": A.passage_text(r)} for r in results]
     questions = valid_questions(ask_llm(QUIZ_PROMPT, topic, {"passages": passages}, settings), results)
@@ -281,7 +295,7 @@ def quiz(body: TopicBody, user=Depends(auth.current_user)):
         word.text(f"{i}. {'ABCD'[q['answer']]}. {q['options'][q['answer']]}", bold=True, keep=True)
         word.text(f"{q['explanation']} [{sources.number(q['source'])}]")
     sources.write(word)
-    return send(word.bytes(), DOCX, f"Quiz {topic}")
+    return File(f"Quiz: {topic}", count(len(questions), "question"), word.bytes(), DOCX)
 
 
 FIGURES_SQL = """
@@ -294,25 +308,35 @@ def in_order(rows, number):
     return sorted(rows, key=lambda r: (r[0], coverage._figure_order(r[number])))
 
 
-@router.get("/documents/figures")
-def figure_index(user=Depends(auth.current_user)):
-    with connect() as conn:
-        rows = in_order(conn.execute(FIGURES_SQL).fetchall(), 3)
+def figure_list(topic=None):
+    """All the figures, or those that match the topic, best match first."""
+    if topic:
+        rows = [(r["handbook"], r["handbook_id"], r["figure_id"].partition("-")[0], r["figure_id"], r["caption"],
+                 r["printed_page"], r["source_pdf_url"])
+                for r in retrieval.retrieve(topic, FIGURES_ON_TOPIC)["results"] if r["score"] >= retrieval.THRESHOLD]
+        if not rows:
+            raise HTTPException(status_code=422, detail=NOTHING_FOUND)
+    else:
+        with connect() as conn:
+            rows = [(*r[:6], f"{r[7]}#page={r[6]}") for r in in_order(conn.execute(FIGURES_SQL).fetchall(), 3)]
     book = ExcelFile()
     book.table("Figures", [("Handbook", 38), ("Handbook number", 20), ("Chapter", 16), ("Figure", 10), ("Caption", 80),
                            ("Printed page", 13), ("FAA document", 18)],
-               [(title, doc, coverage.chapter_label(chapter), number, caption, page, f"{url}#page={pdf_page}")
-                for title, doc, chapter, number, caption, page, pdf_page, url in rows], links={6: "Open the page"})
-    return send(book.bytes(), XLSX, "FAA handbook figures")
+               [(*r[:2], coverage.chapter_label(r[2]), *r[3:]) for r in rows], links={6: "Open the page"})
+    return File(f"Figures: {topic}" if topic else "All handbook figures", count(len(rows), "figure"), book.bytes(), XLSX)
 
 
 @router.get("/admin/reports/usage")
-def usage_report(start: str = Query(..., alias="from"), end: str = Query(..., alias="to"),
-                 user=Depends(auth.require_admin)):
+def download_usage(start: str = Query(..., alias="from"), end: str = Query(..., alias="to"),
+                   user=Depends(auth.require_admin)):
     try:
-        first, last = analytics.check_period(analytics.parse_day(start, "from"), analytics.parse_day(end, "to"))
+        file = usage_report(*analytics.check_period(analytics.parse_day(start, "from"), analytics.parse_day(end, "to")))
     except analytics.PeriodError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
+    return send(file.content, file.media_type, filename(file.title, file.media_type))
+
+
+def usage_report(first, last):
     data = analytics.summary(first, last, limit=MAX_ROWS)
     totals, good, bad = data["totals"], data["ratings"]["good"], data["ratings"]["bad"]
     asked = totals["questions"]
@@ -343,7 +367,7 @@ def usage_report(start: str = Query(..., alias="from"), end: str = Query(..., al
                [(at(q["asked_at"]), q["query"], q["rewritten_query"], q["error"]) for q in data["failed"]])
     book.table("Rated bad", columns[:3] + [("Rated at (UTC)", 18)],      # without the email of the learner
                [(at(q["asked_at"]), q["query"], q["rewritten_query"], at(q["rated_at"])) for q in data["bad_responses"]])
-    return send(book.bytes(), XLSX, f"Usage report {first} to {last}")
+    return File(f"Usage report {first} to {last}", count(asked, "question"), book.bytes(), XLSX)
 
 
 def at(iso):
@@ -362,8 +386,7 @@ TO_CHECK_SQL = """
           OR EXISTS (SELECT 1 FROM figure_flags fl WHERE fl.figure_id = f.id AND fl.status = 'open'))"""
 
 
-@router.get("/admin/reports/handbooks")
-def handbook_report(user=Depends(auth.require_admin)):
+def handbook_report():
     handbooks = coverage.summary()["handbooks"]
     with connect() as conn:
         about = {r[0]: r[1:] for r in conn.execute("SELECT id, licence, retrieved_at, source_url FROM documents").fetchall()}
@@ -384,4 +407,154 @@ def handbook_report(user=Depends(auth.require_admin)):
     book.table("Figures to check", [("Handbook", 38), ("Handbook number", 20), ("Figure", 10), ("Caption", 70), ("Printed page", 13),
                                     ("Caption status", 16), ("Marked for review", 12), ("Open reports", 12)],
                [(*r[:6], "Yes" if r[6] else "No", r[7]) for r in problems])
-    return send(book.bytes(), XLSX, f"Handbook report {date.today()}")
+    return File(f"Handbook report {date.today()}", f"{count(len(problems), 'figure')} to check", book.bytes(), XLSX)
+
+
+# ---- making, keeping and listing the files ----
+
+def make(kind, user, topic=None, conversation_id=None, days=None):
+    """Builds and keeps one file. Returns what the page shows of it. HTTPException with a clear message if not possible."""
+    if kind not in KINDS or (kind in ADMIN_KINDS and user["role"] != "admin"):
+        raise HTTPException(status_code=403, detail="This report is only for Admin accounts.")
+    topic = " ".join((topic or "").split())[:MAX_TOPIC]
+    if kind in ("study-guide", "quiz"):
+        if len(topic) < 2:
+            raise HTTPException(status_code=422, detail="Please give a topic.")
+        with one_at_a_time():
+            file = study_guide(topic) if kind == "study-guide" else quiz(topic)
+    elif kind == "notes":
+        if conversation_id is None:
+            raise HTTPException(status_code=422, detail="Please choose a chat.")
+        file = study_notes(conversation_id, user)
+    elif kind == "figures":
+        file = figure_list(topic or None)
+    elif kind == "usage":
+        last = datetime.now(timezone.utc).date()
+        file = usage_report(last - timedelta(days=min(max(days or 30, 1), analytics.MAX_DAYS) - 1), last)
+    else:
+        file = handbook_report()
+    return keep(file, kind, user)
+
+
+COLUMNS = ("id", "kind", "title", "details", "filename", "bytes", "created_at")
+SHOWN_SQL = "id, kind, title, details, filename, octet_length(content), created_at"
+
+
+def keep(file, kind, user):
+    with connect() as conn:
+        row = conn.execute(f"""INSERT INTO user_files (user_id, kind, title, details, filename, media_type, content)
+                               VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING {SHOWN_SQL}""",
+                           (user["id"], kind, clean(file.title), file.details, filename(file.title, file.media_type),
+                            file.media_type, file.content)).fetchone()
+        conn.execute("""DELETE FROM user_files WHERE user_id = %(u)s AND id NOT IN
+                        (SELECT id FROM user_files WHERE user_id = %(u)s ORDER BY created_at DESC LIMIT %(n)s)""",
+                     {"u": user["id"], "n": MAX_FILES})
+    return dict(zip(COLUMNS, row))
+
+
+class NewDocument(BaseModel):
+    kind: Literal["study-guide", "quiz", "notes", "figures", "usage", "handbooks"]
+    topic: str | None = Field(default=None, max_length=MAX_TOPIC)
+    conversation_id: UUID | None = None
+    days: int | None = Field(default=None, ge=1, le=analytics.MAX_DAYS)
+
+
+@router.post("/documents", status_code=201)
+def create_document(body: NewDocument, user=Depends(auth.current_user)):
+    return make(body.kind, user, body.topic, body.conversation_id, body.days)
+
+
+@router.get("/documents")
+def list_documents(user=Depends(auth.current_user)):
+    with connect() as conn:
+        rows = conn.execute(f"SELECT {SHOWN_SQL} FROM user_files WHERE user_id = %s ORDER BY created_at DESC",
+                            (user["id"],)).fetchall()
+    return {"documents": [dict(zip(COLUMNS, row)) for row in rows], "kept": MAX_FILES}
+
+
+@router.get("/documents/{file_id}")
+def download_document(file_id: UUID, user=Depends(auth.current_user)):
+    with connect() as conn:
+        row = conn.execute("SELECT content, media_type, filename FROM user_files WHERE id = %s AND user_id = %s",
+                           (file_id, user["id"])).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="This document was deleted. Ask for it again.")
+    return send(*row)
+
+
+@router.delete("/documents/{file_id}")
+def delete_document(file_id: UUID, user=Depends(auth.current_user)):
+    with connect() as conn:
+        if conn.execute("DELETE FROM user_files WHERE id = %s AND user_id = %s", (file_id, user["id"])).rowcount == 0:
+            raise HTTPException(status_code=404, detail="This document was already deleted.")
+    return {"status": "deleted"}
+
+
+# ---- asking for a file in the chat ----
+
+# Only a message with one of these words is shown to the LLM to decide if it asks for a file, so an ordinary
+# question costs nothing more. "What is a pilot report?" passes here, and the LLM then says "none".
+MAYBE_A_FILE = re.compile(
+    r"\b(?:quiz\w*|mcqs?|multiple[- ]choice|test me|exam|worksheet|study[- ]?guide|guide|notes|report|documents?|docx?|word|"
+    r"excel|xlsx?|spreadsheet|pdf|power ?point|slides?|files?|download|export|handout|figure list|list of (?:the )?(?:figures|diagrams)|"
+    r"(?:save|print) (?:this|the|our))\b", re.IGNORECASE)
+OTHER_FORMAT = re.compile(r"\b(?:pdf|power ?point|pptx?|slides?)\b", re.IGNORECASE)
+WHICH_TOPIC = "Which topic should the {} cover?"
+NAMES = {"study-guide": "study guide", "quiz": "quiz"}
+
+
+def wanted_file(message, history):
+    """{"kind", "topic", "days"} if the message asks for a file, else None."""
+    last = next((m["content"] for m in reversed(history) if m["role"] == "assistant"), "")
+    if not MAYBE_A_FILE.search(message) and last not in [WHICH_TOPIC.format(n) for n in NAMES.values()]:
+        return None
+    messages = [{"role": "system", "content": REQUEST_PROMPT.read_text(encoding="utf-8")},
+                {"role": "user", "content": json.dumps({"conversation": history[-6:], "message": message}, ensure_ascii=False)}]
+    try:
+        asked = json.loads(A.complete(messages, A.load_settings()))
+        kind, topic, days = asked["kind"], asked.get("topic"), asked.get("days")
+    except (A.LLMFailure, ValueError, KeyError, TypeError, AttributeError):
+        return None                      # then it is an ordinary message
+    if kind not in KINDS:
+        return None
+    return {"kind": kind, "topic": topic if isinstance(topic, str) else None,
+            "days": days if type(days) is int else None}
+
+
+def from_chat(message, history, user, conversation_id=None):
+    """The chat turn with the file the message asks for (key "document"), or None if it asks for none.
+    When the file cannot be made, the turn says why, as a normal reply of the assistant."""
+    asked = wanted_file(message, history)
+    if asked is None:
+        return None
+    kind, topic = asked["kind"], asked["topic"]
+    turn = {"question": message, "results": [], "reason": None, "follow_ups": [], "rewrite_fallback": None}
+
+    def say(text, mode="chat"):
+        return dict(turn, answer={"mode": mode, "sentences": [{"text": text, "citations": []}], "fallback_reason": None})
+
+    if kind in NAMES and not (topic or "").strip():
+        return say(WHICH_TOPIC.format(NAMES[kind]))
+    if kind == "notes" and conversation_id is None:
+        return say("This chat is not saved, so I cannot put it in a file.")
+    try:
+        document = make(kind, user, topic, conversation_id, asked["days"])
+    except HTTPException as exc:
+        return say(exc.detail)
+    turn["document"] = document
+    about = " ".join((topic or "").split())
+    text = {
+        "study-guide": f"Here is your study guide on {about}, with figures and the pages to check.",
+        "quiz": f"Here is your quiz on {about}: {document['details']}, with the answers at the end.",
+        "notes": "Here are the notes of this chat, with the figures and the sources.",
+        "figures": f"Here are the handbook figures about {about}, with their pages." if about
+                   else "Here is the list of all the handbook figures, with their pages.",
+        "usage": "Here is the usage report.",
+        "handbooks": "Here is the handbook report.",
+    }[kind]
+    if OTHER_FORMAT.search(message):
+        text += " I can only make Word and Excel files: open it and choose Save as for another format."
+    other = {"study-guide": "quiz", "quiz": "study guide"}.get(kind)
+    if other:
+        turn["follow_ups"] = [f"Make a {other} on {about}"]
+    return say(text, "document")

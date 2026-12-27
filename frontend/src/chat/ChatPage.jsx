@@ -11,11 +11,11 @@ import "./chat.css";
 const MAX_LENGTH = 500;         // same limit as the server (POST /chat)
 const COUNT_FROM = 400;         // from here the number of characters left is shown
 const HISTORY_TURNS = 3;        // the server keeps the last 3 questions and answers (chat.py)
-const OPEN_CHAT = "flightwise-chat"; // sessionStorage: the open chat, so a page reload keeps it
 const EXAMPLES = [
   "What are the four forces acting on an airplane in flight?",
   "How does the pitot-static system work?",
   "What causes carburetor icing?",
+  "Make me a quiz on wing flaps",
 ];
 
 // The learner page (P7-56; FR-009, UC-02): a cumulative chat, like the middle column of NotebookLM.
@@ -24,8 +24,9 @@ const EXAMPLES = [
 // Every chat is saved on the server (ChatHistory.jsx lists them) and can be reopened and continued.
 // Changing chat does not stop a running question: its answer is saved, and announced in a toast.
 //
-// visible: false while an Admin looks at another page. The chat stays mounted, so the conversation
-// is kept, a running question goes on, and its answer is announced in a toast.
+// visible: false while the user looks at another page. The chat stays mounted, so a running question
+// goes on and its answer is announced in a toast. Loading the page or coming back to it opens a NEW
+// chat, unless a question is still running or the toast was used; the earlier chats are in the list.
 export default function ChatPage({ visible = true, onSessionExpired }) {
   const [turns, setTurns] = useState([]); // { id, message, status: loading | done | stopped | error, data?, error? }
   const [draft, setDraft] = useState("");
@@ -41,6 +42,7 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
   const [opening, setOpening] = useState(false);
   const scrollRef = useRef(0);     // where the conversation was when the page was left
   const visibleRef = useRef(visible);
+  const keepChat = useRef(false);  // the user comes back through the toast, to one given chat
   const inputRef = useRef(null);
   const nextId = useRef(1);
   const reopened = useRef(false); // the turns that arrive next are those of a saved chat
@@ -59,7 +61,13 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
   }, [turns.length]);
 
   useLayoutEffect(() => {
+    const cameBack = visible && !visibleRef.current;
     visibleRef.current = visible;
+    if (cameBack && !keepChat.current && !busy) {
+      startNewChat();
+      scrollRef.current = 0;
+    }
+    keepChat.current = false;
     if (!visible) {
       setSettled(new Set(turns.filter((t) => t.status !== "loading").map((t) => t.id)));
       return undefined;
@@ -87,17 +95,14 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
 
   useEffect(() => {
     loadChats();
-    const saved = remembered();
-    if (saved) openChat(saved, { quiet: true });
   }, []);
 
   function setCurrent(id) {
     chatIdRef.current = id;
     setChatId(id);
-    remember(id);
   }
 
-  async function openChat(id, { quiet = false } = {}) {
+  async function openChat(id) {
     if (id === chatIdRef.current && turns.length > 0) return;
     setCurrent(id);
     setTurns([]);
@@ -113,7 +118,7 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
     } catch (error) {
       if (chatIdRef.current !== id || error.status === 401) return;
       setCurrent(null);
-      if (!quiet) toast(error.message, { kind: "error", id: "chat" });
+      toast(error.message, { kind: "error", id: "chat" });
       loadChats();
     } finally {
       if (chatIdRef.current === id || chatIdRef.current === null) setOpening(false);
@@ -190,16 +195,20 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
   // Only when the user is looking at another page or another chat.
   function announce(text, kind, chat) {
     if (visibleRef.current && chatIdRef.current === chat) return;
-    const show = () => { navigate("/chat"); openRef.current(chat); };
+    const show = () => { keepChat.current = !visibleRef.current; navigate("/chat"); openRef.current(chat); };
     toast(text, { kind, id: "chat", duration: 0, action: { label: "Open the chat", onClick: show } });
   }
 
-  function newChat() {
+  function startNewChat() {        // keeps what was typed and not sent
     setCurrent(null);
     setOpening(false);
     setTurns([]);
-    setDraft("");
     setEmpty(false);
+  }
+
+  function newChat() {
+    startNewChat();
+    setDraft("");
     inputRef.current?.focus({ preventScroll: true });
   }
 
@@ -338,23 +347,6 @@ function holdAtTop(turn) {
 
 function sameAnswer(a, b) {
   return Boolean(a.data?.query_id) && a.data.query_id === b.data?.query_id;
-}
-
-function remembered() {
-  try {
-    return sessionStorage.getItem(OPEN_CHAT);
-  } catch {
-    return null; // storage blocked: a reload starts a new chat, the list still works
-  }
-}
-
-function remember(id) {
-  try {
-    if (id) sessionStorage.setItem(OPEN_CHAT, id);
-    else sessionStorage.removeItem(OPEN_CHAT);
-  } catch {
-    // not remembered
-  }
 }
 
 function answerText(data) {

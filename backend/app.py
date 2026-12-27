@@ -226,7 +226,9 @@ def chat(body: ChatBody, user=Depends(auth.current_user)):
         raise HTTPException(status_code=404, detail="This chat no longer exists.")
     start = time.perf_counter()
     try:
-        turn = chat_turn(message, [m.model_dump() for m in body.history], body.k)
+        history = [m.model_dump() for m in body.history]
+        turn = (documents.from_chat(message, history, user, body.conversation_id)     # "make me a quiz on flaps"
+                or chat_turn(message, history, body.k))
     except Exception as exc:
         log_query("chat", message, elapsed_ms(start), error=exc)
         raise

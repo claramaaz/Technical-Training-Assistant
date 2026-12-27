@@ -197,7 +197,6 @@ button, input, textarea, select { font: inherit; color: inherit; }
   border: 0; padding: 12px; cursor: var(--cur-zoom);
 }
 .plate-image img { display: block; width: 100%; height: auto; max-height: 460px; object-fit: contain; }
-.plate-svg { display: block; width: 100%; height: auto; color: var(--navy); padding: 12px 12px 0; }
 .plate-placeholder {
   min-height: 180px; display: flex; align-items: center; justify-content: center;
   color: var(--muted); font-size: 14px; background: var(--grey);
@@ -207,7 +206,6 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .plate-caption strong { color: var(--navy); }
 .plate-source { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 .plate-source .page { color: var(--navy); font-weight: 600; font-variant-numeric: tabular-nums; }
-.plate-static .plate-text { border-top-color: var(--line); }
 
 /* Light / dark switch (ThemeToggle.jsx). */
 .theme-toggle {

@@ -1,6 +1,6 @@
 /* Motion and live feedback, in one place. Rules:
    - things move once, when they arrive; nothing loops except a loading state
-     and the aircraft on the landing page (FlightScene.jsx), which has a pause button
+     and the airliner on the landing page (FlightScene.jsx), which has a pause button
    - only opacity and transform are animated (smooth on a phone)
    - "reduce motion" on the device switches all of it off (last block) */
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }

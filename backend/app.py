@@ -15,12 +15,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import analytics, auth, coverage, embedding, flags, ingest_jobs, qa, ratings, retrieval
+from backend import account, analytics, auth, coverage, embedding, flags, ingest_jobs, qa, ratings, retrieval
 from backend.answer import generate_answer
 from backend.chat import chat_turn
 from backend.query_log import elapsed_ms, log_query
@@ -68,6 +68,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Technical Training Assistant", lifespan=lifespan)
+app.include_router(account.router)   # profile, password, two-step login
 
 # JS and CSS files of the build. Mounted only if the build exists, so the API still starts without it.
 if (DIST / "assets").is_dir():
@@ -85,14 +86,17 @@ class LoginBody(BaseModel):
 
 
 @app.post("/login")
-def login(body: LoginBody, response: Response):
+def login(body: LoginBody, request: Request, response: Response):
+    attempt = (body.email.strip().lower(), account.client_address(request))
+    account.login_limit.check(attempt)
     user = auth.authenticate(body.email, body.password)
     if user is None:
         # UC-05 A1: one generic message, so it does not say whether the email exists.
         raise HTTPException(status_code=401, detail="Wrong email or password")
-    token = auth.make_token(user)
-    response.set_cookie(auth.COOKIE_NAME, token, max_age=auth.TOKEN_MINUTES * 60, httponly=True,
-                        samesite="strict", secure=auth.cookie_secure(), path="/")
+    account.login_limit.clear(attempt)
+    if user.get("mfa"):                 # no session yet: POST /login/mfa asks for the code
+        return {"mfa_required": True, "mfa_token": auth.make_mfa_token(user)}
+    token = account.start_session(response, user)
     # The token is also returned for scripts and API clients (Authorization: Bearer).
     # The React page does not store it: it relies on the httpOnly cookie.
     return {"email": user["email"], "role": user["role"], "access_token": token, "token_type": "bearer"}
@@ -100,8 +104,7 @@ def login(body: LoginBody, response: Response):
 
 @app.post("/logout")
 def logout(response: Response):
-    response.delete_cookie(auth.COOKIE_NAME, path="/", samesite="strict", secure=auth.cookie_secure(),
-                           httponly=True)
+    account.end_session(response)
     return {"status": "logged out"}
 
 

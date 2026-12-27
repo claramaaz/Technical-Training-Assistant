@@ -1,4 +1,4 @@
--- 017: the Word and Excel files made for a user, by the chat or on the Documents page
+-- 018: the Word and Excel files made for a user, by the chat or on the Documents page
 -- (backend/documents.py). Not the table "documents", which holds the handbooks.
 CREATE TABLE user_files (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),

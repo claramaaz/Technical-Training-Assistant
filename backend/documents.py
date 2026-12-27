@@ -2,7 +2,7 @@
 
 Kinds (KINDS): study-guide, quiz and notes (Word), figures (Excel); for an Admin also usage and handbooks (Excel).
 Two ways to make one: asking in the chat (from_chat(), called by POST /chat), or POST /documents.
-Every file is kept in user_files (migration 017), for its owner only, the latest MAX_FILES of them.
+Every file is kept in user_files (migration 018), for its owner only, the latest MAX_FILES of them.
     GET    /documents         the list, newest first, without the contents
     POST   /documents         {kind, topic?, conversation_id?, days?} makes one
     GET    /documents/{id}    the file

@@ -4,7 +4,7 @@ const SIZE = 640;  // .glow
 const HALO = 72;   // .halo
 const TRAIL_MS = 90; // how far the big light trails behind the pointer
 
-// The glowing mouse: a halo that sticks to the pointer and a larger, softer light that follows it.
+// The light around the FlightWise pointer (cursor.css): a halo that sticks to the pointer and a larger, softer light that follows it.
 // Only for a real mouse, and off when the device asks for less motion. The position is written
 // straight to the elements (no React render per mouse move), and the loop stops when the light has
 // caught up with the pointer, so an idle page costs nothing.
@@ -71,7 +71,12 @@ export default function CursorGlow() {
   return (
     <div aria-hidden="true">
       <div ref={glow} className="glow"><div ref={chart} className="glow-chart" /></div>
-      <div ref={halo} className="halo" />
+      <div ref={halo} className="halo">
+        <svg className="heading-ring" viewBox="0 0 72 72" fill="none" stroke="currentColor">
+          <circle cx="36" cy="36" r="27" strokeWidth="5" strokeDasharray="1.2 12.94" />
+          <circle cx="36" cy="36" r="28.5" strokeWidth="2" strokeDasharray="1 3.71" />
+        </svg>
+      </div>
     </div>
   );
 }

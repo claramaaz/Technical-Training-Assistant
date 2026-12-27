@@ -129,18 +129,18 @@ button, input, textarea, select { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 40px; padding: 8px 16px;
   border: 1px solid transparent; border-radius: var(--radius-s);
-  font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer;
+  font-size: 15px; font-weight: 600; text-decoration: none; cursor: var(--cur-link);
   background: var(--primary); color: var(--on-primary);
   transition: background-color 0.18s, border-color 0.18s, transform 0.18s var(--ease);
 }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:hover { background: var(--primary-hover); }
-.btn:disabled { opacity: 0.55; cursor: default; }
+.btn:disabled { opacity: 0.55; cursor: var(--cur); }
 .btn-quiet { background: var(--surface); color: var(--navy); border-color: var(--line); }
 .btn-quiet:hover { background: var(--navy-tint); border-color: var(--line-strong); }
 .btn-text {
   background: none; border: 0; padding: 6px 4px; min-height: 0;
-  color: var(--navy-2); font-weight: 600; cursor: pointer; font-size: 14px;
+  color: var(--navy-2); font-weight: 600; cursor: var(--cur-link); font-size: 14px;
 }
 .btn-text:hover { text-decoration: underline; background: none; }
 .btn-small { min-height: 34px; padding: 5px 12px; font-size: 14px; }
@@ -185,7 +185,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 }
 .plate-image {
   display: block; width: 100%; background: var(--paper);
-  border: 0; padding: 12px; cursor: zoom-in;
+  border: 0; padding: 12px; cursor: var(--cur-zoom);
 }
 .plate-image img { display: block; width: 100%; height: auto; max-height: 460px; object-fit: contain; }
 .plate-svg { display: block; width: 100%; height: auto; color: var(--navy); padding: 12px 12px 0; }
@@ -203,7 +203,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* Light / dark switch (ThemeToggle.jsx). */
 .theme-toggle {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; padding: 0; cursor: pointer;
+  width: 36px; height: 36px; padding: 0; cursor: var(--cur-link);
   border: 1px solid var(--line); border-radius: var(--radius-s); background: transparent; color: var(--navy);
   transition: background-color 0.18s, border-color 0.18s;
 }

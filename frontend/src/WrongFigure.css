@@ -1,6 +1,6 @@
 /* "Wrong figure" (P7-38; UC-03), restyled for FlightWise. */
 .flag-button {
-  background: none; border: 0; padding: 6px 2px; cursor: pointer;
+  background: none; border: 0; padding: 6px 2px; cursor: var(--cur-link);
   color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px;
 }
 .flag-button:hover { color: var(--danger); }
@@ -12,10 +12,10 @@
 }
 .flag-actions { display: flex; gap: 8px; }
 .flag-send, .flag-cancel {
-  min-height: 34px; padding: 5px 12px; border-radius: var(--radius-s); font-size: 14px; font-weight: 600; cursor: pointer;
+  min-height: 34px; padding: 5px 12px; border-radius: var(--radius-s); font-size: 14px; font-weight: 600; cursor: var(--cur-link);
 }
 .flag-send { border: 1px solid var(--danger); background: var(--danger-solid); color: var(--on-primary); }
 .flag-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.flag-send:disabled, .flag-cancel:disabled { opacity: 0.6; cursor: default; }
+.flag-send:disabled, .flag-cancel:disabled { opacity: 0.6; cursor: var(--cur); }
 .flag-error { color: var(--danger); margin: 0; }
 .flag-done { margin: 0; font-size: 14px; color: var(--good); }

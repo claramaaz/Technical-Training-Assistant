@@ -97,8 +97,9 @@ def write_answer(word, turn, sources, pictures):
         text = A.CITATION_MARKS.sub("", s["text"]).strip()
         parts.append(re.sub(r"\s+([.,;:!?])", r"\1", text) + (" " + marks if marks else ""))
     word.text(" ".join(parts))
-    if turn["results"]:
-        main = turn["results"][0]
+    figures = [r for r in turn["results"] if r.get("kind") != "text"]
+    if figures and (figures[0].get("cited") or len(figures) == len(turn["results"])):   # not a weak, unused match
+        main = figures[0]
         path = retrieval.image_path_for(main["id"])
         if path and main["id"] not in pictures and word.image(path, f"{main['caption']} [{sources.number(main)}]"):
             pictures.add(main["id"])
@@ -164,7 +165,8 @@ def ask_llm(prompt, topic, data, settings):
 
 
 def found_for(topic, k):
-    results = retrieval.retrieve(topic, k)["results"]
+    found = retrieval.retrieve_with_text(topic, k)
+    results = found["results"] + found.get("text", [])
     if not results:
         raise HTTPException(status_code=422, detail=NOTHING_FOUND)
     return results

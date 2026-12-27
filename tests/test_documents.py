@@ -33,7 +33,7 @@ def words(response):
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     Image.new("RGB", (400, 300), "white").save(tmp_path / "f.png")
-    monkeypatch.setattr(documents.retrieval, "retrieve", lambda q, k=5: {"results": RESULTS[:k], "reason": None})
+    monkeypatch.setattr(documents.retrieval, "retrieve_with_text", lambda q, k=5: {"results": RESULTS[:k], "reason": None})
     monkeypatch.setattr(documents.retrieval, "image_path_for", lambda i: tmp_path / "f.png")
     monkeypatch.setattr(documents.A, "load_settings", lambda: {})
     return TestClient(app_module.app)

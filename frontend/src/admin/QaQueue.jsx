@@ -16,6 +16,8 @@ import "./qa.css";
 //   3. Act: confirm as correct, correct (caption, figure number, printed page, PDF page, paragraph),
 //      remove from answers (kept, can be restored), or leave a note (POST /admin/figures/{id}/review).
 //      An item that leaves the list gives way to the next one.
+//      "Descriptions": the text an image model wrote about the drawing. The chat uses it only after an
+//      admin approved it here, corrected first if needed.
 //   4. Every action is in the history with who and when. A correction is re-embedded by the server,
 //      so later searches use it.
 // #/admin/qa/<figure id> (from the Coverage page) opens that figure, even if it is not in the list.
@@ -23,11 +25,13 @@ const STATUS_TABS = [
   { key: "open", label: "Open" },
   { key: "resolved", label: "Resolved" },
   { key: "removed", label: "Removed" },
+  { key: "descriptions", label: "Descriptions" },
 ];
 const EMPTY = {
   open: ["All clear", "No open item matches these filters."],
   resolved: ["No resolved item yet", "Items an admin confirmed or corrected appear here."],
   removed: ["No removed figure", "A removed figure stays here and can be restored."],
+  descriptions: ["No description to check", "Every description was approved or rejected."],
 };
 const wide = () => window.matchMedia("(min-width: 960px)").matches; // the same limit as qa.css
 
@@ -192,11 +196,13 @@ function withoutLabel(it) {
 const ACTION_LABEL = {
   confirmed: "Confirmed as correct", corrected: "Corrected", removed: "Removed from answers",
   restored: "Restored", note: "Note",
+  description_approved: "Description approved", description_rejected: "Description rejected",
 };
 const FIELD_LABEL = {
   caption: "Caption", figure_number: "Figure number", printed_page: "Printed page", pdf_page: "PDF page",
-  passage: "Paragraph",
+  passage: "Paragraph", description: "Description",
 };
+const DESCRIPTION_STATUS = { pending: "To check", approved: "Approved", rejected: "Rejected" };
 
 function Review({ figureId, position, focus, onPrevious, onNext, onBack, onChanged, onSessionExpired }) {
   const [fig, setFig] = useState(null);
@@ -291,6 +297,11 @@ function Review({ figureId, position, focus, onPrevious, onNext, onBack, onChang
                   </dl>
                 </>
               )}
+              {fig.description && !fig.hidden && !form && (
+                <Description key={`${fig.description.status} ${fig.description.text}`} item={fig.description} busy={busy}
+                  onApprove={(description) => act("approve_description", { description }, `Description of ${name} approved. The chat can use it.`)}
+                  onReject={() => act("reject_description", {}, `Description of ${name} rejected.`)} />
+              )}
               <div className="qa-note">
                 <label className="field">Note
                   <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000}
@@ -373,6 +384,23 @@ function Why({ fig }) {
       ))}
       {fig.needs_review && <p>The extraction was not sure of this crop or caption. Check that both match the page.</p>}
       {fig.status !== "bound" && <p>No caption was found for this figure.</p>}
+    </div>
+  );
+}
+
+function Description({ item, busy, onApprove, onReject }) {
+  const [text, setText] = useState(item.text);
+  return (
+    <div className="qa-description">
+      <h3>What the drawing shows <span className={`chip ${item.status === "pending" ? "chip-warn" : ""}`}>{DESCRIPTION_STATUS[item.status]}</span></h3>
+      <label className="field">Description by {item.model}
+        <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} maxLength={6000} />
+      </label>
+      <p className="qa-meta">Compare every count, colour and number with the drawing. The chat uses this text only once it is approved.</p>
+      <div className="qa-description-actions">
+        <button type="button" className="btn btn-small" disabled={busy || !text.trim()} onClick={() => onApprove(text)}>Approve description</button>
+        <button type="button" className="btn btn-quiet btn-small" disabled={busy || item.status === "rejected"} onClick={onReject}>Reject</button>
+      </div>
     </div>
   );
 }

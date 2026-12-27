@@ -108,7 +108,10 @@ MODEL_THRESHOLDS = {
     # answerable 0.645 (Q005, Q027). Below 0.64 = no answer; 0.64-0.66 = low confidence (Q025 lands
     # there, and the P7-50 rule turns an LLM refusal on it into "no answer").
     "gemini-embedding-001": (0.64, 0.66),
-    "text-embedding-3-small": None,
+    # PROVISIONAL, set on the same 50 questions (27 Dec, whole passages). Trick questions score at most 0.477
+    # (Q025); real ones at least 0.480, except Q017 with 0.400. Below 0.39 = no answer, 0.39-0.48 = low
+    # confidence: the LLM then decides, and its refusal becomes "no answer" (P7-50 rule).
+    "text-embedding-3-small": (0.39, 0.48),
 }
 
 
@@ -125,7 +128,8 @@ class Index:
 DESCRIBE_SQL = """
     SELECT f.id, f.figure_number, f.caption, f.image_path, f.printed_page, f.handbook, f.document_id,
            (SELECT r.text FROM searchable_figure_refs r WHERE r.figure_id = f.id AND r.position = 0),
-           f.pdf_page, p.image_path, p.source_url, f.thumbnail_path
+           f.pdf_page, p.image_path, p.source_url, f.thumbnail_path,
+           (SELECT s.description FROM searchable_figure_descriptions s WHERE s.id = f.id)
     FROM searchable_figures f
     LEFT JOIN searchable_pages p ON p.document_id = f.document_id AND p.pdf_index = f.pdf_page
     ORDER BY f.id"""
@@ -203,7 +207,7 @@ def load_index_from(dsn, image_root=None):
         rows = conn.execute(DESCRIBE_SQL).fetchall()
     documents = {}
     for (fid, number, caption, image_key, printed_page, handbook, handbook_id, passage,
-         pdf_page, page_key, source_url, thumb_key) in rows:
+         pdf_page, page_key, source_url, thumb_key, description) in rows:
         page_image = image_root / page_key if page_key else None
         thumbnail = image_root / thumb_key if thumb_key else None
         documents[fid] = {
@@ -212,6 +216,8 @@ def load_index_from(dsn, image_root=None):
             # image_path is a relative key such as FAA-H-8083-15B/figures/4-12.png
             "image_path": image_root / image_key,
             "passage": passage or "",
+            # what the drawing shows, only when an Admin approved it (017)
+            "description": description or "",
             "printed_page": printed_page,
             "handbook_id": handbook_id,
             "handbook": handbook,
@@ -493,6 +499,7 @@ def retrieve(query, k=5, index=None, query_vector=None, handbooks=None, mode=Non
             "caption": d["caption"],
             "image_url": f"/figures/{i}/image",
             "passage": d["passage"],
+            "description": d.get("description", ""),
             "handbook_id": d["handbook_id"],
             "handbook": d["handbook"],
             "printed_page": d["printed_page"],

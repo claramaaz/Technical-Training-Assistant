@@ -83,6 +83,10 @@ SMALLTALK_START = re.compile(
     r"got it|bonjour|salut|bonsoir|merci|salam|marhaba)\b", re.IGNORECASE)
 
 
+SAYS_NOT_FOUND = re.compile(r"(?:none of )?(?:the |these )?(?:provided |given |available )*passages? (?:do|does|did|contain|provide|mention)"
+                            r"(?: not|n't| no\b)", re.I)
+
+
 def recent_history(history):
     """The last MAX_HISTORY_MESSAGES valid messages: role user/assistant, non-empty, shortened."""
     cleaned = []
@@ -244,16 +248,15 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
     if not results and not texts:
         return unanswered(None)
     try:
+        # Texts too: short numbers instead of the ids, the LLM sometimes miscopies the long id of a text passage.
+        shown = [dict(r, id=i) for i, r in enumerate(texts + results, 1)] if texts else results
+        ids = {A.passage_id(n): A.passage_id(r) for n, r in zip(shown, texts + results)}
+        content = llm(answer_messages(message, question, history, shown), dict(settings, response_format=A.answer_format(list(ids))))
+        # Rule 8 of the prompt: "The provided passages do not contain..." is a refusal, not an answer.
+        sentences = [s for s in A.parse_sentences(content) if not SAYS_NOT_FOUND.match(s["text"])]
         if texts:
-            # Short numbers instead of the ids: the LLM sometimes miscopies the long id of a text passage.
-            given = {i: r["id"] for i, r in enumerate(texts + results, 1)}
-            numbered = [dict(r, id=i) for i, r in enumerate(texts + results, 1)]
-            content = llm(answer_messages(message, question, history, numbered), settings)
-            sentences = [dict(s, text=MARKER.sub("", s["text"]).strip(), citations=[given.get(c, c) for c in s["citations"]])
-                         for s in A.parse_sentences(content)]
-        else:
-            content = llm(answer_messages(message, question, history, results), settings)
-            sentences = A.parse_sentences(content)
+            sentences = [{"text": MARKER.sub("", s["text"]).strip(), "citations": [ids.get(c, -1) for c in s["citations"]]}
+                         for s in sentences]
     except A.LLMFailure as failure:
         if not results:
             return unanswered(str(failure))

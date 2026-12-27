@@ -3,7 +3,7 @@ import LazyImage from "../LazyImage.jsx";
 import { LogoMark } from "../Logo.jsx";
 import AnswerText from "./AnswerText.jsx";
 import { Caption } from "./caption.jsx";
-import FigurePlate from "./FigurePlate.jsx";
+import FigurePlate, { TextPlate } from "./FigurePlate.jsx";
 import Rating from "./Rating.jsx";
 import Skeleton from "../Skeleton.jsx";
 
@@ -76,7 +76,9 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
   }
 
   // A reopened chat may have no figure left, if an Admin removed it since (conversations.py).
-  const [main, ...others] = data.results;
+  // The text sources are shown by the citations; only the first one is a card, when it leads the answer.
+  const main = data.results[0];
+  const others = data.results.slice(1).filter((r) => r.kind !== "text");
   return (
     <Assistant>
       {data.confidence === "low" && (
@@ -85,7 +87,8 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
         </p>
       )}
       <AnswerText answer={data.answer} results={data.results} onOpenSource={onOpenSource} />
-      {main && <FigurePlate result={main} query={turn.message} onOpenSource={onOpenSource} onSessionExpired={onSessionExpired} />}
+      {main?.kind === "text" && <TextPlate result={main} onOpenSource={onOpenSource} />}
+      {main && main.kind !== "text" && <FigurePlate result={main} query={turn.message} onOpenSource={onOpenSource} onSessionExpired={onSessionExpired} />}
 
       {others.length > 0 && (
         <div className="others">

@@ -89,6 +89,14 @@ LOW_CONFIDENCE_BELOW = 0.70
 
 NO_ANSWER = "no_adequate_answer"
 
+# Handbook text for the chat (retrieve_with_text). Many definitions ("What is lift?") are in a paragraph
+# that cites no figure, so the figure search alone cannot find them. No score separates good from bad
+# text matches (0.66 for a right one, 0.73 for a wrong one): this limit only drops what is far away, and
+# the LLM must then cite the passage or the question stays unanswered (backend/chat.py). bge-small only.
+TEXT_THRESHOLD = 0.65
+TEXT_PASSAGES = 3
+TEXT_ID = 1_000_000_000      # the id of a text source = TEXT_ID + chunks.id, never the id of a figure
+
 # P7-57: (THRESHOLD, LOW_CONFIDENCE_BELOW) of each API model, set on the 50-question run of that model
 # and recorded in EVALUATION.md. None = not calibrated yet: RETRIEVAL_THRESHOLD and
 # RETRIEVAL_LOW_CONFIDENCE (environment or .env) must then be given (0 = answer everything, to
@@ -494,6 +502,49 @@ def retrieve(query, k=5, index=None, query_vector=None, handbooks=None, mode=Non
     return {"results": results, "reason": None, "confidence": confidence}
 
 
+TEXT_SQL = """
+    SELECT c.id, c.heading_path, c.chapter, c.text, c.printed_pages, c.document_id, c.handbook,
+           1 - (c.embedding <=> %(q)s) AS score, p.image_path, p.source_url, p.pdf_index
+    FROM searchable_chunks c
+    LEFT JOIN searchable_pages p ON p.document_id = c.document_id AND p.pdf_index = c.pdf_pages[1]
+    ORDER BY c.embedding <=> %(q)s, c.id
+    LIMIT %(k)s"""
+
+
+def text_sources(query, k=TEXT_PASSAGES, index=None):
+    """The handbook passages nearest to the question, in the shape of a retrieve() result with
+    kind "text": no figure, the heading as caption."""
+    index = index or load_index()
+    with connect(index.dsn) as conn:
+        rows = conn.execute(TEXT_SQL, {"q": embed_query(query), "k": k}).fetchall()
+    out = []
+    for cid, headings, chapter, text, pages, handbook_id, handbook, score, page_image, source_url, pdf_page in rows:
+        if score < TEXT_THRESHOLD:
+            continue
+        heading = f"Glossary, {headings[-1]}" if chapter == "G" and headings else headings[-1] if headings else "Handbook text"
+        out.append({
+            "id": TEXT_ID + cid, "kind": "text", "figure_id": None, "caption": heading, "passage": text,
+            "handbook_id": handbook_id, "handbook": handbook, "score": float(score),
+            "printed_page": pages[0] if len(pages) == 1 else f"{pages[0]} to {pages[-1]}" if pages else "not numbered",
+            "image_url": None, "thumbnail_url": None,
+            "page_image_url": f"/figures/{TEXT_ID + cid}/page-image" if page_image else None,
+            "source_pdf_url": f"{source_url}#page={pdf_page}" if source_url and pdf_page else None,
+        })
+    return out
+
+
+def retrieve_with_text(query, k=5):
+    """retrieve(), plus "text" = text_sources() when no figure is a clearly good match. The figures, the
+    reason and the confidence are those of retrieve(): /search and the evaluation do not change."""
+    found = retrieve(query, k)
+    if found.get("confidence") == "high" or embedding.is_api_model(text_model()):
+        return found
+    # Figures found, but a weak match: a weak text next to them made two symptom answers worse (Q031,
+    # Q032), so only a clearly good text is added.
+    least = LOW_CONFIDENCE_BELOW if found["results"] else TEXT_THRESHOLD
+    return dict(found, text=[t for t in text_sources(query) if t["score"] >= least])
+
+
 def _live_reformulation(index, query, query_vector, handbooks):
     """The rewritten question for a live search, or None (refused anyway, or the LLM failed)."""
     first = rank(index, query_vector, 1, handbooks)
@@ -515,8 +566,21 @@ def image_path_for(figure_id):
 
 def page_image_path_for(figure_id):
     """Stored image of the page a figure is on (UC-07), by DATABASE id; None if unknown or not rendered."""
+    if str(figure_id).isascii() and str(figure_id).isdigit() and int(figure_id) > TEXT_ID:
+        return _page_of_text(int(figure_id) - TEXT_ID)
     d = _figure(figure_id)
     path = d.get("page_image_path") if d else None
+    return path if path and path.is_file() else None
+
+
+def _page_of_text(chunk_id):
+    if chunk_id >= TEXT_ID:
+        return None
+    with connect(load_index().dsn) as conn:
+        row = conn.execute("""SELECT p.image_path FROM searchable_chunks c JOIN searchable_pages p
+                              ON p.document_id = c.document_id AND p.pdf_index = c.pdf_pages[1]
+                              WHERE c.id = %s""", (chunk_id,)).fetchone()
+    path = ROOT / "data" / "extracted" / row[0] if row and row[0] else None
     return path if path and path.is_file() else None
 
 

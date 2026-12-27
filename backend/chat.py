@@ -29,6 +29,9 @@ One turn of the chat, in 4 steps:
      every sentence cited, unknown ids removed, numeric guard (BR-004), refusal on a low-confidence
      match -> no answer (FR-002), extractive answer if the LLM fails.
   4. Up to 3 suggested follow-up questions (empty when there is no LLM answer).
+When no figure is a clearly good match, the LLM also gets the nearest handbook TEXT passages
+(retrieval.retrieve_with_text), because many definitions are in a paragraph without a figure. A text passage is
+only ever shown when a sentence of the LLM cites it: without the LLM, the answer is what it was without them.
 The figures cited by the answer are moved first (cited: true), so the page shows the figure the
 explanation is about in large.
 
@@ -46,6 +49,7 @@ from backend.retrieval import NO_ANSWER
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 REWRITE_PROMPT = PROMPTS / "chat_rewrite_v1.txt"
 ANSWER_PROMPT = PROMPTS / "chat_answer_v3.txt"
+ANSWER_TEXT_PROMPT = PROMPTS / "chat_answer_v4.txt"   # when text passages are given too
 GUARD_PROMPT = PROMPTS / "chat_guard_v1.txt"
 
 MAX_HISTORY_MESSAGES = 6      # the last 3 questions and their answers
@@ -150,7 +154,8 @@ def answer_messages(message, question, history, results):
             + "\n\nQuestion: " + message)
     if question != message:
         user += "\nThe same question written in full: " + question
-    return [{"role": "system", "content": ANSWER_PROMPT.read_text(encoding="utf-8")},
+    prompt = ANSWER_TEXT_PROMPT if any(r.get("kind") == "text" for r in results) else ANSWER_PROMPT
+    return [{"role": "system", "content": prompt.read_text(encoding="utf-8")},
             {"role": "user", "content": user}]
 
 
@@ -191,7 +196,7 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
     """See the module docstring. llm(messages, settings) -> text and retrieve_fn(question, k) can be
     replaced (tests use fakes)."""
     llm = llm or A.complete
-    retrieve_fn = retrieve_fn or retrieval.retrieve
+    retrieve_fn = retrieve_fn or retrieval.retrieve_with_text
     settings = A.load_settings() if settings is None else settings
     message = " ".join(message.split())[:MAX_QUESTION_CHARS]
     history = recent_history(history)
@@ -217,7 +222,7 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
 
     question, rewrite_fallback = standalone_question(message, history, llm, settings)
     found = retrieve_fn(question, k)
-    results, reason = found["results"], found["reason"]
+    results, reason, texts = found["results"], found["reason"], found.get("text") or []
     turn = {"question": question, "follow_ups": [], "rewrite_fallback": rewrite_fallback}
 
     def done(answer_, results_, reason_):
@@ -235,21 +240,29 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
                     follow_ups=check()["suggestions"])
         return done({"mode": "no_answer", "sentences": [], "fallback_reason": why}, [], NO_ANSWER)
 
-    if reason == NO_ANSWER or not results:
+    if not results and not texts:
         return unanswered(None)
     try:
-        content = llm(answer_messages(message, question, history, results), settings)
+        content = llm(answer_messages(message, question, history, results + texts), settings)
         sentences = A.parse_sentences(content)
     except A.LLMFailure as failure:
+        if not results:
+            return unanswered(str(failure))
         return done(A.extractive_answer(results, str(failure)), results, reason)
     if not sentences and check()["type"] != "question":   # no passage is about it: not a handbook question
         return unanswered("llm_refused_" + check()["type"])
-    if not sentences and found.get("confidence") == "low":
+    if not sentences and found.get("confidence") != "high" and (texts or found.get("confidence") == "low"):
         # FR-002 / UC-02 A1: the LLM found no passage about the question on a weak match.
         return unanswered("llm_refused_low_confidence")
-    kept = A.keep_valid(sentences, results)
+    kept = A.keep_valid(sentences, results + texts)
+    if not kept and not results:
+        return unanswered("no_valid_sentences")
     if not kept:
         return done(A.extractive_answer(results, "no_valid_sentences"), results, reason)
     asked = [m["content"] for m in history if m["role"] == "user"] + [message, question]
     turn["follow_ups"] = parse_follow_ups(content, asked)
-    return done({"mode": "llm", "sentences": kept, "fallback_reason": None}, cited_first(results, kept), reason)
+    cited = {c for s in kept for c in s["citations"]}
+    used = [t for t in texts if t["id"] in cited]
+    if used:       # the answer rests on the text, so its score says how sure the match is
+        found["confidence"] = "high" if max(t["score"] for t in used) >= retrieval.LOW_CONFIDENCE_BELOW else "low"
+    return done({"mode": "llm", "sentences": kept, "fallback_reason": None}, cited_first(results + used, kept), None)

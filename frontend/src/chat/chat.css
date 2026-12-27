@@ -222,3 +222,5 @@
   .turn { scroll-margin-top: calc(var(--header-h, 56px) + 72px); }
   .turn:last-child { min-height: calc(100dvh - var(--header-h, 56px) - 210px); }
 }
+.documents-link { white-space: nowrap; }
+@media (max-width: 420px) { .history-bar { gap: 6px; } .history-bar .btn { padding: 5px 9px; font-size: 13px; } .documents-link svg { display: none; } }

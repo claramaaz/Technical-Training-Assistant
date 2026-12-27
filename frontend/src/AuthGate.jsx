@@ -16,12 +16,13 @@ const ChatPage = lazy(loadChat);
 const AdminArea = lazy(() => import("./admin/AdminArea.jsx"));
 const loadProfile = () => import("./profile/ProfilePage.jsx");
 const ProfilePage = lazy(loadProfile);
+const DocumentsPage = lazy(() => import("./documents/DocumentsPage.jsx"));
 const prefetchChat = () => { loadChat().catch(() => {}); }; // a failure is shown when the page is opened
 
 // Which screens a visitor sees (P7-35, P7-36; FR-004, UC-05, BR-003).
 //   anyone       forgotten password (#/forgot) and the link of the email (#/reset/<token>)
 //   logged out   landing page (#/) and the ONE login page (#/login)
-//   Learner      the chat only (P7-56)
+//   Learner      the chat only (P7-56), and the documents page opened from it (#/documents)
 //   Admin        the chat, and the admin pages in the top navigation
 // Everyone logged in has the profile page (#/profile): picture, theme, password, two-step login, log out.
 // Everyone arrives on the chat after logging in.
@@ -112,7 +113,8 @@ function Shell({ route, session, onChange, onLogout, onLoggedOutEverywhere, onSe
   const admin = session.role === "admin";
   const adminRoute = route.startsWith("/admin");
   const inProfile = route === "/profile";
-  const inChat = !inProfile && (!admin || !adminRoute);
+  const inDocuments = route === "/documents";
+  const inChat = !inProfile && !inDocuments && (!admin || !adminRoute);
 
   // Once opened, the chat stays mounted (hidden) behind the admin pages: the conversation is not
   // lost, and an answer can arrive while the Admin looks at another page.
@@ -127,6 +129,7 @@ function Shell({ route, session, onChange, onLogout, onLoggedOutEverywhere, onSe
   const links = admin
     ? [
         { path: "/chat", title: "Chat", main: true, active: inChat, prefetch: prefetchChat },
+        { path: "/documents", title: "Documents", active: inDocuments },
         ...ADMIN_PAGES.map((p) => ({
           path: p.path, title: p.title, active: route === p.path, prefetch: () => { p.load?.().catch(() => {}); },
         })),
@@ -159,7 +162,14 @@ function Shell({ route, session, onChange, onLogout, onLoggedOutEverywhere, onSe
             </Suspense>
           </ErrorBoundary>
         )}
-        {!inChat && !inProfile && (
+        {inDocuments && (
+          <ErrorBoundary>
+            <Suspense fallback={<div className="page-wait"><Skeleton label="Opening the documents…" /></div>}>
+              <DocumentsPage admin={admin} onSessionExpired={onSessionExpired} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+        {!inChat && !inProfile && !inDocuments && (
           <ErrorBoundary key={route}>
             <Suspense fallback={<div className="page-wait"><Skeleton label="Opening the page…" /></div>}>
               <AdminArea route={route} onSessionExpired={onSessionExpired} />

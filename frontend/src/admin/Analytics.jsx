@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { api } from "../api.js";
+import { api, download } from "../api.js";
+import { toast } from "../toast.js";
 import Skeleton from "../Skeleton.jsx";
 import PageHead from "./PageHead.jsx";
 
@@ -70,6 +71,11 @@ export default function Analytics({ page, onSessionExpired }) {
         <p className="period-note">
           {formatDay(period.from)}{period.from !== period.to && ` to ${formatDay(period.to)}`}, days counted in UTC
         </p>
+        <button type="button" className="btn btn-quiet btn-small" disabled={!data?.totals.questions} onClick={() =>
+          download(`/admin/reports/usage?from=${period.from}&to=${period.to}`, { onSessionExpired })
+            .catch((e) => e.status !== 401 && toast(e.message, { kind: "error", id: "document" }))}>
+          Download Excel
+        </button>
       </div>
 
       {state.status === "error" && <p className="notice notice-error" role="alert">{state.error}</p>}

@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import account, analytics, auth, conversations, coverage, embedding, flags, ingest_jobs, qa, ratings, retrieval
+from backend import account, analytics, auth, conversations, coverage, documents, embedding, flags, ingest_jobs, qa, ratings, retrieval
 from backend.answer import generate_answer
 from backend.chat import chat_turn
 from backend.query_log import elapsed_ms, log_query
@@ -71,6 +71,7 @@ async def lifespan(app):
 app = FastAPI(title="Technical Training Assistant", lifespan=lifespan)
 app.include_router(account.router)   # profile, password, two-step login
 app.include_router(conversations.router)   # saved chats
+app.include_router(documents.router)   # Word and Excel files
 
 # JS and CSS files of the build. Mounted only if the build exists, so the API still starts without it.
 if (DIST / "assets").is_dir():

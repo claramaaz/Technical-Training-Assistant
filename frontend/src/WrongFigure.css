@@ -19,3 +19,4 @@
 .flag-send:disabled, .flag-cancel:disabled { opacity: 0.6; cursor: var(--cur); }
 .flag-error { color: var(--danger); margin: 0; }
 .flag-done { margin: 0; font-size: 14px; color: var(--good); }
+@media (pointer: coarse) { .flag-button, .flag-send, .flag-cancel { min-height: 44px; } .flag-button { padding: 6px 8px; } }

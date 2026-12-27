@@ -122,3 +122,11 @@
   .dash-numbers { grid-template-columns: repeat(2, 1fr); }
   .dash-actions { width: 100%; justify-content: flex-start; }
 }
+/* Touch: 44px (NFR-001). A link inside a text keeps its size and gets a larger area around it. */
+@media (pointer: coarse) {
+  .segmented button { min-height: 44px; }
+  .modal-close { width: 44px; height: 44px; }
+  .qlist summary { align-items: center; min-height: 44px; }
+  .dash-change a { position: relative; }
+  .dash-change a::after { content: ""; position: absolute; inset: -14px -8px; }
+}

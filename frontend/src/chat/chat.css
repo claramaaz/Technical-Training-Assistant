@@ -178,7 +178,6 @@
 .chat-layout > .chat { flex: 1; min-width: 0; }
 .new-chat { white-space: nowrap; }
 .history { display: none; }
-.history-bar { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px 0; }
 .history-list { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0; }
 .history-list h3 { margin: 0 0 4px; padding: 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .history-list ul { list-style: none; margin: 0; padding: 0; }
@@ -200,27 +199,34 @@
 .history-confirm .history-yes { color: var(--danger); }
 .history-note { margin: 0; padding: 0 10px; font-size: 14px; color: var(--muted); }
 
-.history-dialog { width: min(340px, 88vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.history-dialog::backdrop { background: var(--backdrop); }
-.history-dialog[open] { animation: fade 0.2s; }
-.history-dialog-inner { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 14px 10px; }
-.history-dialog-head { display: flex; align-items: center; justify-content: space-between; padding-left: 10px; }
-.history-dialog-head h2 { margin: 0; font-size: 17px; }
+/* The buttons in the header of a small screen: their names are shown when there is room. */
+.action-text { display: none; font-size: 14px; font-weight: 600; }
+@media (min-width: 600px) { .icon-btn:has(.action-text) { padding: 0 12px; } .action-text { display: inline; } }
 
 @media (min-width: 1000px) {
   .chat-layout { display: flex; align-items: flex-start; }
-  .history-bar { display: none; }
   .history {
     position: sticky; top: var(--header-h, 56px); flex: none; width: 264px; height: calc(100dvh - var(--header-h, 56px));
     display: flex; flex-direction: column; gap: 16px; padding: 14px 10px; border-right: 1px solid var(--line);
   }
 }
-/* The row of buttons takes its height from the screen, so an empty chat does not scroll. */
-@media (max-width: 999px) {
-  .chat-layout > .chat { min-height: calc(100dvh - var(--header-h, 56px) - 60px); }
-  .history-bar { position: sticky; top: var(--header-h, 56px); z-index: 10; height: 60px; align-items: center; padding: 0 16px; background: var(--grey); }
-  .turn { scroll-margin-top: calc(var(--header-h, 56px) + 72px); }
-  .turn:last-child { min-height: calc(100dvh - var(--header-h, 56px) - 210px); }
-}
 .documents-link { white-space: nowrap; }
-@media (max-width: 420px) { .history-bar { gap: 6px; } .history-bar .btn { padding: 5px 9px; font-size: 13px; } .documents-link svg { display: none; } }
+
+/* Small screen: the question box is at the bottom from the first question, in reach of the thumb. */
+@media (max-width: 999px) {
+  .chat-new { padding-bottom: 0; }
+  .chat-new .composer { background: linear-gradient(to top, var(--grey) 75%, transparent); }
+  .chat-new .chat-scroll { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+}
+/* Phone: the answer and its figure use the whole width. */
+@media (max-width: 520px) {
+  .turn-avatar { display: none; }
+  .composer { padding: 8px 12px calc(6px + env(safe-area-inset-bottom)); }
+  .composer-foot { text-align: center; text-wrap: balance; line-height: 1.4; margin-top: 6px; }
+}
+/* Touch: 44px (NFR-001). */
+@media (pointer: coarse) {
+  .rating-btn, .follow-up, .others-toggle { min-height: 44px; }
+  .follow-up { border-radius: 22px; }
+  .source-close { width: 44px; height: 44px; }
+}

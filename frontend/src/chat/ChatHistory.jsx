@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { CloseIcon, Icon } from "../TopNav.jsx";
 
 // The saved chats (FR-009): "New chat" and the list, last used first. On a wide screen it stays beside
-// the conversation; on a small one the same list opens over it (a dialog: Escape and focus work).
+// the conversation; on a small one two buttons in the header open the same list over it (a dialog: Escape
+// and focus work) and start a new chat, so both stay in reach however long the conversation is.
+//   actions  the place in the header for these buttons, null while another page is open
 //   chats   [{ id, title, updated_at }], null while loading, "error" if it could not be loaded
-export default function ChatHistory({ chats, currentId, onOpen, onNew, onDelete, onRetry }) {
+export default function ChatHistory({ actions, chats, currentId, onOpen, onNew, onDelete, onRetry }) {
   const dialog = useRef(null);
   const close = () => dialog.current?.close();
   const list = (
@@ -18,17 +22,24 @@ export default function ChatHistory({ chats, currentId, onOpen, onNew, onDelete,
         <DocumentsLink />
         {list}
       </aside>
-      <div className="history-bar">
-        <button type="button" className="btn btn-quiet btn-small" onClick={() => dialog.current.showModal()}>Previous chats</button>
-        <DocumentsLink />
-        <NewChat onClick={onNew} />
-      </div>
-      <dialog ref={dialog} className="history-dialog" aria-label="Previous chats"
+      {actions && createPortal(
+        <>
+          <button type="button" className="icon-btn" aria-label="Previous chats" title="Previous chats" aria-haspopup="dialog"
+            onClick={() => dialog.current.showModal()}>
+            <Icon><path d="M3.500 12a8.500 8.500 0 1 0 2.600-6.100L3.500 8.400M3.500 3.500v4.900h4.900M12 7.500V12l3 2" /></Icon>
+            <span className="action-text">Previous chats</span>
+          </button>
+          <button type="button" className="icon-btn" aria-label="New chat" title="New chat" onClick={onNew}>
+            <Icon><path d="M12 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M18.500 3.500a1.800 1.800 0 0 1 2.500 2.500L13 14l-3.500 1 1-3.500z" /></Icon>
+            <span className="action-text">New chat</span>
+          </button>
+        </>, actions)}
+      <dialog ref={dialog} className="drawer drawer-right" aria-label="Previous chats"
         onClick={(e) => e.target === dialog.current && close()}>
-        <div className="history-dialog-inner">
-          <div className="history-dialog-head">
+        <div className="drawer-inner">
+          <div className="drawer-head">
             <h2>Previous chats</h2>
-            <button type="button" className="source-close" onClick={close} aria-label="Close">×</button>
+            <button type="button" className="icon-btn" onClick={close} aria-label="Close"><CloseIcon /></button>
           </div>
           {list}
         </div>

@@ -72,13 +72,13 @@
 
 /* The airliner in the airflow (FlightScene.jsx). --focus is where its centre is, --span how much of the width it takes,
    --air-fade where the lines of air fade in: from the left (from, to) and from the top (from, to). */
-.flight { --focus: 0.5; --span: 1; --air-fade: -1, 0, 0, 0.2; position: absolute; inset: auto 0 0; height: 400px; }
+.hero-stage .flight { --focus: 0.5; --span: 1; --air-fade: -1, 0, 0, 0.2; position: absolute; inset: auto 0 0; height: 400px; }
 .flight-view { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
-.flight::after { /* the sky melts into the page */
+.hero-stage .flight::after { /* the sky melts into the page */
   content: ""; position: absolute; inset: auto 0 0; height: 24%; pointer-events: none;
   background: linear-gradient(transparent, var(--grey));
 }
-.flight[data-state="ready"] .flight-view { opacity: 1; }
+.hero-stage .flight[data-state="ready"] .flight-view { opacity: 1; }
 .flight-view canvas { display: block; touch-action: pan-y; cursor: grab; }
 .flight-view canvas:active { cursor: grabbing; }
 .flight-controls {
@@ -93,5 +93,5 @@
 .flight-pause:hover { background: var(--navy-tint); }
 @media (pointer: coarse) { .flight-pause { width: 44px; height: 44px; } }
 @media (min-width: 880px) {
-  .flight { --focus: 0.72; --span: 0.56; --air-fade: 0.36, 0.6, -1, 0; inset: 0; height: auto; }
+  .hero-stage .flight { --focus: 0.72; --span: 0.56; --air-fade: 0.36, 0.6, -1, 0; inset: 0; height: auto; }
 }

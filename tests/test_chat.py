@@ -149,6 +149,13 @@ def test_retrieval_no_answer_never_asks_the_llm_for_an_answer():
     assert out["results"] == [] and out["follow_ups"] == [] and "confidence" not in out
 
 
+def test_a_sentence_saying_the_passages_do_not_answer_is_a_refusal():
+    found = {"results": RESULTS, "reason": None, "confidence": "low"}
+    says = "The provided passages do not contain information about the Concorde. [748]"
+    out, _, _ = run(llm=FakeLLM(sentences=[(says, [748])]), retrieve=FakeRetrieve(found))
+    assert out["answer"]["mode"] == "no_answer" and out["results"] == []
+
+
 def test_refusal_on_low_confidence_match_is_no_answer_without_figures():
     found = {"results": RESULTS, "reason": None, "confidence": "low"}
     out, _, _ = run(llm=FakeLLM(sentences=[]), retrieve=FakeRetrieve(found))

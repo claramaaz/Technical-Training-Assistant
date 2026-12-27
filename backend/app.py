@@ -281,12 +281,13 @@ def admin_figure(figure_id: int, user=Depends(auth.require_admin)):
 
 
 class ReviewBody(BaseModel):
-    action: Literal["confirm", "correct", "remove", "restore", "note"]
+    action: Literal["confirm", "correct", "remove", "restore", "note", "approve_description", "reject_description"]
     caption: str | None = Field(default=None, max_length=1000)
     figure_number: str | None = Field(default=None, max_length=12)
     printed_page: str | None = Field(default=None, max_length=20)
     pdf_page: int | None = Field(default=None, ge=1)
     passage: str | None = Field(default=None, max_length=5000)
+    description: str | None = Field(default=None, max_length=6000)
     note: str | None = Field(default=None, max_length=1000)
 
 

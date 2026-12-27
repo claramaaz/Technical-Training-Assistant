@@ -104,7 +104,7 @@ def test_queue_lists_reported_and_extraction_figures_once_each(qa_db):
     first = result["items"][0]
     assert first["open_reports"] == 2 and first["reasons"] == ["reported"]
     assert result["items"][1]["reasons"] == ["extraction"]
-    assert result["counts"] == {"open": 2, "resolved": 0, "removed": 0}
+    assert result["counts"] == {"open": 2, "resolved": 0, "removed": 0, "descriptions": 0}
     assert numbers(qa.queue(reason="reported")) == ["2-1"]
     assert numbers(qa.queue(reason="extraction")) == ["1-2"]
     assert numbers(qa.queue(handbook="OTHER")) == []
@@ -230,3 +230,30 @@ def test_image_files_of_any_figure_stay_inside_the_image_folder(qa_db, tmp_path,
     db.execute("UPDATE figures SET image_path = '../../etc/passwd' WHERE id = %s", (f["2-1"],))
     db.commit()
     assert qa.file_for(f["2-1"], "image") is None
+
+
+def test_a_description_is_used_only_after_an_admin_approved_it(qa_db, pg_test_dsn):
+    from backend import retrieval
+    from backend.answer import passage_text
+    from describe_figures import load
+    db, f, _learner, admin, reembedded = qa_db
+    made = [{"figure_number": n, "description": "Five lights.", "model": "m", "prompt": "p"} for n in ("1-1", "2-1", "9-9")]
+    assert load(db, HID, made) == 2                                   # 9-9 is not a figure of the handbook
+    db.commit()
+    shown = lambda n: retrieval.load_index_from(pg_test_dsn).documents[f[n]]  # noqa: E731
+    assert numbers(qa.queue(status="descriptions")) == ["1-1", "2-1"] and shown("1-1")["description"] == ""
+
+    d = qa.review(f["1-1"], admin, "approve_description", {"description": "Four  lights."})
+    assert d["description"] == {"text": "Four lights.", "status": "approved", "model": "m"}
+    assert d["history"][0]["action"] == "description_approved"
+    assert d["history"][0]["changes"] == {"description": ["Five lights.", "Four lights."]}
+    assert passage_text(shown("1-1")).endswith("What the figure shows: Four lights.")
+    assert qa.review(f["2-1"], admin, "reject_description")["description"]["status"] == "rejected"
+    assert shown("2-1")["description"] == "" and numbers(qa.queue(status="descriptions")) == []
+    assert numbers(qa.queue(status="resolved")) == []                 # the figure itself was not reviewed
+
+    assert load(db, HID, made) == 0                                   # a person's decision is never replaced
+    db.commit()
+    assert shown("1-1")["description"] == "Four lights."
+    with pytest.raises(qa.QAError, match="no description"):
+        qa.review(f["1-2"], admin, "approve_description")

@@ -1,6 +1,6 @@
 /* QA queue (UC-04): the list on the left, the figure and its handbook page on the right (QaQueue.jsx). */
 .qa-select { padding: 6px 10px; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); }
-.segmented.qa-tabs { grid-template-columns: repeat(3, auto); }
+.segmented.qa-tabs { grid-template-columns: repeat(4, auto); }
 .qa-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .qa-meta { color: var(--muted); font-size: 13px; }
 
@@ -50,6 +50,9 @@
 .qa-why h3 { margin: 0 0 4px; font-size: 13px; color: var(--warning-ink); }
 .qa-why p { margin: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .qa-why p + p { margin-top: 8px; }
+.qa-description h3 { margin: 0 0 8px; font-size: 14px; }
+.qa-description .qa-meta { margin: 6px 0 10px; }
+.qa-description-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .qa-data { margin: 0; }
 .qa-data dt { font-size: 13px; font-weight: 600; color: var(--muted); }
 .qa-data dd { margin: 0 0 10px; overflow-wrap: anywhere; }
@@ -89,7 +92,7 @@
 }
 @media (max-width: 520px) {
   .qa-select { flex: 1; min-width: 0; min-height: 40px; }
-  .segmented.qa-tabs { grid-template-columns: repeat(3, 1fr); }
+  .segmented.qa-tabs { grid-template-columns: repeat(2, 1fr); }
   .qa-foot .btn { flex: 1 1 auto; }
   .qa-head { flex-wrap: wrap; justify-content: space-between; }
   .qa-head-text { order: 1; flex-basis: 100%; }

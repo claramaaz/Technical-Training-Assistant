@@ -64,7 +64,7 @@ def test_bad_form_is_refused_with_a_clear_message(field, value, words):
 def test_steps_are_the_manual_pipeline_in_order_and_use_the_configured_api_model(monkeypatch):
     monkeypatch.setenv("EMBEDDING_MODEL", "gemini-embedding-001")
     names = [name for name, _cmd in ingest_jobs.steps("FAA-H-8083-3C")]
-    assert names == ["inspect", "extract figures", "chunk text", "embed chunks (bge)", "embed figures (bge)",
+    assert names == ["inspect", "extract figures", "chunk text", "complete passages", "embed chunks (bge)", "embed figures (bge)",
                      "load database", "page images", "thumbnails", "embed figures (gemini-embedding-001)"]
     commands = dict(ingest_jobs.steps("FAA-H-8083-3C"))
     assert commands["extract figures"] == [sys.executable, "ingestion/extract_figures.py", "data/raw/FAA-H-8083-3C.pdf"]
@@ -154,7 +154,7 @@ def test_upload_writes_pdf_meta_and_a_queued_job(jobs_db, db):
     meta = json.loads((jobs_db / "TEST-HB-1.meta.json").read_text())
     assert meta["licence"] == "public domain" and meta["retrieved_at"] == "2026-11-13" and meta["uploaded_by_admin"]
     assert len(meta["sha256"]) == 64 and meta["bytes"] == len(PDF)
-    assert job(db, job_id)[:4] == ("queued", None, 0, 8)
+    assert job(db, job_id)[:4] == ("queued", None, 0, 9)
 
 
 def test_not_a_pdf_is_refused_and_nothing_is_kept(jobs_db, db):
@@ -175,8 +175,8 @@ def test_job_runs_every_step_then_done(jobs_db, db, monkeypatch):
     job_id, ran, refreshed = upload(jobs_db), [], []
     fake = lambda cmd, **kw: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0, "ok", "")
     assert ingest_jobs.run_job(job_id, run=fake, on_done=lambda: refreshed.append(1)) is True
-    assert len(ran) == 8 and refreshed == [1]
-    assert job(db, job_id) == ("done", None, 8, 8, None, {"captions_found": 3})
+    assert len(ran) == 9 and refreshed == [1]
+    assert job(db, job_id) == ("done", None, 9, 9, None, {"captions_found": 3})
 
 
 def test_failed_step_stops_the_job_and_keeps_the_end_of_its_output(jobs_db, db):

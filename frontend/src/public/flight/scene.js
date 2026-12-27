@@ -1,53 +1,35 @@
-// The aircraft in the airflow, for the landing page. Loaded on its own (FlightScene.jsx), after the page.
+// The airliner in the airflow, for the landing page. Loaded on its own (FlightScene.jsx), after the page.
 import {
-  ACESFilmicToneMapping, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight, Mesh,
-  MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, PMREMGenerator, Scene, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, DirectionalLight, HemisphereLight, PCFShadowMap, PerspectiveCamera, PMREMGenerator,
+  Scene, Vector3, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { buildAircraft } from "./aircraft.js";
 import { buildAirflow } from "./airflow.js";
+import { buildClouds } from "./clouds.js";
 
-const COLORS = {
-  dark: { slow: "#3f6fd0", mid: "#7fc4ff", fast: "#ffc65c", base: 0.13, glow: 0.95, lift: "#ffc65c", thrust: "#8fd0ff", light: 1 },
-  light: { slow: "#3f6cb8", mid: "#1f7fd6", fast: "#d97a00", base: 0.17, glow: 0.8, lift: "#c46f00", thrust: "#1c62b8", light: 1.15 },
+const LOOKS = {
+  dark: { slow: "#3f6fd0", mid: "#7fc4ff", fast: "#ffc65c", base: 0.1, glow: 0.95, exposure: 0.95, cloud: "#4a74b8", clouds: 0.3 },
+  light: { slow: "#3f6cb8", mid: "#1c78cf", fast: "#d97a00", base: 0.13, glow: 0.75, exposure: 1.12, cloud: "#ffffff", clouds: 0.95 },
 };
 
-// The four forces: opposite forces share a colour and a length (steady flight).
-const FORCES = [
-  { name: "lift", from: [0.35, 1.35, 0], to: [0.35, 3.55, 0], pair: "lift" },
-  { name: "weight", from: [0.35, -1.0, 0], to: [0.35, -3.2, 0], pair: "lift" },
-  { name: "thrust", from: [4.2, 0, 0], to: [6.2, 0, 0], pair: "thrust" },
-  { name: "drag", from: [-4.95, 0.2, 0], to: [-6.95, 0.2, 0], pair: "thrust" },
-];
-
-const YAW = 0.86;   // seen from the front right, a little above
-const PITCH = 0.3;
-const CENTER = new Vector3(-0.1, 0.1, 0);
+const YAW = 0.8;    // seen from the front right, a little above
+const PITCH = 0.2;
+const WIDTH = 14.6; // of the aircraft in this view, for the framing
+const LENS = 26;
+const CENTER = new Vector3(0, 0.25, 0);
+const MAX_PIXELS = 3.2e6;
 
 const ease = (t) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
 
-function buildForce({ from, to }) {
-  const group = new Group();
-  const a = new Vector3(...from);
-  const direction = new Vector3(...to).sub(a);
-  const length = direction.length();
-  const material = new MeshBasicMaterial({ transparent: true, toneMapped: false });
-  const shaft = new Mesh(new CylinderGeometry(0.035, 0.035, length - 0.4, 12), material);
-  shaft.position.y = (length - 0.4) / 2;
-  const head = new Mesh(new ConeGeometry(0.14, 0.42, 24), material);
-  head.position.y = length - 0.21;
-  group.add(shaft, head);
-  group.position.copy(a);
-  group.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
-  return { group, material, tip: new Vector3(...to).addScaledVector(direction, direction.x ? 1.25 : 0.42) };
-}
-
-export function createScene({ host, labels, theme, still }) {
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+export function createScene({ host, theme, still }) {
+  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   const canvas = renderer.domElement;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // the aircraft hardly turns: its shadow is drawn once
+  renderer.shadowMap.needsUpdate = true;
   host.appendChild(canvas);
 
   const scene = new Scene();
@@ -55,108 +37,108 @@ export function createScene({ host, labels, theme, still }) {
   const room = new RoomEnvironment();
   const environment = pmrem.fromScene(room, 0.03);
   scene.environment = environment.texture;
-  scene.environmentIntensity = 0.5;
+  scene.environmentIntensity = 0.55;
   room.dispose();
   pmrem.dispose();
 
-  const sky = new HemisphereLight("#cfe2ff", "#24406e", 0.35);
-  const sun = new DirectionalLight("#fff1dc", 2.1);
-  sun.position.set(3, 9, 5);
+  const sun = new DirectionalLight("#fff1dc", 2.2);
+  sun.position.set(4, 10, 7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.normalBias = 0.04;
-  renderer.shadowMap.autoUpdate = false; // the aircraft hardly turns: its shadow is drawn once
-  renderer.shadowMap.needsUpdate = true;
-  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 22 });
-  const rim = new DirectionalLight("#6ea4ff", 1.6);
-  rim.position.set(-7, 2, -6);
-  scene.add(sky, sun, rim);
+  sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, { left: -8.5, right: 8.5, top: 8.5, bottom: -8.5, near: 1, far: 26 });
+  const rim = new DirectionalLight("#6ea4ff", 1.8);
+  rim.position.set(-8, 2, -6);
+  scene.add(new HemisphereLight("#cfe2ff", "#24406e", 0.45), sun, rim);
 
-  const { aircraft, propeller } = buildAircraft();
+  const { aircraft, animate } = buildAircraft();
   const airflow = buildAirflow();
-  const forces = FORCES.map(buildForce);
-  scene.add(aircraft, airflow.mesh, ...forces.map((f) => f.group));
+  const clouds = buildClouds();
+  scene.add(clouds.group, aircraft, airflow.mesh);
 
-  const camera = new PerspectiveCamera(26, 1, 1, 80);
-  const point = new Vector3();
-  let width = 1;
-  let height = 1;
+  const camera = new PerspectiveCamera(LENS, 1, 1, 120);
+  const view = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0 };
+  let distance = 28;
+  let quality = 1;
+  let slow = 0;
   let time = 0;
   let last = 0;
   let frame = 0;
   let running = false;
-  const view = { yaw: 0, pitch: 0, toYaw: 0, toPitch: 0 };
   let drag = null;
 
   function setTheme(name) {
-    const c = COLORS[name];
-    airflow.uniforms.uSlow.value.set(c.slow);
-    airflow.uniforms.uMid.value.set(c.mid);
-    airflow.uniforms.uFast.value.set(c.fast);
-    airflow.uniforms.uBase.value = c.base;
-    airflow.uniforms.uGlow.value = c.glow;
-    forces.forEach((f, i) => f.material.color.set(c[FORCES[i].pair]));
-    renderer.toneMappingExposure = c.light;
+    const look = LOOKS[name];
+    airflow.uniforms.uSlow.value.set(look.slow);
+    airflow.uniforms.uMid.value.set(look.mid);
+    airflow.uniforms.uFast.value.set(look.fast);
+    airflow.uniforms.uBase.value = look.base;
+    airflow.uniforms.uGlow.value = look.glow;
+    clouds.setLook(look.cloud, look.clouds);
+    renderer.toneMappingExposure = look.exposure;
     draw();
   }
 
   function resize() {
-    width = host.clientWidth || 1;
-    height = host.clientHeight || 1;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const width = host.clientWidth || 1;
+    const height = host.clientHeight || 1;
+    const sharp = Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(MAX_PIXELS / (width * height))));
+    renderer.setPixelRatio(sharp * quality);
     renderer.setSize(width, height);
     airflow.uniforms.uSize.value.set(width, height);
-    airflow.uniforms.uWidth.value = Math.max(1.5, Math.min(width / 260, 2.4));
+    airflow.uniforms.uWidth.value = width < 700 ? 1.6 : 2.1;
+    // The place of the aircraft comes from the style sheet (.flight): beside the words, or below them.
+    const style = getComputedStyle(host);
+    const focus = parseFloat(style.getPropertyValue("--focus")) || 0.5;
+    airflow.uniforms.uFade.value.fromArray(style.getPropertyValue("--air-fade").split(",").map(Number));
+    const span = parseFloat(style.getPropertyValue("--span")) || 0.9;
     camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    camera.setViewOffset(width, height, (0.5 - focus) * width, 0, width, height);
+    distance = Math.max(21, WIDTH / (2 * Math.tan((LENS * Math.PI) / 360) * span * camera.aspect));
     draw();
   }
 
   function draw() {
     const t = still ? 60 : time;
-    // A little life: the aircraft breathes in the air and the view drifts.
-    aircraft.position.y = 0.05 * Math.sin(t * 0.9);
-    aircraft.rotation.set(0.022 * Math.sin(t * 0.7), 0, 0.012 * Math.sin(t * 0.9 + 1));
-    propeller.rotation.x = -t * 17;
-    airflow.uniforms.uTime.value = t * 3.1;
-    airflow.uniforms.uReveal.value = t * 14;
+    // A little life: the aircraft rides the air and the view drifts.
+    aircraft.position.y = 0.07 * Math.sin(t * 0.7);
+    aircraft.rotation.set(0.02 * Math.sin(t * 0.55), 0, 0.008 * Math.sin(t * 0.7 + 1));
+    animate(t);
+    clouds.animate(t);
+    airflow.uniforms.uTime.value = t * 4;
+    airflow.uniforms.uReveal.value = still ? 1000 : t * 17;
 
-    const arrive = still ? 1 : ease(t / 2.2);
-    const yaw = YAW + view.yaw + 0.09 * Math.sin(t * 0.22) + (1 - arrive) * 0.5;
-    const pitch = PITCH + view.pitch + 0.025 * Math.sin(t * 0.31);
-    const distance = Math.max(21.5, 31 / camera.aspect) * (1 + (1 - arrive) * 0.18);
+    const arrive = still ? 1 : ease(t / 2.6);
+    const yaw = YAW + view.yaw + 0.07 * Math.sin(t * 0.2) + (1 - arrive) * 0.4;
+    const pitch = PITCH + view.pitch + 0.02 * Math.sin(t * 0.29);
+    const d = distance * (1 + (1 - arrive) * 0.22);
     camera.position.set(
-      CENTER.x + distance * Math.sin(yaw) * Math.cos(pitch),
-      CENTER.y + distance * Math.sin(pitch),
-      CENTER.z + distance * Math.cos(yaw) * Math.cos(pitch),
+      CENTER.x + d * Math.sin(yaw) * Math.cos(pitch),
+      CENTER.y + d * Math.sin(pitch),
+      CENTER.z + d * Math.cos(yaw) * Math.cos(pitch),
     );
     camera.lookAt(CENTER);
-    camera.updateMatrixWorld();
-
-    forces.forEach((f, i) => {
-      const grown = still ? 1 : ease((t - 1.3 - i * 0.18) / 0.8);
-      f.group.visible = grown > 0.01;
-      f.group.scale.set(1, Math.max(grown, 0.01), 1);
-      f.material.opacity = grown;
-      const label = labels[FORCES[i].name];
-      if (!label) return;
-      point.copy(f.tip).project(camera);
-      const x = Math.min(Math.max(((point.x + 1) / 2) * width, 34), width - 34);
-      const y = Math.min(Math.max(((1 - point.y) / 2) * height, 16), height - 16);
-      label.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-      label.style.opacity = grown;
-    });
     renderer.render(scene, camera);
   }
 
   function tick(now) {
-    const dt = Math.min((now - last) / 1000, 0.05);
+    const gap = (now - last) / 1000;
+    const dt = Math.min(gap, 0.05);
     last = now;
     time += dt;
     const k = 1 - Math.exp(-dt * 5);
     view.yaw += (view.toYaw - view.yaw) * k;
     view.pitch += (view.toPitch - view.pitch) * k;
     draw();
+    // A slow graphics card: fewer pixels instead of a jerky picture. 30 a second is fine (a browser
+    // saving power does that), and a very long gap is a page in the background, not a slow card.
+    if (gap > 0.04 && gap < 0.2) slow += 1;
+    else slow = Math.max(0, slow - 1);
+    if (slow > 45 && quality > 0.75) {
+      quality -= 0.125;
+      slow = 0;
+      resize();
+    }
     frame = requestAnimationFrame(tick);
   }
 
@@ -178,8 +160,8 @@ export function createScene({ host, labels, theme, still }) {
   }
   function onMove(event) {
     if (!drag) return;
-    view.toYaw = drag.yaw - (event.clientX - drag.x) * 0.008;
-    view.toPitch = Math.min(Math.max(drag.pitch + (event.clientY - drag.y) * 0.005, -0.55), 0.85);
+    view.toYaw = drag.yaw - (event.clientX - drag.x) * 0.006;
+    view.toPitch = Math.min(Math.max(drag.pitch + (event.clientY - drag.y) * 0.004, -0.5), 0.9);
     if (!running) { // paused or "reduce motion": follow the hand directly
       view.yaw = view.toYaw;
       view.pitch = view.toPitch;

@@ -4,6 +4,7 @@ import ErrorBoundary from "./ErrorBoundary.jsx";
 import { LogoMark } from "./Logo.jsx";
 import Landing from "./public/Landing.jsx";
 import Login from "./public/Login.jsx";
+import { ForgotPassword, ResetPassword } from "./public/PasswordPages.jsx";
 import Skeleton from "./Skeleton.jsx";
 import TopNav from "./TopNav.jsx";
 import useHashRoute, { navigate } from "./useHashRoute.js";
@@ -13,32 +14,38 @@ import useHashRoute, { navigate } from "./useHashRoute.js";
 const loadChat = () => import("./chat/ChatPage.jsx");
 const ChatPage = lazy(loadChat);
 const AdminArea = lazy(() => import("./admin/AdminArea.jsx"));
+const loadProfile = () => import("./profile/ProfilePage.jsx");
+const ProfilePage = lazy(loadProfile);
 const prefetchChat = () => { loadChat().catch(() => {}); }; // a failure is shown when the page is opened
 
 // Which screens a visitor sees (P7-35, P7-36; FR-004, UC-05, BR-003).
+//   anyone       forgotten password (#/forgot) and the link of the email (#/reset/<token>)
 //   logged out   landing page (#/) and the ONE login page (#/login)
 //   Learner      the chat only (P7-56)
 //   Admin        the chat, and the admin pages in the top navigation
+// Everyone logged in has the profile page (#/profile): picture, theme, password, two-step login, log out.
 // Everyone arrives on the chat after logging in.
 // The login token lives in an httpOnly cookie set by the server: this code never sees it. Whether the
-// user is logged in is asked to the server (GET /me). Hiding screens here is only for convenience:
+// user is logged in is asked to the server (GET /me/profile). Hiding screens here is only for convenience:
 // the server refuses every protected request on its own (401 / 403), whatever this page shows.
 export default function AuthGate() {
   const route = useHashRoute();
-  // session: undefined = still asking the server, null = logged out, {email, role} = logged in
+  // session: undefined = still asking the server, null = logged out, GET /me/profile = logged in
   const [session, setSession] = useState(undefined);
   const [notice, setNotice] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null)
-      .then((user) => !cancelled && setSession(user));
-    return () => {
-      cancelled = true;
-    };
+  // Asked at the start, after a login, and after a change on the profile page.
+  const loadSession = useCallback(async () => {
+    try {
+      const response = await fetch("/me/profile");
+      if (response.ok) setSession(await response.json());
+      else if (response.status === 401) setSession(null);
+      else setSession((s) => s ?? null); // a server error does not log out somebody who is in
+    } catch {
+      setSession((s) => s ?? null);
+    }
   }, []);
+  useEffect(() => { loadSession(); }, [loadSession]);
 
   const onLoginPage = session === null && route === "/login";
   useEffect(() => {
@@ -52,12 +59,26 @@ export default function AuthGate() {
     navigate("/");
   }
 
+  function backToLogin(message) {
+    setNotice(message);
+    setSession(null);
+    navigate("/login");
+  }
+
   // useCallback: the same function on every render, so the pages do not re-check access each time.
   const sessionExpired = useCallback(() => {
     setNotice("Your session has ended. Please log in again.");
     setSession(null);
     navigate("/login");
   }, []);
+
+  if (route.startsWith("/reset/")) {
+    return (
+      <ResetPassword token={route.slice("/reset/".length)}
+        onDone={() => backToLogin("Your password was changed. Log in with the new one.")} />
+    );
+  }
+  if (route === "/forgot") return <ForgotPassword />;
 
   if (session === undefined) {
     return (
@@ -72,22 +93,26 @@ export default function AuthGate() {
     return (
       <Login
         notice={notice}
-        onLoggedIn={(user) => {
+        onLoggedIn={async () => {
           setNotice("");
-          setSession(user);
+          await loadSession();
           navigate("/");
         }}
       />
     );
   }
 
-  return <Shell route={route} session={session} onLogout={logout} onSessionExpired={sessionExpired} />;
+  return (
+    <Shell route={route} session={session} onChange={loadSession} onLogout={logout} onSessionExpired={sessionExpired}
+      onLoggedOutEverywhere={() => backToLogin("You were logged out on every device.")} />
+  );
 }
 
-function Shell({ route, session, onLogout, onSessionExpired }) {
+function Shell({ route, session, onChange, onLogout, onLoggedOutEverywhere, onSessionExpired }) {
   const admin = session.role === "admin";
   const adminRoute = route.startsWith("/admin");
-  const inChat = !admin || !adminRoute;
+  const inProfile = route === "/profile";
+  const inChat = !inProfile && (!admin || !adminRoute);
 
   // Once opened, the chat stays mounted (hidden) behind the admin pages: the conversation is not
   // lost, and an answer can arrive while the Admin looks at another page.
@@ -110,7 +135,7 @@ function Shell({ route, session, onLogout, onSessionExpired }) {
 
   return (
     <div className={`shell ${admin ? "shell-admin" : ""}`}>
-      <TopNav links={links} session={session} onLogout={onLogout} />
+      <TopNav links={links} session={session} profile={{ active: inProfile, prefetch: () => { loadProfile().catch(() => {}); } }} />
       {!admin && adminRoute && (
         <p className="notice notice-error learner-note" role="alert">
           The admin pages are only for Admin accounts.
@@ -126,7 +151,15 @@ function Shell({ route, session, onLogout, onSessionExpired }) {
             </ErrorBoundary>
           </div>
         )}
-        {!inChat && (
+        {inProfile && (
+          <ErrorBoundary>
+            <Suspense fallback={<div className="page-wait"><Skeleton label="Opening your profile…" /></div>}>
+              <ProfilePage session={session} onChange={onChange} onLogout={onLogout}
+                onLoggedOutEverywhere={onLoggedOutEverywhere} onSessionExpired={onSessionExpired} />
+            </Suspense>
+          </ErrorBoundary>
+        )}
+        {!inChat && !inProfile && (
           <ErrorBoundary key={route}>
             <Suspense fallback={<div className="page-wait"><Skeleton label="Opening the page…" /></div>}>
               <AdminArea route={route} onSessionExpired={onSessionExpired} />

@@ -14,11 +14,42 @@
         document.documentElement.dataset.theme = saved === "light" ? "light" : "dark"; // dark first
       })();
     </script>
-    <style>html[data-theme="dark"] { background: #0a1019; color-scheme: dark; }</style>
+    <style>
+      html { background: #f3f5f8; }
+      html[data-theme="dark"] { background: #0a1019; color-scheme: dark; }
+      /* The launch screen (also Launch.jsx): the logo is where the phone's own launch screen has it. */
+      body { margin: 0; }
+      .launch { position: fixed; inset: 0; display: grid; place-items: center; }
+      .launch svg { width: 96px; height: 96px; filter: drop-shadow(0 10px 30px rgba(58, 116, 200, 0.35)); }
+      .launch-line { position: absolute; top: calc(50% + 84px); left: calc(50% - 48px); width: 96px; height: 3px; overflow: hidden; border-radius: 3px; background: rgba(126, 166, 232, 0.2); animation: launch-in 0.4s 0.4s backwards; }
+      .launch-line::before { content: ""; display: block; width: 40%; height: 100%; border-radius: 3px; background: #5b8fdc; animation: launch-run 1.2s ease-in-out infinite; }
+      @keyframes launch-in { from { opacity: 0; } }
+      @keyframes launch-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    </style>
     <link rel="icon" href="/src/favicon.svg" type="image/svg+xml" />
+    <!-- Installed on a phone: the icon, and the screen shown while the app opens. These files are in
+         public/assets because the server only serves /assets. iPhones need one picture per screen size. -->
+    <link rel="manifest" href="/assets/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="FlightWise" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/assets/launch/1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="launch" role="status" aria-label="FlightWise is loading"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="fw" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3a74c8"/><stop offset="1" stop-color="#102a4c"/></linearGradient></defs><rect width="32" height="32" rx="7.2" fill="url(#fw)"/><g fill="#fff" transform="translate(3.975 4.456) scale(0.74)"><path d="M15.2 27C11.6 24.4 7.4 23.6 2.5 24.2V10.4C7.4 9.8 11.6 10.9 15.2 13.8Z"/><path d="M16.8 13.6C20.9 9.7 25.2 6.6 30 4.2C29 8.4 25.3 12.4 16.8 17.4Z"/><path d="M16.8 19.3C21.1 16.1 25.4 14 29.6 12.9C28.3 16.4 24.1 19.5 16.8 22.6Z"/><path d="M16.8 24.6C20.5 22.6 24.4 21.6 28.4 21.4C26.6 24.4 22.6 26.4 16.8 27Z"/></g></svg><span class="launch-line"></span></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

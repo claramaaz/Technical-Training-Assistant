@@ -1,6 +1,4 @@
-/* App frame: transparent top navigation, loading screen, page area. */
-.app-loading { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 100vh; margin: 0; color: var(--navy); }
-.app-loading svg { animation: pulse 1.4s ease-in-out infinite; }
+/* App frame: transparent top navigation, page area. The launch screen is in index.html. */
 
 .shell { --header-h: 64px; min-height: 100vh; }
 .top-nav {

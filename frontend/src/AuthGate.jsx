@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ADMIN_PAGES, pageOf } from "./admin/adminPages.js";
 import ErrorBoundary from "./ErrorBoundary.jsx";
-import { LogoMark } from "./Logo.jsx";
+import Launch from "./Launch.jsx";
 import Landing from "./public/Landing.jsx";
 import Login from "./public/Login.jsx";
 import { ForgotPassword, ResetPassword } from "./public/PasswordPages.jsx";
@@ -39,7 +39,12 @@ export default function AuthGate() {
   const loadSession = useCallback(async () => {
     try {
       const response = await fetch("/me/profile");
-      if (response.ok) setSession(await response.json());
+      if (response.ok) {
+        const profile = await response.json();
+        // The launch screen stays until the chat can be drawn, instead of an empty page in between.
+        if (["/", "/chat"].includes(window.location.hash.slice(1) || "/")) await loadChat().catch(() => {});
+        setSession(profile);
+      }
       else if (response.status === 401) setSession(null);
       else setSession((s) => s ?? null); // a server error does not log out somebody who is in
     } catch {
@@ -82,11 +87,7 @@ export default function AuthGate() {
   if (route === "/forgot") return <ForgotPassword />;
 
   if (session === undefined) {
-    return (
-      <p className="app-loading" role="status">
-        <LogoMark size={28} /> Loading…
-      </p>
-    );
+    return <Launch />;
   }
 
   if (session === null) {

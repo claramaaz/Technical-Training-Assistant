@@ -10,7 +10,7 @@ summary(start, end) -> dict, for the days start..end INCLUDED (dates, UTC):
                   per outcome, median and p95 latency, good / bad ratings of that day's answers
     by_hour       the same numbers for each hour of the day, 0 to 23 UTC, all days added together
     latency_buckets  how many questions took up to 1, 2, 5, 10, 20 seconds and more (failed ones left out)
-    by_mode       questions per kind of answer (llm, extractive, no_answer, chat; "none" = figures only
+    by_mode       questions per kind of answer (llm, extractive, no_answer, chat, document; "none" = figures only
                   or failed)
     previous      totals, rates, latency and ratings of the period of the same length just before
     by_endpoint   questions per route (chat, answer, search)

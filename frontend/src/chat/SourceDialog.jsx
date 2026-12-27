@@ -46,10 +46,12 @@ export default function SourceDialog({ result, query, onClose, onSessionExpired 
 
           <div className="source-body">
             <section className="source-col">
-              <h3>The figure</h3>
-              <a href={result.image_url} target="_blank" rel="noopener noreferrer" className="source-img-link">
-                <LazyImage key={result.image_url} src={result.image_url} alt={result.caption} />
-              </a>
+              <h3>{result.kind === "text" ? "The passage" : "The figure"}</h3>
+              {result.kind !== "text" && (
+                <a href={result.image_url} target="_blank" rel="noopener noreferrer" className="source-img-link">
+                  <LazyImage key={result.image_url} src={result.image_url} alt={result.caption} />
+                </a>
+              )}
               {result.passage && <p className="source-passage">{result.passage}</p>}
             </section>
             <section className="source-col">
@@ -73,7 +75,7 @@ export default function SourceDialog({ result, query, onClose, onSessionExpired 
           </div>
 
           <footer className="source-foot">
-            <WrongFigure figureId={result.id} query={query} onSessionExpired={onSessionExpired} />
+            {result.kind === "text" ? <span /> : <WrongFigure figureId={result.id} query={query} onSessionExpired={onSessionExpired} />}
             <button type="button" className="btn" onClick={onClose}>Back to the answer</button>
           </footer>
         </div>

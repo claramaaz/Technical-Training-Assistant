@@ -43,7 +43,7 @@ export default function AnswerText({ answer, results, onOpenSource }) {
             onClick={() => onOpenSource(r)}
             title={`${r.handbook}, page ${r.printed_page}`}
           >
-            Fig. {r.figure_id || "?"}
+            {r.kind === "text" ? `Page ${r.printed_page}` : `Fig. ${r.figure_id || "?"}`}
           </button>
         );
       });

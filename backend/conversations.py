@@ -12,6 +12,7 @@ from fastapi.encoders import jsonable_encoder
 from psycopg.types.json import Jsonb
 
 from backend import auth
+from backend.retrieval import TEXT_ID
 from migrate import connection_string  # the folder is added to sys.path by backend.auth
 
 router = APIRouter()
@@ -71,7 +72,10 @@ def open_chat(conversation_id: UUID, user=Depends(auth.current_user)):
                                 WHERE t.conversation_id = %s ORDER BY t.id""", (user["id"], conversation_id)).fetchall()
         # A figure removed since by an Admin (UC-04) must not come back through an old chat.
         ids = {r["id"] for _, data, _ in turns for r in data.get("results", [])}
-        shown = {row[0] for row in conn.execute("SELECT id FROM searchable_figures WHERE id = ANY(%s)", (list(ids),))}
+        shown = {row[0] for row in conn.execute("""SELECT id FROM searchable_figures WHERE id = ANY(%(ids)s)
+                                                   UNION SELECT %(text)s + id FROM searchable_chunks
+                                                         WHERE %(text)s + id = ANY(%(ids)s)""",
+                                                {"ids": list(ids), "text": TEXT_ID})}
     for _, data, rating in turns:
         data["results"] = [r for r in data.get("results", []) if r["id"] in shown]
         data["rating"] = rating

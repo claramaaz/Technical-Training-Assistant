@@ -40,6 +40,7 @@ const MODES = [
   { key: "llm", name: "Written answer" },
   { key: "extractive", name: "Quoted passages" },
   { key: "chat", name: "Conversation" },
+  { key: "document", name: "Document made" },
   { key: "no_answer", name: "No answer" },
   { key: "none", name: "Figures only or failed" },
 ];
@@ -291,7 +292,7 @@ function BadAnswer({ r }) {
 }
 
 function answerMode(mode) {
-  return { llm: "Written answer", extractive: "Quoted passages (no summary)", no_answer: "No answer", chat: "Conversation" }[mode] || "Figures only";
+  return { llm: "Written answer", extractive: "Quoted passages (no summary)", no_answer: "No answer", chat: "Conversation", document: "Document made" }[mode] || "Figures only";
 }
 function seconds(ms) {
   if (ms === null || ms === undefined) return "–";

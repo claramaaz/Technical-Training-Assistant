@@ -1,0 +1,22 @@
+/* Documents page (DocumentsPage.jsx) */
+.documents { max-width: 920px; margin: 0 auto; padding: 28px 16px 64px; display: flex; flex-direction: column; gap: 20px; }
+.documents h1 { margin: 0 0 4px; font-size: 28px; }
+.documents h2 { margin: 12px 0 0; font-size: 19px; }
+.documents p { margin: 0; }
+.documents .muted { color: var(--muted); }
+.doc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.doc-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; font-size: 15px; }
+.doc-wide { grid-column: 1 / -1; }
+.doc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.doc-head h3 { margin: 0; font-size: 17px; }
+.doc-format { padding: 2px 10px; border: 1px solid var(--line-tint); border-radius: 999px; background: var(--navy-tint); color: var(--navy); font-size: 12px; font-weight: 600; }
+.doc-excel { border-color: var(--good-line); background: var(--good-bg); color: var(--good); }
+.doc-card form { display: flex; flex-direction: column; gap: 12px; }
+.doc-card .field { min-width: 0; }
+.doc-card .field input, .doc-card .field select { width: 100%; text-overflow: ellipsis; }
+.doc-topics { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.doc-topics .btn-text { padding-left: 0; padding-right: 0; font-size: 14px; }
+.doc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: auto; }
+.doc-actions .muted { font-size: 14px; }
+.doc-foot { font-size: 13px; }
+.doc-back { display: inline-block; margin-bottom: 10px; font-size: 14px; font-weight: 600; }

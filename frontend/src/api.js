@@ -44,9 +44,9 @@ export async function api(path, { quiet = false, ...options } = {}) {
   }
 }
 
-// Returns the parsed JSON. Throws ApiError (status 0 = the server could not be reached).
+// Returns the parsed JSON (file: true = { blob, name } instead). Throws ApiError (status 0 = the server could not be reached).
 // onSessionExpired is called on 401, then the error is thrown so the caller stops.
-async function request(path, { method = "GET", json, form, signal, onSessionExpired } = {}) {
+async function request(path, { method = "GET", json, form, file = false, signal, onSessionExpired } = {}) {
   const init = { method, signal, headers: {} };
   if (json !== undefined) {
     init.headers["Content-Type"] = "application/json";
@@ -65,10 +65,26 @@ async function request(path, { method = "GET", json, form, signal, onSessionExpi
     onSessionExpired?.();
     throw new ApiError(401, "Your session has ended. Please log in again.");
   }
+  if (file && response.ok) return { blob: await response.blob(), name: fileName(response) };
   const body = await response.json().catch((error) => {
     if (error.name === "AbortError") throw error; // stopped while the answer was arriving
     return null;
   });
   if (!response.ok) throw new ApiError(response.status, messageFor(response.status, body?.detail));
   return body;
+}
+
+function fileName(response) {
+  return /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") || "")?.[1] || "document";
+}
+
+// Asks the server for a file and saves it like any download of the browser. Returns the name of the file.
+export async function download(path, options) {
+  const { blob, name } = await api(path, { ...options, file: true });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  return name;
 }

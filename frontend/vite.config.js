@@ -18,6 +18,7 @@ export default defineConfig({
       "/flags": backend,
       "/chat": backend,   // and /chats
       "/ratings": backend,
+      "/documents": backend,
       "/admin": backend,
     },
   },

@@ -15,10 +15,12 @@ export default function ChatHistory({ chats, currentId, onOpen, onNew, onDelete,
     <>
       <aside className="history" aria-label="Your chats">
         <NewChat onClick={onNew} />
+        <DocumentsLink />
         {list}
       </aside>
       <div className="history-bar">
         <button type="button" className="btn btn-quiet btn-small" onClick={() => dialog.current.showModal()}>Previous chats</button>
+        <DocumentsLink />
         <NewChat onClick={onNew} />
       </div>
       <dialog ref={dialog} className="history-dialog" aria-label="Previous chats"
@@ -32,6 +34,18 @@ export default function ChatHistory({ chats, currentId, onOpen, onNew, onDelete,
         </div>
       </dialog>
     </>
+  );
+}
+
+function DocumentsLink() {
+  return (
+    <a href="#/documents" className="btn btn-quiet btn-small documents-link">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
+        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6" />
+      </svg>
+      Documents
+    </a>
   );
 }
 

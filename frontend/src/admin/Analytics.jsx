@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { api } from "../api.js";
+import { api, download } from "../api.js";
+import { toast } from "../toast.js";
 import Skeleton from "../Skeleton.jsx";
 import { BarList, ChartPanel, ColumnChart, LineChart, share } from "./charts.jsx";
 import "./analytics.css";
@@ -91,6 +92,11 @@ export default function Analytics({ page, onSessionExpired }) {
               <button key={p.key} type="button" aria-pressed={preset === p.key} onClick={() => setPreset(p.key)}>{p.label}</button>
             ))}
           </div>
+          <button type="button" className="btn btn-quiet btn-small" disabled={!data?.totals.questions} onClick={() =>
+            download(`/admin/reports/usage?from=${period.from}&to=${period.to}`, { onSessionExpired })
+              .catch((e) => e.status !== 401 && toast(e.message, { kind: "error", id: "document" }))}>
+            Download Excel
+          </button>
         </div>
       </header>
 

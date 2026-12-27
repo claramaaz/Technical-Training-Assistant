@@ -92,7 +92,8 @@ NO_ANSWER = "no_adequate_answer"
 # Handbook text for the chat (retrieve_with_text). Many definitions ("What is lift?") are in a paragraph
 # that cites no figure, so the figure search alone cannot find them. No score separates good from bad
 # text matches (0.66 for a right one, 0.73 for a wrong one): this limit only drops what is far away, and
-# the LLM must then cite the passage or the question stays unanswered (backend/chat.py). bge-small only.
+# the LLM must then cite the passage or the question stays unanswered (backend/chat.py).
+# The scores are those of bge-small, used here even when EMBEDDING_MODEL ranks the figures with another model.
 TEXT_THRESHOLD = 0.65
 TEXT_PASSAGES = 3
 TEXT_ID = 1_000_000_000      # the id of a text source = TEXT_ID + chunks.id, never the id of a figure
@@ -280,6 +281,11 @@ def embed_query(query):
     model = text_model()
     if embedding.is_api_model(model):
         return _api_query_vector(model, query)
+    return embed_local(query)
+
+
+def embed_local(query):
+    """bge-small, whatever EMBEDDING_MODEL is: every chunk always has this vector (text_sources)."""
     return _model().encode([QUERY_PREFIX + query], normalize_embeddings=True)[0]
 
 
@@ -516,7 +522,7 @@ def text_sources(query, k=TEXT_PASSAGES, index=None):
     kind "text": no figure, the heading as caption."""
     index = index or load_index()
     with connect(index.dsn) as conn:
-        rows = conn.execute(TEXT_SQL, {"q": embed_query(query), "k": k}).fetchall()
+        rows = conn.execute(TEXT_SQL, {"q": embed_local(query), "k": k}).fetchall()
     out = []
     for cid, headings, chapter, text, pages, handbook_id, handbook, score, page_image, source_url, pdf_page in rows:
         if score < TEXT_THRESHOLD:
@@ -537,7 +543,7 @@ def retrieve_with_text(query, k=5):
     """retrieve(), plus "text" = text_sources() when no figure is a clearly good match. The figures, the
     reason and the confidence are those of retrieve(): /search and the evaluation do not change."""
     found = retrieve(query, k)
-    if found.get("confidence") == "high" or embedding.is_api_model(text_model()):
+    if found.get("confidence") == "high":
         return found
     # Figures found, but a weak match: a weak text next to them made two symptom answers worse (Q031,
     # Q032), so only a clearly good text is added.

@@ -72,7 +72,7 @@ def test_when_the_text_is_given_to_the_chat(monkeypatch, found, score, used):
     assert text == used if used is None else [t["caption"] for t in text] == used
 
 
-def test_real_handbooks_define_lift():
+def test_real_handbooks_define_lift(monkeypatch):
     """The real database: the reported question finds the "Lift" passages with their page."""
     try:
         with retrieval.connect(retrieval.connection_string()) as conn:
@@ -81,6 +81,8 @@ def test_real_handbooks_define_lift():
     except (retrieval.psycopg.OperationalError, SystemExit):
         pytest.skip("PostgreSQL is not running")
     best = retrieval.retrieve_with_text("What is lift?")["text"][0]
+    monkeypatch.setenv("EMBEDDING_MODEL", "text-embedding-3-small")      # another model for the figures: same text
+    assert retrieval.text_sources("What is lift?")[0]["id"] == best["id"]
     assert best["caption"] == "Lift" and "aerodynamic force" in best["passage"] and "-" in best["printed_page"]
     assert best["image_url"] is None and retrieval.image_path_for(best["id"]) is None
     assert retrieval.page_image_path_for(2 * retrieval.TEXT_ID) is None

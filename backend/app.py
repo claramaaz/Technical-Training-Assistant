@@ -41,6 +41,7 @@ def warm_up():
     try:
         retrieval.load_index()          # cached (lru_cache): later calls reuse it
         retrieval.embed_query("warm-up")  # loads the model (cached) and runs one encoding
+        retrieval.embed_local("warm-up")  # the handbook text of the chat, when embed_query uses an API
         if retrieval.retrieval_mode() != "text":
             retrieval.embed_image_query("warm-up")  # P7-30: the CLIP model too, in image/joint mode
     except Exception as exc:

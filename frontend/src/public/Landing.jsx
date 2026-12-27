@@ -1,5 +1,6 @@
 import { LogoMark, Wordmark } from "../Logo.jsx";
 import ThemeToggle from "../ThemeToggle.jsx";
+import FlightScene from "./FlightScene.jsx";
 import "./public.css";
 
 // Public landing page (Clara's design brief: short landing + ONE login page; no sign-up, because
@@ -36,7 +37,7 @@ export default function Landing() {
             <span className="fig-tag">Fig.</span>
           </p>
           <div className="plate plate-static">
-            <FourForces />
+            <FlightScene fallback={<FourForces />} />
             <div className="plate-text">
               <p className="plate-caption"><strong>Example figure.</strong> Forces acting on an airplane in flight.</p>
               <p className="plate-source">Pilot's Handbook of Aeronautical Knowledge</p>
@@ -71,7 +72,7 @@ export default function Landing() {
   );
 }
 
-// A simple line drawing for the example only (the real answers show the handbook's own figure).
+// The line drawing used when the 3D aircraft cannot be shown (the real answers show the handbook's own figure).
 function FourForces() {
   return (
     <svg className="plate-svg" viewBox="0 0 320 180" role="img" aria-label="An airplane with lift, weight, thrust and drag arrows">

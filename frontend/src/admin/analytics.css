@@ -1,7 +1,9 @@
 /* Analytics page: a dashboard that uses the width of the screen (Analytics.jsx, charts.jsx).
    Series colours were checked for colour blindness and contrast on both card backgrounds; the pale
-   ones in light mode are why every chart has a legend and a table. */
-.an-page {
+   ones in light mode are why every chart has a legend and a table.
+   This file can load before admin.css (the menu link preloads the page), so a rule that changes an
+   admin.css class names both classes. */
+.admin-page.an-page {
   --an-1: #257de0; --an-2: #00b894; --an-3: #f2a600; --an-4: #dc3c3d;
   max-width: 1560px; padding: 12px 20px 32px;
 }
@@ -12,7 +14,7 @@
 .an-head h1 { font-size: 24px; margin: 0; }
 .an-head p { margin: 0; font-size: 14px; color: var(--muted); }
 .an-period { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
-.an-presets { grid-template-columns: repeat(5, auto); }
+.segmented.an-presets { grid-template-columns: repeat(5, auto); }
 .an-custom { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .an-custom input { padding: 6px 8px; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); }
 
@@ -90,27 +92,27 @@
 .an-table { max-height: 214px; margin-top: 6px; overflow: auto; }
 .an-table .table { font-size: 13px; }
 .an-table td { white-space: nowrap; }
-.an-table th { position: sticky; top: 0; background: var(--surface); }
+.an-table .table th { position: sticky; top: 0; background: var(--surface); }
 
 .an-review { margin-top: 12px; }
 .an-review .an-panel-head { flex-wrap: wrap; margin-bottom: 4px; }
-.an-tabs { grid-template-columns: repeat(3, auto); }
-.an-tabs button { padding: 5px 12px; font-size: 13px; }
+.segmented.an-tabs { grid-template-columns: repeat(3, auto); }
+.segmented.an-tabs button { padding: 5px 12px; font-size: 13px; }
 .an-list { max-height: 340px; overflow: auto; font-size: 14px; }
-.an-list summary { padding: 8px 4px; }
+.qlist.an-list summary { padding: 8px 4px; }
 .an-list .q-row { padding: 8px 4px; }
 
 @media (max-width: 1179px) {
   .an-panel, .an-one-day .an-panel:not(.an-half) { grid-column: span 6; }
 }
 @media (max-width: 759px) {
-  .an-page { padding: 12px 12px 32px; }
+  .admin-page.an-page { padding: 12px 12px 32px; }
   .an-numbers { grid-template-columns: repeat(3, 1fr); }
   .an-number { padding: 8px 10px; }
   .an-value { font-size: 22px; }
   .an-panel, .an-half, .an-one-day .an-panel:not(.an-half) { grid-column: 1 / -1; }
-  .an-period, .an-presets, .an-tabs { width: 100%; }
-  .an-presets button, .an-tabs button { padding: 8px 4px; }
+  .an-period, .segmented.an-presets, .segmented.an-tabs { width: 100%; }
+  .segmented.an-presets button, .segmented.an-tabs button { padding: 8px 4px; }
 }
 @media (max-width: 420px) {
   .an-numbers { grid-template-columns: repeat(2, 1fr); }

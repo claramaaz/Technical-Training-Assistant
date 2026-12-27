@@ -228,6 +228,6 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
 
 function answerText(data) {
   if (data?.answer?.mode === "chat") return data.answer.sentences.map((s) => s.text).join(" ");
-  if (!data || data.answer?.mode === "no_answer" || !data.results?.length) return NO_ANSWER;
+  if (!data || data.answer?.mode === "no_answer" || !data.results?.length) return data?.no_answer?.text || NO_ANSWER;
   return (data.answer?.sentences || []).map((s) => s.text).join(" ");
 }

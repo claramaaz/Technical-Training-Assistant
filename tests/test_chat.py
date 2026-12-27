@@ -38,7 +38,7 @@ class FakeLLM:
         self.calls = []
 
     def __call__(self, messages, settings):
-        if messages[0]["content"] == chat.SMALLTALK_PROMPT.read_text(encoding="utf-8"):
+        if messages[0]["content"] == chat.GUARD_PROMPT.read_text(encoding="utf-8"):
             self.calls.append(("smalltalk", messages))
             if isinstance(self.smalltalk, Exception):
                 raise self.smalltalk
@@ -170,7 +170,7 @@ def test_llm_failure_gives_the_extractive_answer_and_no_follow_ups():
 
 # ---- small talk: "hey", "thanks", "what can you do?" ----
 
-HELLO = '{"type": "chat", "reply": "Hey! What would you like to learn?"}'
+HELLO = '{"type": "chat", "reply": "Hey! What would you like to learn?", "suggestions": []}'
 
 
 @pytest.mark.parametrize("message", ["Hey", "hi!", "heyyy", "Thanks, that helped", "who are you?"])
@@ -203,6 +203,30 @@ def test_unusable_small_talk_reply_goes_on_as_a_question_and_is_checked_once(raw
     out, llm, retrieve = run("hey", llm=FakeLLM(smalltalk=raw), retrieve=FakeRetrieve({"results": [], "reason": NO_ANSWER}))
     assert out["answer"]["mode"] == "no_answer" and retrieve.questions == ["hey"]
     assert [kind for kind, _ in llm.calls] == ["smalltalk"]
+
+
+# ---- no answer: always says why and what to do next (FR-002) ----
+
+@pytest.mark.parametrize("kind", ["question", "off_topic", "operational", "manipulation"])
+def test_no_answer_explains_why_and_suggests_questions(kind):
+    raw = json.dumps({"type": kind, "reply": "Here is why.", "suggestions": ["What is lift?", "What is V1?"]})
+    out, _, _ = run("something", llm=FakeLLM(smalltalk=raw), retrieve=FakeRetrieve({"results": [], "reason": NO_ANSWER}))
+    assert out["answer"]["mode"] == "no_answer" and out["results"] == [] and out["reason"] == NO_ANSWER
+    assert out["no_answer"] == {"kind": kind, "text": "Here is why."}
+    assert out["follow_ups"] == ["What is lift?"]          # the one with a digit is dropped
+
+
+@pytest.mark.parametrize("raw", [LLMFailure("timeout"), "not json", '{"type": "other", "reply": "x"}',
+                                 '{"type": "question", "reply": "Stall speed is 48 knots."}'])
+def test_no_answer_has_a_fixed_explanation_when_the_reply_is_unusable(raw):
+    out, _, _ = run("something", llm=FakeLLM(smalltalk=raw), retrieve=FakeRetrieve({"results": [], "reason": NO_ANSWER}))
+    assert out["no_answer"] == {"kind": "question", "text": chat.NO_ANSWER_TEXT["question"]} and out["follow_ups"] == []
+
+
+def test_off_topic_message_that_matched_figures_strongly_shows_no_figure():
+    raw = '{"type": "off_topic", "reply": "I only answer from the handbooks.", "suggestions": []}'
+    out, _, _ = run("best pizza", llm=FakeLLM(smalltalk=raw))
+    assert out["answer"]["mode"] == "no_answer" and out["results"] == [] and out["no_answer"]["kind"] == "off_topic"
 
 
 # ---- the route (backend/app.py) ----

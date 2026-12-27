@@ -81,6 +81,7 @@
 .toast-good { border-left-color: var(--good); }
 .toast-error { border-left-color: var(--danger); }
 .toast-close { width: 28px; height: 28px; flex: none; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: var(--cur-link); }
+@media (pointer: coarse) { .toast-close { width: 44px; height: 44px; margin: -6px -6px -6px 0; } }
 .toast-close:hover { background: var(--hover-wash); color: var(--ink); }
 @media (max-width: 899px) { .toasts { bottom: 116px; align-items: stretch; } .toast { max-width: none; } }
 

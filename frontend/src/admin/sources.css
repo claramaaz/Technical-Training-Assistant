@@ -86,3 +86,5 @@
   .src-cover { height: 112px; padding: 10px 6px; }
   .src-title { flex-direction: column; }
 }
+@media (max-width: 520px) { .src-actions .btn { flex: 1; } }
+@media (pointer: coarse) { .src-job-more summary { padding: 12px 0; } .src-job-more { margin-top: 0; } }

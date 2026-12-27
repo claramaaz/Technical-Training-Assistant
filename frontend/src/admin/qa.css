@@ -97,3 +97,16 @@
   .qa-head { flex-wrap: wrap; justify-content: space-between; }
   .qa-head-text { order: 1; flex-basis: 100%; }
 }
+@media (max-width: 520px) {
+  .qa-foot { flex-wrap: nowrap; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  .qa-foot .btn { padding: 8px 10px; white-space: nowrap; }
+  .qa-foot-note, .qa-foot-long { display: none; }
+}
+@media (pointer: coarse) {
+  .qa-select { min-height: 44px; font-size: 16px; } /* 16px: iOS does not zoom into the field */
+  .qa-info .field textarea, .qa-info .field input { font-size: 16px; }
+  .qa-step { width: 44px; height: 44px; }
+  .btn-text.qa-more { min-height: 0; padding: 6px 0; }
+  .qa-sheet figcaption a { margin: -10px 0; padding: 10px 0 10px 10px; }
+  .qa-history summary { padding: 12px 0; }
+}

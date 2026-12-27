@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import LazyImage from "../LazyImage.jsx";
 import Skeleton from "../Skeleton.jsx";
@@ -43,6 +43,14 @@ export default function QaQueue({ page, arg, onSessionExpired }) {
   const request = useRef(0);
   const moved = useRef(false);                           // the admin chose or finished an item: move the focus to it
 
+  const listPlace = useRef(0);                           // small screen: where the list was scrolled to
+
+  // On a small screen the review takes the place of the list: each figure starts at its top, and going
+  // back finds the list where it was left.
+  useLayoutEffect(() => {
+    if (!wide()) window.scrollTo(0, selected ? 0 : listPlace.current);
+  }, [selected]);
+
   // choose(items, current) -> the figure to show once the list has arrived
   const load = useCallback((choose) => {
     const mine = ++request.current;
@@ -71,12 +79,14 @@ export default function QaQueue({ page, arg, onSessionExpired }) {
 
   function open(id) {
     linked.current = null;
+    if (!selected) listPlace.current = window.scrollY;
     moved.current = true;
     setSelected(id);
   }
 
   function filter(change) {
     linked.current = null;
+    listPlace.current = 0;
     setFilters({ ...filters, ...change });
   }
 
@@ -341,7 +351,7 @@ function Review({ figureId, position, focus, onPrevious, onNext, onBack, onChang
               </button>
               <button key="correct" type="button" className="btn btn-quiet" disabled={busy} onClick={startEdit}>Correct it</button>
               <button key="remove" type="button" className="btn btn-quiet qa-danger" disabled={busy} onClick={() => setRemoving(true)}>
-                Remove from answers
+                Remove<span className="qa-foot-long"> from answers</span>
               </button>
               <span className="qa-foot-note">Learners keep seeing it until you correct or remove it.</span>
             </>

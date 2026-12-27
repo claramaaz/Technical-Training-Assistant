@@ -32,3 +32,9 @@
 .doc-meta { color: var(--muted); font-size: 13px; }
 .doc-buttons, .doc-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .doc-yes { color: var(--danger); }
+@media (max-width: 520px) {
+  .documents { padding-top: 16px; }
+  .doc-create form input { flex-basis: 100%; }
+  .doc-create form .btn { flex: 1; }
+}
+@media (pointer: coarse) { .doc-back { padding: 10px 10px 10px 0; margin-bottom: 0; } .doc-buttons .btn-text, .doc-confirm .btn-text { padding: 6px 12px; } }

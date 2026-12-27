@@ -10,6 +10,8 @@ import "./chat.css";
 
 const MAX_LENGTH = 500;         // same limit as the server (POST /chat)
 const COUNT_FROM = 400;         // from here the number of characters left is shown
+// A mouse and keyboard. On a phone, focusing the question box would open the keyboard over the answer.
+const typing = () => window.matchMedia("(pointer: fine)").matches;
 const HISTORY_TURNS = 3;        // the server keeps the last 3 questions and answers (chat.py)
 const EXAMPLES = [
   "What are the four forces acting on an airplane in flight?",
@@ -27,7 +29,9 @@ const EXAMPLES = [
 // visible: false while the user looks at another page. The chat stays mounted, so a running question
 // goes on and its answer is announced in a toast. Loading the page or coming back to it opens a NEW
 // chat, unless a question is still running or the toast was used; the earlier chats are in the list.
-export default function ChatPage({ visible = true, onSessionExpired }) {
+//
+// actions: the place in the header for the buttons of the chat on a small screen (TopNav.jsx).
+export default function ChatPage({ visible = true, actions, onSessionExpired }) {
   const [turns, setTurns] = useState([]); // { id, message, status: loading | done | stopped | error, data?, error? }
   const [draft, setDraft] = useState("");
   const [empty, setEmpty] = useState(false);
@@ -80,7 +84,7 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
 
   useEffect(() => {
     // With a mouse and keyboard, start typing at once. Not on a phone: the keyboard would open.
-    if (visible && window.matchMedia("(pointer: fine)").matches) inputRef.current?.focus({ preventScroll: true });
+    if (visible && typing()) inputRef.current?.focus({ preventScroll: true });
   }, [visible]);
 
   useEffect(() => () => requests.current.forEach((r) => r.abort()), []); // logged out: drop the running questions
@@ -158,6 +162,7 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
     const earlier = turns;
     setTurns([...earlier, { id, message, status: "loading" }]);
     setDraft("");
+    if (!typing()) inputRef.current?.blur(); // closes the keyboard, which would cover the answer
     const request = new AbortController();
     requests.current.set(id, request);
     try {
@@ -189,7 +194,7 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
     } finally {
       requests.current.delete(id);
     }
-    if (visibleRef.current && chatIdRef.current === chat) inputRef.current?.focus({ preventScroll: true });
+    if (typing() && visibleRef.current && chatIdRef.current === chat) inputRef.current?.focus({ preventScroll: true });
   }
 
   // Only when the user is looking at another page or another chat.
@@ -209,7 +214,7 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
   function newChat() {
     startNewChat();
     setDraft("");
-    inputRef.current?.focus({ preventScroll: true });
+    if (typing()) inputRef.current?.focus({ preventScroll: true });
   }
 
   const openRef = useRef(openChat); // for a toast shown long ago: always the latest function
@@ -225,7 +230,7 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
 
   return (
     <div className="chat-layout">
-    <ChatHistory chats={chats} currentId={chatId} onOpen={openChat} onNew={newChat} onDelete={deleteChat} onRetry={loadChats} />
+    <ChatHistory actions={visible ? actions : null} chats={chats} currentId={chatId} onOpen={openChat} onNew={newChat} onDelete={deleteChat} onRetry={loadChats} />
     <div className={`chat ${turns.length === 0 && !opening ? "chat-new" : ""}`}>
       <div className="chat-scroll">
         {opening && turns.length === 0 ? (
@@ -286,7 +291,7 @@ export default function ChatPage({ visible = true, onSessionExpired }) {
             rows={1}
             maxLength={MAX_LENGTH}
             value={draft}
-            placeholder={turns.length ? "Ask a follow-up question" : "Ask a question about the handbooks"}
+            placeholder={turns.length ? "Ask a follow-up question" : "Ask about the handbooks"}
             onChange={(e) => {
               setDraft(e.target.value);
               if (empty) setEmpty(false);

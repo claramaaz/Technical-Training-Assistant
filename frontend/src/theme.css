@@ -105,6 +105,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html:has(dialog[open]) { overflow: hidden; } /* the page under a window does not scroll */
 body {
   margin: 0;
   font-family: var(--font);
@@ -144,7 +145,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 }
 .btn-text:hover { text-decoration: underline; background: none; }
 .btn-small { min-height: 34px; padding: 5px 12px; font-size: 14px; }
-@media (pointer: coarse) { .btn, .btn-small { min-height: 44px; } }
+@media (pointer: coarse) { .btn, .btn-small, .btn-text { min-height: 44px; } }
 
 /* Fields */
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink); }

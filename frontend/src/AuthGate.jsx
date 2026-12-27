@@ -126,19 +126,25 @@ function Shell({ route, session, onChange, onLogout, onLoggedOutEverywhere, onSe
     if (!inChat) window.scrollTo(0, 0); // a new page starts at its top; the chat keeps its own place
   }, [admin, inChat, route]);
 
+  // Where the chat puts its buttons in the header of a small screen (an element, once it is there).
+  const [actions, setActions] = useState(null);
+
+  const learnerLinks = [
+    { path: "/chat", title: "Chat", main: true, active: inChat, prefetch: prefetchChat },
+    { path: "/documents", title: "Documents", active: inDocuments },
+  ];
   const links = admin
     ? [
-        { path: "/chat", title: "Chat", main: true, active: inChat, prefetch: prefetchChat },
-        { path: "/documents", title: "Documents", active: inDocuments },
+        ...learnerLinks,
         ...ADMIN_PAGES.map((p) => ({
-          path: p.path, title: p.title, active: pageOf(route) === p, prefetch: () => { p.load?.().catch(() => {}); },
+          path: p.path, title: p.title, admin: true, active: pageOf(route) === p, prefetch: () => { p.load?.().catch(() => {}); },
         })),
       ]
     : [];
 
   return (
     <div className={`shell ${admin ? "shell-admin" : ""}`}>
-      <TopNav links={links} session={session} profile={{ active: inProfile, prefetch: () => { loadProfile().catch(() => {}); } }} />
+      <TopNav links={links} menu={admin ? links : learnerLinks} actionsRef={setActions} session={session} profile={{ active: inProfile, prefetch: () => { loadProfile().catch(() => {}); } }} />
       {!admin && adminRoute && (
         <p className="notice notice-error learner-note" role="alert">
           The admin pages are only for Admin accounts.
@@ -149,7 +155,7 @@ function Shell({ route, session, onChange, onLogout, onLoggedOutEverywhere, onSe
           <div hidden={!inChat}>
             <ErrorBoundary>
               <Suspense fallback={<div className="page-wait"><Skeleton rows={2} label="Opening the chat…" /></div>}>
-                <ChatPage visible={inChat} onSessionExpired={onSessionExpired} />
+                <ChatPage visible={inChat} actions={actions} onSessionExpired={onSessionExpired} />
               </Suspense>
             </ErrorBoundary>
           </div>

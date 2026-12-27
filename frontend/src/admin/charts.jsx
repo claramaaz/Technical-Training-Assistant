@@ -137,7 +137,7 @@ function Plot({ rows, scale, format, tip, behind, line, labels = 7, children }) 
             >
               {children(r, i, active === i)}
               {active === i && (
-                <span className={`an-tip ${i >= rows.length / 2 ? "an-tip-left" : ""}`} aria-hidden="true">
+                <span className={`an-tip ${i >= rows.length / 2 ? "an-tip-left" : ""}`} style={{ "--i": i, "--n": rows.length }} aria-hidden="true">
                   <strong>{r.name}</strong>
                   {tip(r).map((t) => (
                     <span key={t.label}>

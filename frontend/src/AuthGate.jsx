@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { ADMIN_PAGES } from "./admin/adminPages.js";
+import { ADMIN_PAGES, pageOf } from "./admin/adminPages.js";
 import ErrorBoundary from "./ErrorBoundary.jsx";
 import { LogoMark } from "./Logo.jsx";
 import Landing from "./public/Landing.jsx";
@@ -131,7 +131,7 @@ function Shell({ route, session, onChange, onLogout, onLoggedOutEverywhere, onSe
         { path: "/chat", title: "Chat", main: true, active: inChat, prefetch: prefetchChat },
         { path: "/documents", title: "Documents", active: inDocuments },
         ...ADMIN_PAGES.map((p) => ({
-          path: p.path, title: p.title, active: route === p.path, prefetch: () => { p.load?.().catch(() => {}); },
+          path: p.path, title: p.title, active: pageOf(route) === p, prefetch: () => { p.load?.().catch(() => {}); },
         })),
       ]
     : [];

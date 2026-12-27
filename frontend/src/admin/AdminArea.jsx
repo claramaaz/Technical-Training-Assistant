@@ -1,9 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import Skeleton from "../Skeleton.jsx";
-import { ADMIN_PAGES } from "./adminPages.js";
+import { ADMIN_PAGES, pageOf } from "./adminPages.js";
 import PageHead from "./PageHead.jsx";
 import "./admin.css";
-import "./qa.css";
 
 const PAGES = Object.fromEntries(ADMIN_PAGES.filter((p) => p.load).map((p) => [p.path, lazy(p.load)]));
 
@@ -38,14 +37,14 @@ export default function AdminArea({ route, onSessionExpired }) {
       </p>
     );
 
-  const page = ADMIN_PAGES.find((p) => p.path === route);
+  const page = pageOf(route);
   if (!page) return <p className="admin-status">This page does not exist. Choose a page in the menu.</p>;
   const Page = PAGES[page.path];
   if (!Page) return <AdminPage page={page} />;
   return (
     <Suspense fallback={<Waiting label={`Opening ${page.title}…`} />}>
       <div className="page-enter" key={page.path}>
-        <Page page={page} onSessionExpired={onSessionExpired} />
+        <Page page={page} arg={route.slice(page.path.length + 1)} onSessionExpired={onSessionExpired} />
       </div>
     </Suspense>
   );

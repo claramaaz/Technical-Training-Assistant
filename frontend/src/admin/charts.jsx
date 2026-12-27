@@ -12,8 +12,8 @@ import { useState } from "react";
 export function ChartPanel({ title, note, series, columns, rows, className = "", empty, children }) {
   const [asTable, setAsTable] = useState(false);
   return (
-    <section className={`an-panel ${className}`}>
-      <div className="an-panel-head">
+    <section className={`dash-panel ${className}`}>
+      <div className="dash-panel-head">
         <h2>{title}</h2>
         {!empty && (
           <button type="button" className="btn-text an-table-btn" aria-pressed={asTable} aria-label={`${title}: show as a table`} onClick={() => setAsTable(!asTable)}>

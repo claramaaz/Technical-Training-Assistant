@@ -1,45 +1,15 @@
 /* Analytics page: a dashboard that uses the width of the screen (Analytics.jsx, charts.jsx).
-   Series colours were checked for colour blindness and contrast on both card backgrounds; the pale
-   ones in light mode are why every chart has a legend and a table.
    This file can load before admin.css (the menu link preloads the page), so a rule that changes an
    admin.css class names both classes. */
-.admin-page.an-page {
-  --an-1: #257de0; --an-2: #00b894; --an-3: #f2a600; --an-4: #dc3c3d;
-  max-width: 1560px; padding: 12px 20px 32px;
-}
-:root[data-theme="dark"] .an-page { --an-1: #338ced; --an-2: #00a888; --an-3: #d28e05; --an-4: #dc3c3d; }
-
-.an-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-bottom: 12px; }
-.an-head > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
-.an-head h1 { font-size: 24px; margin: 0; }
-.an-head p { margin: 0; font-size: 14px; color: var(--muted); }
 .an-period { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
 .segmented.an-presets { grid-template-columns: repeat(5, auto); }
 .an-custom { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
 .an-custom input { padding: 6px 8px; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); }
 
-/* The numbers: one strip, not six cards. */
-.an-numbers {
-  display: grid; grid-template-columns: repeat(6, 1fr); margin: 0 0 12px; overflow: hidden;
-  background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius);
-}
-.an-number { padding: 10px 16px; box-shadow: -1px -1px 0 var(--line-soft); }
-.an-number dt { font-size: 13px; color: var(--muted); font-weight: 600; }
-.an-number dd { margin: 0; }
-.an-value { font-size: 26px; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--navy); }
-.an-change { font-size: 12px; color: var(--muted); }
-.an-better { color: var(--good); }
-.an-worse { color: var(--danger); }
-
 .an-grid-page { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
-.an-panel {
-  grid-column: span 3; min-width: 0; display: flex; flex-direction: column; padding: 12px 14px;
-  background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius);
-}
-.an-half { grid-column: span 6; }
-.an-one-day .an-panel:not(.an-half) { grid-column: span 4; }
-.an-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.an-panel-head h2 { font-size: 15px; margin: 0; }
+.an-grid-page > .dash-panel { grid-column: span 3; }
+.an-grid-page > .dash-panel.an-half { grid-column: span 6; }
+.an-one-day.an-grid-page > .dash-panel:not(.an-half) { grid-column: span 4; }
 .an-table-btn { padding: 2px 4px; font-size: 13px; }
 .an-none { margin: auto 0; padding: 12px 0; font-size: 14px; color: var(--muted); }
 
@@ -95,7 +65,7 @@
 .an-table .table th { position: sticky; top: 0; background: var(--surface); }
 
 .an-review { margin-top: 12px; }
-.an-review .an-panel-head { flex-wrap: wrap; margin-bottom: 4px; }
+.an-review .dash-panel-head { flex-wrap: wrap; margin-bottom: 4px; }
 .segmented.an-tabs { grid-template-columns: repeat(3, auto); }
 .segmented.an-tabs button { padding: 5px 12px; font-size: 13px; }
 .an-list { max-height: 340px; overflow: auto; font-size: 14px; }
@@ -103,17 +73,10 @@
 .an-list .q-row { padding: 8px 4px; }
 
 @media (max-width: 1179px) {
-  .an-panel, .an-one-day .an-panel:not(.an-half) { grid-column: span 6; }
+  .an-grid-page > .dash-panel, .an-one-day.an-grid-page > .dash-panel:not(.an-half) { grid-column: span 6; }
 }
 @media (max-width: 759px) {
-  .admin-page.an-page { padding: 12px 12px 32px; }
-  .an-numbers { grid-template-columns: repeat(3, 1fr); }
-  .an-number { padding: 8px 10px; }
-  .an-value { font-size: 22px; }
-  .an-panel, .an-half, .an-one-day .an-panel:not(.an-half) { grid-column: 1 / -1; }
+  .an-grid-page > .dash-panel, .an-grid-page > .dash-panel.an-half, .an-one-day.an-grid-page > .dash-panel:not(.an-half) { grid-column: 1 / -1; }
   .an-period, .segmented.an-presets, .segmented.an-tabs { width: 100%; }
   .segmented.an-presets button, .segmented.an-tabs button { padding: 8px 4px; }
-}
-@media (max-width: 420px) {
-  .an-numbers { grid-template-columns: repeat(2, 1fr); }
 }

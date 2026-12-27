@@ -22,20 +22,20 @@ const PRESETS = [
 
 // Colours follow the meaning everywhere on the page (analytics.css).
 const OUTCOMES = [
-  { key: "answered", label: "Answered", color: "var(--an-1)" },
-  { key: "low_confidence", label: "Low confidence", color: "var(--an-2)" },
-  { key: "no_answer", label: "No answer", color: "var(--an-3)" },
-  { key: "errors", label: "Failed", color: "var(--an-4)" },
+  { key: "answered", label: "Answered", color: "var(--c-1)" },
+  { key: "low_confidence", label: "Low confidence", color: "var(--c-2)" },
+  { key: "no_answer", label: "No answer", color: "var(--c-3)" },
+  { key: "errors", label: "Failed", color: "var(--c-4)" },
 ];
 const SPEEDS = [
-  { key: "p50_ms", label: "Median", color: "var(--an-1)" },
-  { key: "p95_ms", label: "95% are under", color: "var(--an-3)" },
+  { key: "p50_ms", label: "Median", color: "var(--c-1)" },
+  { key: "p95_ms", label: "95% are under", color: "var(--c-3)" },
 ];
 const RATINGS = [
-  { key: "good", label: "Good", color: "var(--an-1)" },
-  { key: "bad", label: "Bad", color: "var(--an-4)" },
+  { key: "good", label: "Good", color: "var(--c-1)" },
+  { key: "bad", label: "Bad", color: "var(--c-4)" },
 ];
-const ONE = [{ key: "questions", label: "Questions", color: "var(--an-1)" }];
+const ONE = [{ key: "questions", label: "Questions", color: "var(--c-1)" }];
 const MODES = [
   { key: "llm", name: "Written answer" },
   { key: "extractive", name: "Quoted passages" },
@@ -73,8 +73,8 @@ export default function Analytics({ page, onSessionExpired }) {
 
   const data = state.data;
   return (
-    <section className="admin-page an-page">
-      <header className="an-head">
+    <section className="admin-page dash-page">
+      <header className="dash-head">
         <div>
           <h1>{page.title}</h1>
           <p>{formatDay(period.from)}{period.from !== period.to && ` to ${formatDay(period.to)}`} (UTC)</p>
@@ -133,7 +133,7 @@ function Numbers({ data }) {
   const points = (now, then) => (known ? { diff: Math.round((now - then) * 100), unit: " pts" } : null);
 
   return (
-    <dl className="an-numbers stagger">
+    <dl className="dash-numbers stagger">
       <Stat label="Questions" value={t.questions} change={known ? { diff: t.questions - before.totals.questions, unit: "" } : null} />
       <Stat label="Answered" value={share(t.answered + t.low_confidence, t.questions)} change={points(answered(data), answered(before))} better="up" />
       <Stat label="No answer" value={share(t.no_answer, t.questions)} change={points(data.no_answer_rate, before.no_answer_rate)} better="down" />
@@ -159,13 +159,13 @@ function Stat({ label, value, change, better, note }) {
   if (change) {
     const { diff, unit } = change;
     text = diff === 0 ? "Same as before" : `${diff > 0 ? "▲" : "▼"} ${Math.abs(diff)}${unit === " pts" && Math.abs(diff) === 1 ? " pt" : unit} vs before`;
-    if (diff !== 0 && better) tone = (diff > 0) === (better === "up") ? "an-better" : "an-worse";
+    if (diff !== 0 && better) tone = (diff > 0) === (better === "up") ? "dash-better" : "dash-worse";
   }
   return (
-    <div className="an-number" title="Compared with the period of the same length just before">
+    <div className="dash-number" title="Compared with the period of the same length just before">
       <dt>{label}</dt>
-      <dd className="an-value">{value}</dd>
-      <dd className={`an-change ${tone}`}>{text}</dd>
+      <dd className="dash-value">{value}</dd>
+      <dd className={`dash-change ${tone}`}>{text}</dd>
     </div>
   );
 }
@@ -189,7 +189,7 @@ function Charts({ data }) {
       ...b, key: i, label: to ? `${from}–${to}` : `${from}+`, name: to ? `${from} to ${to} seconds` : `${from} seconds or more`,
     };
   });
-  const modes = MODES.map((m) => ({ ...m, value: data.by_mode[m.key] || 0, color: "var(--an-1)" })).filter((m) => m.value > 0)
+  const modes = MODES.map((m) => ({ ...m, value: data.by_mode[m.key] || 0, color: "var(--c-1)" })).filter((m) => m.value > 0)
     .sort((a, b) => b.value - a.value);
   const rated = data.ratings.good + data.ratings.bad;
   const questions = data.totals.questions;
@@ -233,8 +233,8 @@ function Review({ data }) {
   // Until the admin chooses, the first list that has something in it.
   const tab = tabs.find((t) => t.key === chosen) || tabs.find((t) => t.total > 0) || tabs[0];
   return (
-    <section className="an-panel an-review">
-      <div className="an-panel-head">
+    <section className="dash-panel an-review">
+      <div className="dash-panel-head">
         <h2>Questions to review</h2>
         <div className="segmented an-tabs" role="group" aria-label="List">
           {tabs.map((t) => (

@@ -70,6 +70,7 @@ def test_when_the_text_is_given_to_the_chat(monkeypatch, found, score, used):
     monkeypatch.setattr(retrieval, "retrieve", lambda q, k: found)
     monkeypatch.setattr(retrieval, "text_sources", lambda q: [dict(TEXT, score=score)])
     monkeypatch.setattr(retrieval, "figure_score_like_text", lambda q, ids: 0.8)
+    monkeypatch.setattr(retrieval, "named_sections", lambda q: set())
     text = retrieval.retrieve_with_text("What is lift?").get("text")
     assert text == used if used is None else [t["caption"] for t in text] == used
 
@@ -118,6 +119,7 @@ def test_only_a_clearly_good_text_is_offered_after_a_good_figure_match(monkeypat
     monkeypatch.setattr(retrieval, "retrieve", lambda q, k: {"results": [FIGURE], "reason": None, "confidence": "high"})
     monkeypatch.setattr(retrieval, "text_sources", lambda q: [dict(TEXT, score=score)])
     monkeypatch.setattr(retrieval, "figure_score_like_text", lambda q, ids: 0.7)
+    monkeypatch.setattr(retrieval, "named_sections", lambda q: set())
     assert [t["caption"] for t in retrieval.retrieve_with_text("What is lift?")["more_text"]()] == given
 
 
@@ -126,6 +128,39 @@ def test_only_a_clearly_good_text_is_offered_after_a_good_figure_match(monkeypat
     (["Forces", "Lift"], "5", "Lift"), (["Privileges:"], "1", "Privileges:"), (["Lift"], "G", "Glossary, Lift"), ([], "1", "Handbook text")])
 def test_a_text_passage_says_what_it_is_about(headings, chapter, heading):
     assert retrieval._heading(headings, chapter) == heading
+
+
+@pytest.mark.parametrize("passage, figure_score, given", [
+    ("Night flying is different.", 0.75, "text"), ("A sport pilot's certificate.", 0.75, "more_text"),
+    ("Night flying is different.", 0.80, "more_text")])
+def test_the_section_named_in_the_question_comes_first_and_once(monkeypatch, passage, figure_score, given):
+    """At once when no figure mentions the section and a text (0.77) is nearer than the figures, else only after
+    the figures gave no answer."""
+    named = dict(TEXT, id=TEXT["id"] + 1, caption="Sport Pilot, Privileges", score=0.5)
+    figure = dict(FIGURE, passage=passage)
+    monkeypatch.setattr(retrieval, "retrieve", lambda q, k: {"results": [figure], "reason": None, "confidence": "high"})
+    monkeypatch.setattr(retrieval, "named_sections", lambda q: {"sport pilot"})
+    monkeypatch.setattr(retrieval, "text_sources", lambda q: [dict(TEXT), dict(named)])
+    monkeypatch.setattr(retrieval, "figure_score_like_text", lambda q, ids: figure_score)
+    monkeypatch.setattr(retrieval, "named_text_sources", lambda q: [named])
+    found = retrieval.retrieve_with_text("Can a sport pilot fly at night?")
+    assert ("text" in found) == (given == "text") and ("more_text" in found) == (given == "more_text")
+    texts = found["text"] if given == "text" else found["more_text"]()
+    assert [t["caption"] for t in texts] == ["Sport Pilot, Privileges", "Lift"]
+
+
+def test_real_handbooks_find_the_named_section():
+    try:
+        with retrieval.connect(retrieval.connection_string()) as conn:
+            if not conn.execute("SELECT count(*) FROM searchable_chunks WHERE 'Sport Pilot' = ANY(heading_path)").fetchone()[0]:
+                pytest.skip("no handbook in the database")
+    except (retrieval.psycopg.OperationalError, SystemExit):
+        pytest.skip("PostgreSQL is not running")
+    assert retrieval.named_sections("Can a SPORT pilot fly at night?") == {"sport pilot"}
+    found = retrieval.named_text_sources("Can a SPORT pilot fly at night?")
+    assert {t["caption"] for t in found} == {"Sport Pilot", "Sport Pilot, Privileges", "Sport Pilot, Limitations"}
+    assert retrieval.named_text_sources("Can the pilot fly at night?") == []      # "The Pilot" is a heading of one word
+    assert retrieval.named_text_sources("Is transport pilotage taught?") == []    # whole words only
 
 
 def test_real_handbooks_define_lift(monkeypatch):

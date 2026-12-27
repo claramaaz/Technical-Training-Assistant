@@ -8,6 +8,13 @@ import Rating from "./Rating.jsx";
 import Skeleton from "../Skeleton.jsx";
 
 export const NO_ANSWER = "No adequate answer was found in the handbooks.";
+// Why there is no answer (chat.py, guard); the text under it says what to do instead.
+const NO_ANSWER_TITLE = {
+  question: NO_ANSWER,
+  off_topic: "That is outside the FAA handbooks.",
+  operational: "I can't decide that for a real flight.",
+  manipulation: "I can only help with the FAA handbooks.",
+};
 // FR-002 / brief section 12: a weak match is shown, but never presented as a sure one.
 const LOW_CONFIDENCE = "This answer may not match your question well. Check the source before relying on it.";
 
@@ -59,9 +66,10 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
     return (
       <Assistant>
         <div className="no-answer" role="alert">
-          <strong>{NO_ANSWER}</strong>
-          <p>Try other words, or ask about a topic covered by the FAA handbooks.</p>
+          <strong>{NO_ANSWER_TITLE[data.no_answer?.kind] || NO_ANSWER}</strong>
+          <p>{data.no_answer?.text || "Try other words, or ask about a topic covered by the FAA handbooks."}</p>
         </div>
+        <FollowUps title="You could ask" questions={data.follow_ups} onAsk={onAsk} busy={busy} />
         <Rating queryId={data.query_id} onSessionExpired={onSessionExpired} />
       </Assistant>
     );
@@ -101,22 +109,27 @@ export default function AssistantTurn({ turn, onOpenSource, onAsk, busy, onRetry
         </div>
       )}
 
-      {data.follow_ups?.length > 0 && (
-        <div className="follow-ups">
-          <p className="follow-ups-title">Ask next</p>
-          <ul>
-            {data.follow_ups.map((q) => (
-              <li key={q}>
-                <button type="button" className="follow-up" onClick={() => onAsk(q)} disabled={busy}>
-                  {q}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <FollowUps title="Ask next" questions={data.follow_ups} onAsk={onAsk} busy={busy} />
       <Rating queryId={data.query_id} onSessionExpired={onSessionExpired} />
     </Assistant>
+  );
+}
+
+function FollowUps({ title, questions, onAsk, busy }) {
+  if (!questions?.length) return null;
+  return (
+    <div className="follow-ups">
+      <p className="follow-ups-title">{title}</p>
+      <ul>
+        {questions.map((q) => (
+          <li key={q}>
+            <button type="button" className="follow-up" onClick={() => onAsk(q)} disabled={busy}>
+              {q}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

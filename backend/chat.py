@@ -34,6 +34,9 @@ When no figure is a clearly good match, the LLM also gets the nearest handbook T
 only ever shown when a sentence of the LLM cites it: without the LLM, the answer is what it was without them.
 The figures cited by the answer are moved first (cited: true), so the page shows the figure the
 explanation is about in large.
+A figure can also match well and be about something else ("What are the privileges of a sport pilot?" finds the
+figure of a private pilot). So when no valid sentence comes from the figures of a good match, the LLM is asked
+once more with the nearest handbook text (found["more_text"]) before anything is quoted.
 
 The history is sent by the browser, so it is treated as data: it is JSON-encoded in the user
 message, never put in the system prompt, and it is never used as a source of facts.
@@ -83,7 +86,7 @@ SMALLTALK_START = re.compile(
     r"got it|bonjour|salut|bonsoir|merci|salam|marhaba)\b", re.IGNORECASE)
 
 
-SAYS_NOT_FOUND = re.compile(r"(?:none of )?(?:the |these )?(?:provided |given |available )*passages? (?:do|does|did|contain|provide|mention)"
+SAYS_NOT_FOUND = re.compile(r"(?:none of )?(?:the |these )?(?:provided |given |available )*passages? (?:provided |given |available |above )?(?:do|does|did|contain|provide|mention)"
                             r"(?: not|n't| no\b)", re.I)
 
 
@@ -245,9 +248,8 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
                     follow_ups=check()["suggestions"])
         return done({"mode": "no_answer", "sentences": [], "fallback_reason": why}, [], NO_ANSWER)
 
-    if not results and not texts:
-        return unanswered(None)
-    try:
+    def ask(texts):
+        """(LLM reply, its sentences, the valid ones) from the figures and these handbook texts."""
         # Texts too: short numbers instead of the ids, the LLM sometimes miscopies the long id of a text passage.
         shown = [dict(r, id=i) for i, r in enumerate(texts + results, 1)] if texts else results
         ids = {A.passage_id(n): A.passage_id(r) for n, r in zip(shown, texts + results)}
@@ -257,16 +259,29 @@ def chat_turn(message, history, k=5, llm=None, settings=None, retrieve_fn=None):
         if texts:
             sentences = [{"text": MARKER.sub("", s["text"]).strip(), "citations": [ids.get(c, -1) for c in s["citations"]]}
                          for s in sentences]
+        return content, sentences, A.keep_valid(sentences, results + texts)
+
+    if not results and not texts:
+        return unanswered(None)
+    try:
+        content, sentences, kept = ask(texts)
     except A.LLMFailure as failure:
         if not results:
             return unanswered(str(failure))
         return done(A.extractive_answer(results, str(failure)), results, reason)
+    more = found["more_text"]() if not kept and found.get("more_text") else []
+    if more:
+        try:
+            second = ask(more)
+        except A.LLMFailure:
+            second = None                       # the first reply decides, as without the text
+        if second and second[2]:
+            (content, sentences, kept), texts = second, more
     if not sentences and check()["type"] != "question":   # no passage is about it: not a handbook question
         return unanswered("llm_refused_" + check()["type"])
     if not sentences and found.get("confidence") != "high" and (texts or found.get("confidence") == "low"):
         # FR-002 / UC-02 A1: the LLM found no passage about the question on a weak match.
         return unanswered("llm_refused_low_confidence")
-    kept = A.keep_valid(sentences, results + texts)
     if not kept and not results:
         return unanswered("no_valid_sentences")
     if not kept:

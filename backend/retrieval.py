@@ -524,6 +524,18 @@ TEXT_SQL = """
     LIMIT %(k)s"""
 
 
+def _heading(headings, chapter):
+    """What a text passage is about. A heading such as "Privileges:" exists for every pilot certificate and
+    says nothing alone, so its parent comes first: "Sport Pilot, Privileges"."""
+    if not headings:
+        return "Handbook text"
+    if chapter == "G":
+        return f"Glossary, {headings[-1]}"
+    if headings[-1].endswith(":") and len(headings) > 1:
+        return f"{headings[-2].rstrip(':')}, {headings[-1].rstrip(':')}"
+    return headings[-1]
+
+
 def text_sources(query, k=TEXT_PASSAGES, index=None):
     """The handbook passages nearest to the question, in the shape of a retrieve() result with
     kind "text": no figure, the heading as caption."""
@@ -534,9 +546,8 @@ def text_sources(query, k=TEXT_PASSAGES, index=None):
     for cid, headings, chapter, text, pages, handbook_id, handbook, score, page_image, source_url, pdf_page in rows:
         if score < TEXT_THRESHOLD:
             continue
-        heading = f"Glossary, {headings[-1]}" if chapter == "G" and headings else headings[-1] if headings else "Handbook text"
         out.append({
-            "id": TEXT_ID + cid, "kind": "text", "figure_id": None, "caption": heading, "passage": text,
+            "id": TEXT_ID + cid, "kind": "text", "figure_id": None, "caption": _heading(headings, chapter), "passage": text,
             "handbook_id": handbook_id, "handbook": handbook, "score": float(score),
             "printed_page": pages[0] if len(pages) == 1 else f"{pages[0]} to {pages[-1]}" if pages else "not numbered",
             "image_url": None, "thumbnail_url": None,
@@ -547,11 +558,13 @@ def text_sources(query, k=TEXT_PASSAGES, index=None):
 
 
 def retrieve_with_text(query, k=5):
-    """retrieve(), plus "text" = text_sources() when no figure is a clearly good match. The figures, the
-    reason and the confidence are those of retrieve(): /search and the evaluation do not change."""
+    """retrieve(), plus "text" = text_sources() when no figure is a clearly good match. With a good match,
+    "more_text" is a function that returns the clearly good texts: the chat calls it only when the figures gave
+    no answer. The figures, the reason and the confidence are those of retrieve(): /search and the evaluation
+    do not change."""
     found = retrieve(query, k)
     if found.get("confidence") == "high":
-        return found
+        return dict(found, more_text=lambda: [t for t in text_sources(query) if t["score"] >= LOW_CONFIDENCE_BELOW])
     # Figures found, but a weak match: a weak text next to them made two symptom answers worse (Q031,
     # Q032), so only a clearly good text is added.
     least = LOW_CONFIDENCE_BELOW if found["results"] else TEXT_THRESHOLD

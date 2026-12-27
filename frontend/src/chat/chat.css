@@ -44,7 +44,7 @@
   padding: 0 7px; margin: 0 1px; border: 1px solid var(--line-tint); border-radius: 999px;
   background: var(--navy-tint); color: var(--navy);
   font-size: 12px; font-weight: 600; line-height: 1.6; font-variant-numeric: tabular-nums;
-  cursor: pointer; white-space: nowrap;
+  cursor: var(--cur-link); white-space: nowrap;
 }
 .cite { transition: border-color 0.18s, background-color 0.18s; }
 .cite:hover { border-color: var(--navy-2); background: var(--pill); }
@@ -70,13 +70,13 @@
 .plate-image .plate-placeholder { min-height: 260px; }
 
 .others-toggle {
-  background: none; border: 0; padding: 4px 0; cursor: pointer;
+  background: none; border: 0; padding: 4px 0; cursor: var(--cur-link);
   font-size: 15px; font-weight: 600; color: var(--navy);
 }
 .others-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .other {
   width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left;
-  padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); cursor: pointer;
+  padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); cursor: var(--cur-link);
 }
 .other:hover { border-color: var(--line-strong); }
 .other img, .other .img-failed { flex: none; width: 88px; height: 66px; object-fit: contain; background: var(--paper); border-radius: 4px; }
@@ -88,11 +88,11 @@
 .follow-ups ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .follow-up {
   text-align: left; padding: 8px 14px; border: 1px solid var(--line); border-radius: 18px;
-  background: var(--glass); color: var(--navy); font-size: 15px; cursor: pointer;
+  background: var(--glass); color: var(--navy); font-size: 15px; cursor: var(--cur-link);
   transition: border-color 0.18s, background-color 0.18s, transform 0.18s var(--ease);
 }
 .follow-up:hover:not(:disabled) { border-color: var(--navy-2); background: var(--navy-tint); transform: translateX(3px); }
-.follow-up:disabled { opacity: 0.55; cursor: default; }
+.follow-up:disabled { opacity: 0.55; cursor: var(--cur); }
 
 .rating { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; color: var(--muted); }
 .rating-q { margin-right: 4px; }
@@ -100,7 +100,7 @@
 .rating-btn {
   display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px;
   border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink);
-  font-size: 14px; cursor: pointer;
+  font-size: 14px; cursor: var(--cur-link);
 }
 .rating-btn { transition: border-color 0.18s, background-color 0.18s; }
 .rating-btn:hover { border-color: var(--line-strong); }
@@ -130,7 +130,7 @@
 }
 .send {
   flex: none; width: 40px; height: 40px; border: 0; border-radius: 10px;
-  background: var(--primary); color: var(--on-primary); display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: var(--primary); color: var(--on-primary); display: flex; align-items: center; justify-content: center; cursor: var(--cur-link);
 }
 .send { opacity: 0.55; transition: opacity 0.2s, background-color 0.18s, transform 0.18s var(--ease); }
 .send:hover { background: var(--primary-hover); }
@@ -159,7 +159,7 @@
 .source-head .plate-source { margin: 0; }
 .source-close {
   flex: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--surface); font-size: 24px; line-height: 1; cursor: pointer; color: var(--navy);
+  background: var(--surface); font-size: 24px; line-height: 1; cursor: var(--cur-link); color: var(--navy);
 }
 .source-body { flex: 1; overflow: auto; padding: 16px; display: grid; gap: 20px; background: var(--grey); }
 .source-col h3 { font-size: 14px; color: var(--muted); margin: 0 0 8px; font-weight: 600; }

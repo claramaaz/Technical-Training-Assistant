@@ -14,13 +14,14 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import account, analytics, auth, coverage, embedding, flags, ingest_jobs, qa, ratings, retrieval
+from backend import account, analytics, auth, conversations, coverage, embedding, flags, ingest_jobs, qa, ratings, retrieval
 from backend.answer import generate_answer
 from backend.chat import chat_turn
 from backend.query_log import elapsed_ms, log_query
@@ -69,6 +70,7 @@ async def lifespan(app):
 
 app = FastAPI(title="Technical Training Assistant", lifespan=lifespan)
 app.include_router(account.router)   # profile, password, two-step login
+app.include_router(conversations.router)   # saved chats
 
 # JS and CSS files of the build. Mounted only if the build exists, so the API still starts without it.
 if (DIST / "assets").is_dir():
@@ -209,15 +211,18 @@ class ChatBody(BaseModel):
     message: str = Field(min_length=1, max_length=500)
     history: list[ChatMessage] = Field(default_factory=list, max_length=20)  # earlier turns, oldest first
     k: int = Field(5, ge=1, le=20)
+    conversation_id: UUID | None = None    # the saved chat this message belongs to; None = not saved
 
 
-@app.post("/chat", dependencies=[Depends(auth.current_user)])
-def chat(body: ChatBody):
+@app.post("/chat")
+def chat(body: ChatBody, user=Depends(auth.current_user)):
     # P7-51 (supervisor, 13 Nov 2026): cumulative RAG chat. The browser sends the conversation so far
     # with every message, so follow-up questions work. See backend/chat.py for the 4 steps.
     message = body.message.strip()
     if not message:
         raise HTTPException(status_code=422, detail="message must not be blank")
+    if body.conversation_id and not conversations.begin(body.conversation_id, user["id"], message):
+        raise HTTPException(status_code=404, detail="This chat no longer exists.")
     start = time.perf_counter()
     try:
         turn = chat_turn(message, [m.model_dump() for m in body.history], body.k)
@@ -232,6 +237,8 @@ def chat(body: ChatBody):
     turn["query_id"] = log_query("chat", message, elapsed_ms(start), found=found,
                                  answer_mode=turn["answer"]["mode"],
                                  rewritten_query=turn["question"] if turn["question"] != message else None)
+    if body.conversation_id:
+        turn["saved"] = conversations.save_turn(body.conversation_id, message, turn)
     return turn
 
 

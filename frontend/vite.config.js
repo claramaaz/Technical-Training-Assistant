@@ -16,7 +16,7 @@ export default defineConfig({
       "/me": backend,
       "/password": backend,
       "/flags": backend,
-      "/chat": backend,
+      "/chat": backend,   // and /chats
       "/ratings": backend,
       "/admin": backend,
     },

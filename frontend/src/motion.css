@@ -39,8 +39,9 @@
 .sk-line { height: 14px; }
 .sk-stack { display: flex; flex-direction: column; gap: 10px; }
 .sk-row { height: 92px; border-radius: var(--radius); }
-.sk-tile { height: 104px; border-radius: var(--radius); }
-.sk-panel { height: 240px; margin-top: 16px; border-radius: var(--radius); }
+.sk-strip { height: 86px; border-radius: var(--radius); }
+.sk-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; margin-top: 12px; }
+.sk-panel { height: 250px; border-radius: var(--radius); }
 .sk-plate { height: 260px; border-radius: var(--radius); }
 
 /* Images (LazyImage.jsx) */

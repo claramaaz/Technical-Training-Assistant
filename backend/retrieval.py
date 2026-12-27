@@ -38,6 +38,7 @@ import contextvars
 import json
 import logging
 import os
+import re
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
@@ -528,6 +529,14 @@ TEXT_SQL = """
     ORDER BY c.embedding <=> %(q)s, c.id
     LIMIT %(k)s"""
 
+# The sections whose heading (two words or more, without "the") is in the question, and their texts.
+NAMED_SECTIONS = """
+        FROM unnest(c.heading_path) h,
+             LATERAL (SELECT regexp_replace(btrim(regexp_replace(lower(h), '[^a-z0-9]+', ' ', 'g')), '^(the|a|an) ', '') AS name) n
+        WHERE n.name LIKE '%% %%' AND strpos(%(words)s, ' ' || n.name || ' ') > 0"""
+NAMED_SQL = f"SELECT DISTINCT s.name FROM searchable_chunks c, LATERAL (SELECT n.name {NAMED_SECTIONS}) s"
+NAMED_TEXT_SQL = TEXT_SQL.replace("    ORDER BY", f"    WHERE EXISTS (SELECT 1 {NAMED_SECTIONS})\n    ORDER BY")
+
 
 def _heading(headings, chapter):
     """What a text passage is about. A heading such as "Privileges:" exists for every pilot certificate and
@@ -544,12 +553,33 @@ def _heading(headings, chapter):
 def text_sources(query, k=TEXT_PASSAGES, index=None):
     """The handbook passages nearest to the question, in the shape of a retrieve() result with
     kind "text": no figure, the heading as caption."""
+    return _texts(TEXT_SQL, {"q": embed_local(query), "k": k}, index, TEXT_THRESHOLD)
+
+
+def _words(text):
+    """Lower-case words with one space around each, to look for whole phrases."""
+    return f" {re.sub('[^a-z0-9]+', ' ', text.lower()).strip()} "
+
+
+def named_sections(query, index=None):
+    """The handbook sections the question names: "Can a sport pilot fly at night?" -> {"sport pilot"}."""
+    with connect((index or load_index()).dsn) as conn:
+        return {name for (name,) in conn.execute(NAMED_SQL, {"words": _words(query)})}
+
+
+def named_text_sources(query, k=TEXT_PASSAGES, index=None):
+    """The nearest passages of the handbook sections the question names, whatever their score: "Can a sport pilot
+    fly at night?" is nearer to every text about night than to the "Sport Pilot" section that answers it."""
+    return _texts(NAMED_TEXT_SQL, {"q": embed_local(query), "k": k, "words": _words(query)}, index)
+
+
+def _texts(sql, params, index=None, least=-1.0):
     index = index or load_index()
     with connect(index.dsn) as conn:
-        rows = conn.execute(TEXT_SQL, {"q": embed_local(query), "k": k}).fetchall()
+        rows = conn.execute(sql, params).fetchall()
     out = []
     for cid, headings, chapter, text, pages, handbook_id, handbook, score, page_image, source_url, pdf_page in rows:
-        if score < TEXT_THRESHOLD:
+        if score < least:
             continue
         out.append({
             "id": TEXT_ID + cid, "kind": "text", "figure_id": None, "caption": _heading(headings, chapter), "passage": text,
@@ -572,15 +602,28 @@ def figure_score_like_text(query, ids):
 
 def retrieve_with_text(query, k=5):
     """retrieve(), plus "text" = text_sources() when no figure is a clearly good match, or when a clearly good
-    text beats the best figure by TEXT_LEAD. Otherwise "more_text" is a function that returns the clearly good
-    texts: the chat calls it only when the figures gave no answer. The figures, the reason and the confidence are those of retrieve(): /search and the evaluation
-    do not change."""
+    text beats the best figure by TEXT_LEAD, or when the question names a handbook section that no found figure
+    mentions and a text is nearer than the figures ("Can a recreational pilot fly at night?" finds figures about
+    night only). Otherwise "more_text" is a function that returns the texts of the
+    sections the question names, then the clearly good ones: the chat calls it only when the figures gave no answer.
+    The figures, the reason and the confidence are those of retrieve(): /search and the evaluation do not change."""
     found = retrieve(query, k)
     if found.get("confidence") == "high":
-        good = [t for t in text_sources(query) if t["score"] >= LOW_CONFIDENCE_BELOW]
-        if good and good[0]["score"] >= figure_score_like_text(query, [r["id"] for r in found["results"]]) + TEXT_LEAD:
+        texts = text_sources(query)
+        good = [t for t in texts if t["score"] >= LOW_CONFIDENCE_BELOW]
+        lead = texts[0]["score"] - figure_score_like_text(query, [r["id"] for r in found["results"]]) if texts else -1.0
+        if good and lead >= TEXT_LEAD:
             return dict(found, text=good)
-        return dict(found, more_text=lambda: good)
+        sections = named_sections(query)
+
+        def more_text():
+            named = named_text_sources(query) if sections else []
+            return named + [t for t in good if t["id"] not in {n["id"] for n in named}]
+        figures = _words(" ".join(f"{r['caption']} {r['passage']}" for r in found["results"]))
+        # lead > 0: the right figure can say "FDS" for "Flight Director System (FDS)"; it must stay the large one.
+        if lead > 0 and sections and not any(f" {name} " in figures for name in sections):
+            return dict(found, text=more_text())
+        return dict(found, more_text=more_text)
     # Figures found, but a weak match: a weak text next to them made two symptom answers worse (Q031,
     # Q032), so only a clearly good text is added.
     least = LOW_CONFIDENCE_BELOW if found["results"] else TEXT_THRESHOLD

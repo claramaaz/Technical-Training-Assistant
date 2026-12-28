@@ -236,6 +236,7 @@ def reingest(handbook_id, root=ROOT, connect=connect, model=None, api=embedding.
     """Prepare everything, then swap the files and replace the rows. Raises and keeps the old data."""
     model = model or embedding.configured_model()
     src = read_staged(handbook_id, root)
+    load_db.record_skipped(staging_id(handbook_id), src, root)   # moves with the folder at the swap
     render_staged(handbook_id, src, root)
     api_vectors = api(model, src["search_texts"], "document") if embedding.is_api_model(model) else None
     keep_old_images(handbook_id, root)

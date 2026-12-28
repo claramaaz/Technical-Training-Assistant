@@ -168,8 +168,16 @@ function Job({ job }) {
           <div><dt>Flagged for review</dt><dd className="num">{report.bound_figures_flagged_for_review}</dd></div>
         </dl>
       )}
+      {report && <Skipped title="Not loaded, no picture found" figures={report.skipped_without_picture} />}
+      {report && <Skipped title="Not loaded, figure number already used" figures={report.skipped_repeated_number} />}
     </li>
   );
+}
+
+// Figures the loader left out (ingestion/load_db.py). Jobs run before this list existed have none.
+function Skipped({ title, figures }) {
+  if (!figures?.length) return null;
+  return <p className="job-line">{title} ({figures.length}): {figures.join(", ")}</p>;
 }
 
 const STATUS_LABELS = {

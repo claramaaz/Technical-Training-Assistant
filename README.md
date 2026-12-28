@@ -74,7 +74,8 @@ python -m uvicorn backend.app:app
 In development Vite forwards `/search` and `/figures` to `http://127.0.0.1:8000`. If `frontend/dist` does not exist, `/` answers 503 with a reminder to run `npm run build`; `/health`, `/search` and `/figures/{id}/image` work either way.
 
 ## Known limitations
-- TODO: low-confidence notice (SPEC FR-002). The API does not return a low-confidence class yet, so the page cannot show the notice.
+- The "no answer" and "low confidence" score thresholds (SPEC FR-002) are provisional (docs/EVALUATION.md 4.2).
+- The chat was measured with `openai/gpt-oss-120b`; the current answer model, `gpt-4.1-mini`, has not been evaluated (SPEC 1.9).
 
 ## Database (PostgreSQL + pgvector, in Docker)
 The database runs in a Docker container (image `pgvector/pgvector:0.8.7-pg17`); it is
@@ -108,14 +109,27 @@ Full run order, from the repository root (Windows PowerShell, Docker Desktop run
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item .env.example .env          # then edit .env and choose your own POSTGRES_PASSWORD
+Copy-Item .env.example .env          # then edit .env (settings listed below)
 docker compose up -d                 # wait until the database is "healthy"
 python ingestion\migrate.py
-python ingestion\load_db.py FAA-H-8083-15B
+python ingestion\create_user.py you@example.com admin     # the password is typed at a prompt
+cd frontend
+npm install
+npm run build
+cd ..
 python -m uvicorn backend.app:app
 ```
 
-Then open http://127.0.0.1:8000 in a browser.
+Settings to fill in `.env` first:
+- `POSTGRES_PASSWORD`: your own choice.
+- `JWT_SECRET`: a long random value, e.g. the output of `python -c "import secrets; print(secrets.token_hex(32))"`.
+- `COOKIE_SECURE=false` on `http://` (`true` only over HTTPS).
+- `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`: the answer model.
+- `EMBEDDING_MODEL=gemini-embedding-001` and `GEMINI_API_KEY`: the search embeddings.
+
+Then open http://127.0.0.1:8000, log in, and load a handbook: download its PDF from the FAA page above and
+upload it on the Sources page with its source URL, licence and retrieval date. The ingestion runs in the
+background. Use `learner` instead of `admin` in `create_user.py` for a learner account.
 
 ## Git workflow
 - `main` is protected; work happens on branches named `feature/P7-<ticket>-<short-name>`

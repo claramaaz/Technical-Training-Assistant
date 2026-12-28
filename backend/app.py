@@ -1,4 +1,4 @@
-"""FastAPI app: POST /login, POST /chat, POST /ratings, GET /admin/analytics, GET /admin/coverage, GET /admin/qa, GET /admin/figures/{id}, POST /admin/figures/{id}/review, POST/GET /admin/documents, GET /admin/ingestion-jobs/{id}, POST /flags, GET /admin/flags, POST /admin/flags/{id}/dismiss, POST /logout, GET /me, GET /admin/ping, GET /search, GET /answer, GET /figures/{id}/image, GET /figures/{id}/thumbnail,
+"""FastAPI app: POST /login, POST /chat, POST /ratings, GET /admin/analytics, GET /admin/coverage, GET /admin/qa, GET /admin/bad-answers, POST /admin/bad-answers/{query_id}/{user_id}/handled, GET /admin/figures/{id}, POST /admin/figures/{id}/review, POST/GET /admin/documents, GET /admin/ingestion-jobs/{id}, POST /flags, GET /admin/flags, POST /admin/flags/{id}/dismiss, POST /logout, GET /me, GET /admin/ping, GET /search, GET /answer, GET /figures/{id}/image, GET /figures/{id}/thumbnail,
 GET /figures/{id}/page-image, GET /health,
 and the React page at /
 (the built files in frontend/dist; create them with: cd frontend && npm run build).
@@ -270,6 +270,19 @@ def rate_answer(body: RatingBody, user=Depends(auth.current_user)):
     if result == ratings.UNKNOWN_USER:
         raise HTTPException(status_code=401, detail="Not authenticated")
     return {"status": "saved", "rating": body.rating}
+
+
+@app.get("/admin/bad-answers")
+def admin_bad_answers(user=Depends(auth.require_admin)):
+    # UC-04, FR-010: the answers rated bad that are not handled yet, each with its main figure.
+    return {"answers": ratings.bad_answers()}
+
+
+@app.post("/admin/bad-answers/{query_id}/{user_id}/handled")
+def admin_handle_bad_answer(query_id: int, user_id: int, user=Depends(auth.require_admin)):
+    if not ratings.mark_handled(query_id, user_id, user["id"]):
+        raise HTTPException(status_code=404, detail="answer not found or already handled")
+    return {"status": "handled"}
 
 
 @app.get("/admin/qa")

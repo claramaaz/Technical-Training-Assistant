@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import LazyImage from "../LazyImage.jsx";
 import Skeleton from "../Skeleton.jsx";
 import { toast } from "../toast.js";
+import BadAnswers from "./BadAnswers.jsx";
 import PageHead from "./PageHead.jsx";
 import { ConfirmModal } from "./ui.jsx";
 import "./qa.css";
@@ -38,6 +39,7 @@ const wide = () => window.matchMedia("(min-width: 960px)").matches; // the same 
 export default function QaQueue({ page, arg, onSessionExpired }) {
   const [filters, setFilters] = useState({ status: "open", reason: "all", handbook: "" });
   const [state, setState] = useState({ status: "loading" });
+  const [bad, setBad] = useState(false);                 // the "Bad answers" list instead of the figures
   const [selected, setSelected] = useState(arg || null); // figure id open on the right
   const linked = useRef(arg || null);                    // asked for by the address: kept although not in the list
   const request = useRef(0);
@@ -116,17 +118,23 @@ export default function QaQueue({ page, arg, onSessionExpired }) {
         </select>
         <div className="segmented qa-tabs" role="group" aria-label="Status">
           {STATUS_TABS.map((t) => (
-            <button key={t.key} type="button" aria-pressed={filters.status === t.key} onClick={() => filter({ status: t.key })}>
+            <button key={t.key} type="button" aria-pressed={!bad && filters.status === t.key} onClick={() => { setBad(false); filter({ status: t.key }); }}>
               {t.label}{data && <span className="num"> {data.counts[t.key]}</span>}
             </button>
           ))}
+          <button type="button" aria-pressed={bad} onClick={() => setBad(true)}>Bad answers</button>
         </div>
       </PageHead>
 
       {state.status === "loading" && <Skeleton label="Loading the queue…" />}
       {state.status === "error" && <p className="notice notice-error" role="alert">{state.error}</p>}
 
-      {data && (
+      {bad && (
+        <BadAnswers onSessionExpired={onSessionExpired}
+          onOpenFigure={(id) => { setBad(false); linked.current = String(id); moved.current = true; setSelected(id); }} />
+      )}
+
+      {!bad && data && (
         <div className="qa-work">
           <div className={`dash-panel qa-side ${state.status === "refreshing" ? "stale" : ""}`}>
             {items.length === 0 ? (

@@ -32,8 +32,9 @@ ENABLED = True  # False = write nothing (set by tests/conftest.py)
 
 INSERT_SQL = """
     INSERT INTO query_log (endpoint, query, outcome, latency_ms, result_count, top_score, answer_mode, error,
-                           rewritten_query, low_confidence_figure_id)
-    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, (SELECT id FROM figures WHERE id = %s))
+                           rewritten_query, low_confidence_figure_id, main_figure_id)
+    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, (SELECT id FROM figures WHERE id = %s),
+            (SELECT id FROM figures WHERE id = %s))
     RETURNING id"""
 
 
@@ -66,9 +67,10 @@ def log_query(endpoint, query, latency_ms, found=None, answer_mode=None, error=N
     results = (found or {}).get("results") or []
     outcome = outcome_of(found, error)
     low_figure = results[0].get("id") if outcome == "low_confidence" and results else None
+    main_figure = next((r.get("id") for r in results if r.get("kind") != "text"), None)
     row = (endpoint, query, outcome, int(latency_ms), len(results),
            results[0]["score"] if results else None, answer_mode,
-           type(error).__name__ if error is not None else None, rewritten_query, low_figure)
+           type(error).__name__ if error is not None else None, rewritten_query, low_figure, main_figure)
     try:
         with psycopg.connect(DSN or _configured_dsn()) as conn:
             return conn.execute(INSERT_SQL, row).fetchone()[0]

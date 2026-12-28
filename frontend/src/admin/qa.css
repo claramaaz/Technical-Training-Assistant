@@ -1,9 +1,14 @@
 /* QA queue (UC-04): the list on the left, the figure and its handbook page on the right (QaQueue.jsx). */
 .qa-select { padding: 6px 10px; font-size: 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); }
-.segmented.qa-tabs { grid-template-columns: repeat(4, auto); }
+.segmented.qa-tabs { grid-template-columns: repeat(5, auto); }
 .qa-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .qa-meta { color: var(--muted); font-size: 13px; }
 
+.qa-bad { list-style: none; margin: 0; overflow-y: auto; }
+.qa-bad li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+.qa-bad-actions { display: flex; gap: 8px; }
+.qa-bad-answer { order: 1; flex-basis: 100%; font-size: 14px; }
+.qa-bad-answer p { margin: 6px 0 0; line-height: 1.5; }
 .qa-side { padding: 0; }
 .qa-list { list-style: none; margin: 0; padding: 6px; }
 .qa-item {

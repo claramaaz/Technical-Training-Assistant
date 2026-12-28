@@ -634,3 +634,11 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **How we checked it after these changes:** full pytest 681 passed, frontend build succeeded, Clara tried the chat and the QA queue on her computer. The answers were not judged one by one.
 - **Commit / PR:** branch `integration`; no PR yet
 
+### 2026-12-28 - "Bad answers" list in the QA queue (UC-04, FR-010)
+- **Who:** Clara
+- **Tool:** Claude Code (migration 019, routes, page, two tests)
+- **What we asked:** list the answers rated bad in the QA queue (supervisor request, reported by Clara), with question, date, main figure, a link to correct it and a "Handled" button.
+- **What came back:** `019_bad_answers.sql`, `backend/ratings.py`, `GET /admin/bad-answers`, `BadAnswers.jsx`, `tests/test_bad_answers.py`.
+- **What was wrong, and how it was caught:** nothing found by the tests. Clara tried the page: the list did not show the rated answer and the new tab wrapped to a second line; both were added or fixed.
+- **How we checked it:** full pytest passed; frontend build succeeded; migration applied to the local database.
+- **Commit / PR:** branch `integration`

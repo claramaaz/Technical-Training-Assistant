@@ -75,7 +75,7 @@ In development Vite forwards `/search` and `/figures` to `http://127.0.0.1:8000`
 
 ## Known limitations
 - The "no answer" and "low confidence" score thresholds (SPEC FR-002) are provisional (docs/EVALUATION.md 4.2).
-- The chat was measured with `openai/gpt-oss-120b`; the current answer model, `gpt-4.1-mini`, has not been evaluated (SPEC 1.9).
+- The chat was measured with `openai/gpt-oss-120b`; the current answer model, `gpt-4.1-mini`, was only checked on a small sample judged by a person (6 answers and 8 refusals, SPEC 1.11).
 
 ## Database (PostgreSQL + pgvector, in Docker)
 The database runs in a Docker container (image `pgvector/pgvector:0.8.7-pg17`); it is

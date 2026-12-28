@@ -9,7 +9,7 @@
 | Course | Software Engineering — ESIB, Université Saint-Joseph |
 | Team Members | Mia Badran – Clara Maaz |
 | Instructor / Supervisor | Mr. Georges Salloum |
-| Version | 1.10 |
+| Version | 1.11 |
 | Date / Status | 19/10/2026 — Baseline, tagged `spec-v1` before the first implementation commit. Last change: 28/12/2026 |
 
 ### 1.1 Change log
@@ -28,6 +28,7 @@
 | 1.8 | 28/12/2026 | UC-04, FR-010: the QA queue has a 'Bad answers' list (asked by the supervisor, reported by Clara; date of the request not recorded): question, date, main figure of the answer with a link to correct it, the text of the answer (from the learner's saved chat, when it still exists) and a 'Handled' button. A new 'Bad' rating of the same answer opens it again (our choice). Answers rated before migration 019 have no figure recorded. |
 | 1.9 | 28/12/2026 | 2.5: the language model for answers is now `gpt-4.1-mini` (team decision, not asked to the supervisor), in place of Groq `openai/gpt-oss-120b`. Embeddings stay Google Gemini `gemini-embedding-001`. The chat measurements in EVALUATION.md were made with `openai/gpt-oss-120b`; `gpt-4.1-mini` has not been evaluated on this version. |
 | 1.10 | 28/12/2026 | 2.5: hosting recorded, as 2.5 required once chosen: Azure App Service for the application, Neon PostgreSQL/pgvector for the database (https://flightwise-p7.azurewebsites.net). The header version number is brought up to date. |
+| 1.11 | 28/12/2026 | 2.5: `gpt-4.1-mini` checked on a small sample judged by a person (EVALUATION.md, "Chat with gpt-4.1-mini"): 17 of 19 sentences supported, 8 of 8 no-answer questions refused. This completes the note of 1.9; it is not a full evaluation. |
 
 Any later divergence from this document is recorded in this change log with its reason.
 

@@ -658,3 +658,21 @@ In `new8-r2`, N05 to N08 were refused by Groq (HTTP 429, 100 requests a day) and
 **v6 against v5 on the same passages** (my count): fewer invented statements (C01, C13, N03, N07 better); worse on C08 and N06. v6 is kept. After two rounds, a prompt is not enough to remove these errors.
 
 **Not done.** A second LLM call that checks each sentence against its passage (estimate, not measured: about 2,000 to 2,500 more tokens and 1 to 2 s per answer, and twice the requests against the 100 a day). `/answer` with whole paragraphs was not measured again.
+
+## Chat with gpt-4.1-mini: human judgement (28 December 2026, FR-009, BR-004)
+
+**A small check, not a full evaluation.** 6 answerable messages and 8 no-answer questions, one run, one judge (Clara). Run `evaluation/runs/2026-12-28-chat-quality-gpt41mini/` (commit 981edba, embeddings `gemini-embedding-001`), made with `python evaluation/chat_quality.py run`. Judgements: [`evaluation/chat_quality_judgements_gpt41mini.csv`](../evaluation/chat_quality_judgements_gpt41mini.csv).
+
+**Method.** A sentence is supported when the passages given to the model say what it says (all the passages of the turn, not only the cited page).
+
+| Judged by a person | Result |
+| --- | --- |
+| Sentences supported | 17 / 19 |
+| Answers that answer the message | 6 / 6 |
+| No-answer questions rightly refused | 8 / 8 |
+
+The two sentences judged not supported (no reason was written down): C02, sentence 2 (how the airspeed indicator uses the pressure difference) and C08, sentence 5 (the diaphragm of the airspeed indicator).
+
+Seen by AI (Claude) while reading the run, not part of the judgement: the text of C08, sentence 5, ends with the passage number "[931]", which the learner should not see.
+
+**Limits.** Too few messages to compare models. The `openai/gpt-oss-120b` answers were never judged by a person, so these figures cannot be compared with them.

@@ -660,3 +660,12 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What was wrong, and how it was caught:** Git placed the two lines of the upload fix in the wrong component of the redesigned Sources page; seen when reading the merged file and moved back.
 - **How we checked it:** full pytest 687 passed; frontend build succeeded; a greeting and a few questions answered with citations, 2 to 4 s after the server warm-up. No evaluation and no human judgement with the new model. SPEC and the report still name Groq.
 - **Commit / PR:** branch `integration`
+
+### 2026-12-28 - Small human check of the chat with gpt-4.1-mini (FR-009, BR-004)
+- **Who:** Clara
+- **Tool:** Claude Code (judging page, counting, documents)
+- **What we asked:** prepare the 14 answers of run `2026-12-28-chat-quality-gpt41mini` for a human judgement, then record the result.
+- **What came back:** a local HTML page with the sentences and the passages given to the model; `evaluation/chat_quality_judgements_gpt41mini.csv`; sections in EVALUATION.md, SPEC 1.11 and the README.
+- **What was wrong, and how it was caught:** the judgement found 2 of 19 sentences not supported. The AI saw a passage number left in the text of one of them.
+- **How we checked it:** Clara judged all 33 items; the AI gave no suggested judgement and only counted them.
+- **Commit / PR:** branch `integration`

@@ -24,6 +24,11 @@ Safe to re-run: rows are inserted with ON CONFLICT DO NOTHING on their natural k
 continued, not duplicated. Rows that already exist are NOT updated: if the extracted
 files changed, use --reset.
 
+A figure whose caption was found but not its picture ("caption_only") is skipped and listed: there
+is nothing to show the learner, and figures.image_path is required (001_init.sql).
+A handbook may use one figure number twice (a table "continued" on the next page, or two different
+figures). The database holds one figure per number, so the first is kept and the others are listed.
+
 Images and PDFs are not loaded. image_path is a relative key such as
 FAA-H-8083-15B/figures/4-12.png.
 """
@@ -131,6 +136,19 @@ def read_sources(handbook_id, model=DEFAULT_MODEL, root=ROOT):
     report_path = folder / "report.json"
     pdf_pages = json.loads(report_path.read_text(encoding="utf-8")).get("pdf_pages") if report_path.exists() else None
 
+    # Skipped after the vector check above: the figures, their vectors and texts must stay in step.
+    kept, skipped, repeated, numbers = [], [], [], set()
+    for i, f in enumerate(figures):
+        if not f["image_path"]:
+            skipped.append(f["figure_number"])
+        elif f["figure_number"] in numbers:
+            repeated.append(f"{f['figure_number']} (PDF page {f['pdf_page']})")
+        else:
+            kept.append(i)
+            numbers.add(f["figure_number"])
+    figures = [figures[i] for i in kept]
+    figure_vectors = figure_vectors[kept]
+
     search_texts = [d["embed_text"] for d in build_documents(figures, chunks)]
     keys = [relative_key(handbook_id, f["image_path"]) for f in figures]
     return {
@@ -142,8 +160,20 @@ def read_sources(handbook_id, model=DEFAULT_MODEL, root=ROOT):
         },
         "pages": pages, "figures": figures, "chunks": chunks,
         "figure_vectors": figure_vectors, "chunk_vectors": chunk_vectors,
-        "search_texts": search_texts, "image_keys": keys,
+        "search_texts": search_texts, "image_keys": keys, "skipped_figures": skipped,
+        "repeated_figures": repeated,
     }
+
+
+def record_skipped(folder_id, src, root=ROOT):
+    """Add the figures left out to report.json, so the admin sees them on the Sources page."""
+    path = Path(root) / "data" / "extracted" / folder_id / "report.json"
+    if not path.exists():
+        return
+    report = json.loads(path.read_text(encoding="utf-8"))
+    report["skipped_without_picture"] = src["skipped_figures"]
+    report["skipped_repeated_number"] = src["repeated_figures"]
+    path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
 def batches(items, size=None):
@@ -254,6 +284,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         src = read_sources(args.handbook_id, args.model)
+        record_skipped(args.handbook_id, src)
+        if src["skipped_figures"]:
+            print(f"skipped, caption without a picture: {', '.join(src['skipped_figures'])}")
+        if src["repeated_figures"]:
+            print(f"skipped, figure number already used: {', '.join(src['repeated_figures'])}")
         with psycopg.connect(connection_string()) as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT to_regclass('documents')")

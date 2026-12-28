@@ -169,6 +169,12 @@ function Handbook({ book, job, busy, onReindex }) {
   );
 }
 
+// Figures the loader left out (ingestion/load_db.py). Jobs run before this list existed have none.
+function Skipped({ title, figures }) {
+  if (!figures?.length) return null;
+  return <p className="src-job-line">{title} ({figures.length}): {figures.join(", ")}</p>;
+}
+
 // Click it, or drop a PDF on it: the upload window opens with the file already chosen.
 function AddTile({ first, onPick }) {
   const drop = useDrop(onPick);
@@ -256,6 +262,8 @@ function Job({ job }) {
           </dl>
         </details>
       )}
+      {report && <Skipped title="Not loaded, no picture found" figures={report.skipped_without_picture} />}
+      {report && <Skipped title="Not loaded, figure number already used" figures={report.skipped_repeated_number} />}
     </li>
   );
 }

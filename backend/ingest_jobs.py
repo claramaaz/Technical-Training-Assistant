@@ -236,6 +236,10 @@ def run_job(job_id, run=subprocess.run, on_done=None, todo=None):
             _update(job_id, status="failed", error=(output.strip()[-ERROR_TAIL_CHARS:] or "the step failed"),
                     finished_at=datetime.now(timezone.utc))
             return False
+        if name in ("load database", "replace handbook"):
+            report = read_report(handbook_id)     # now also lists the figures the loader left out
+            if report is not None:
+                _update(job_id, report=Jsonb(report))
     _update(job_id, status="done", step=None, steps_done=len(todo), finished_at=datetime.now(timezone.utc))
     if on_done:
         on_done()

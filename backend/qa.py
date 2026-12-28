@@ -7,6 +7,7 @@ queue(status, reason, handbook) -> {"items", "counts", "handbooks"}
                         with low search confidence since the last admin action on it
             "resolved"  not removed, nothing open any more, and an admin acted on it
             "removed"   removed by an admin (hidden): excluded from every search, can be restored
+            "descriptions"  its description by an image model waits for a check (017)
     reason  "all" | "reported" (has learner reports) | "extraction" (needs_review or no caption)
             | "low_confidence" (was the first figure of a low-confidence result, migration 015)
     handbook  a handbook id, or None for all
@@ -24,6 +25,9 @@ review(figure_id, admin_id, action, fields=None, note=None) -> figure_detail aft
     "remove"   hidden, never deleted (UC-04 A2); open reports closed (removed)
     "restore"  a removed figure comes back
     "note"     the admin cannot decide yet (A1): a note, the item stays open
+    "approve_description"  the text saying what the drawing shows (017) is right, or right after the
+               correction in fields["description"]: from now on the chat can use it as a source
+    "reject_description"   it is not used
     Every action is recorded in figure_reviews with the admin and the time (UC-04 step 5).
     Raises QAError(message, http_status).
 """
@@ -41,11 +45,12 @@ from migrate import connection_string  # noqa: E402
 DSN = None          # None = the configured database; tests set their own
 IMAGE_ROOT = None   # None = data/extracted; tests set their own
 MAX_LISTED = 200
-STATUSES = ("open", "resolved", "removed")
+STATUSES = ("open", "resolved", "removed", "descriptions")
 REASONS = ("all", "reported", "extraction", "low_confidence")
-ACTIONS = ("confirm", "correct", "remove", "restore", "note")
+ACTIONS = ("confirm", "correct", "remove", "restore", "note", "approve_description", "reject_description")
 FIGURE_NUMBER = re.compile(r"^[A-Za-z0-9]{1,4}-[A-Za-z0-9]{1,5}$")
 MAX_CAPTION, MAX_PASSAGE, MAX_PAGE, MAX_NOTE = 1000, 5000, 20, 1000
+MAX_DESCRIPTION = 6000
 
 
 class QAError(Exception):
@@ -74,17 +79,20 @@ def _refresh_search():
 OPEN_REPORTS = "EXISTS (SELECT 1 FROM figure_flags fl WHERE fl.figure_id = f.id AND fl.status = 'open')"
 ANY_REPORT = "EXISTS (SELECT 1 FROM figure_flags fl WHERE fl.figure_id = f.id)"
 EXTRACTION = "(f.needs_review OR f.status <> 'bound')"
-# Low confidence has no row to close: a question is open while it is newer than the last admin action
-# on the figure (a note is not a decision).
+# A decision on the figure itself (a note or a decision on its description is not one).
+DECIDED = "r.action IN ('confirmed', 'corrected', 'removed', 'restored')"
+# Low confidence has no row to close: a question is open while it is newer than the last decision.
 ANY_LOW = "EXISTS (SELECT 1 FROM query_log q WHERE q.low_confidence_figure_id = f.id)"
-OPEN_LOW_ROWS = """FROM query_log q WHERE q.low_confidence_figure_id = f.id AND q.asked_at > coalesce(
-    (SELECT max(r.created_at) FROM figure_reviews r WHERE r.figure_id = f.id AND r.action <> 'note'), '-infinity')"""
+OPEN_LOW_ROWS = f"""FROM query_log q WHERE q.low_confidence_figure_id = f.id AND q.asked_at > coalesce(
+    (SELECT max(r.created_at) FROM figure_reviews r WHERE r.figure_id = f.id AND {DECIDED}), '-infinity')"""
 OPEN_LOW = f"EXISTS (SELECT 1 {OPEN_LOW_ROWS})"
-REVIEWED = "EXISTS (SELECT 1 FROM figure_reviews r WHERE r.figure_id = f.id AND r.action <> 'note')"
+REVIEWED = f"EXISTS (SELECT 1 FROM figure_reviews r WHERE r.figure_id = f.id AND {DECIDED})"
 STATUS_SQL = {
     "open": f"NOT f.hidden AND ({OPEN_REPORTS} OR {EXTRACTION} OR {OPEN_LOW})",
     "resolved": f"NOT f.hidden AND NOT {OPEN_REPORTS} AND NOT {EXTRACTION} AND NOT {OPEN_LOW} AND {REVIEWED}",
     "removed": "f.hidden",
+    "descriptions": ("NOT f.hidden AND EXISTS (SELECT 1 FROM figure_descriptions s "
+                     "WHERE s.figure_id = f.id AND s.status = 'pending')"),
 }
 
 
@@ -135,6 +143,7 @@ def queue(status="open", reason="all", handbook=None, limit=MAX_LISTED):
         raise QAError("unknown status or reason", 422)
     where = f"{STATUS_SQL[status]} AND {_reason_sql(status, reason)} AND (%(h)s::text IS NULL OR f.document_id = %(h)s)"
     order = ("ORDER BY 14 DESC NULLS LAST, f.document_id, f.id" if status == "open"
+             else "ORDER BY f.document_id, f.pdf_page, f.id" if status == "descriptions"
              else "ORDER BY lr.created_at DESC NULLS LAST, f.id")
     with _connect() as conn:
         rows = conn.execute(f"{ITEM_SQL} WHERE {where} {order} LIMIT %(n)s", {"h": handbook, "n": limit}).fetchall()
@@ -155,6 +164,9 @@ def figure_detail(figure_id, conn=None):
     item = _item(row)
     item["paragraphs"] = [{"position": p, "printed_page": pp, "text": t} for p, pp, t in conn.execute(
         "SELECT position, printed_page, text FROM figure_refs WHERE figure_id = %s ORDER BY position", (figure_id,))]
+    described = conn.execute("SELECT description, status, model FROM figure_descriptions WHERE figure_id = %s",
+                             (figure_id,)).fetchone()
+    item["description"] = dict(zip(("text", "status", "model"), described)) if described else None
     item["reports"] = [{"id": i, "query": q, "reason": r, "reported_by": e, "flagged_at": at.isoformat()}
                        for i, q, r, e, at in conn.execute(
         """SELECT fl.id, fl.query, fl.reason, u.email, fl.flagged_at FROM figure_flags fl
@@ -245,6 +257,24 @@ def _new_search_text(text, changes):
     return text
 
 
+def _review_description(conn, figure_id, admin_id, action, fields, note):
+    row = conn.execute("SELECT description FROM figure_descriptions WHERE figure_id = %s FOR UPDATE",
+                       (figure_id,)).fetchone()
+    if row is None:
+        raise QAError("this figure has no description", 409)
+    text, changes = row[0], None
+    if action == "approve_description" and "description" in fields:
+        new = " ".join(str(fields["description"] or "").split())
+        if not new or len(new) > MAX_DESCRIPTION:
+            raise QAError(f"the description is required (at most {MAX_DESCRIPTION} characters)", 422)
+        if new != text:
+            changes, text = {"description": [text, new]}, new
+    status = "approved" if action == "approve_description" else "rejected"
+    conn.execute("""UPDATE figure_descriptions SET description = %s, status = %s, reviewed_by = %s, reviewed_at = now()
+                    WHERE figure_id = %s""", (text, status, admin_id, figure_id))
+    _record(conn, figure_id, admin_id, f"description_{status}", changes=changes, note=note)
+
+
 def review(figure_id, admin_id, action, fields=None, note=None):
     if action not in ACTIONS:
         raise QAError("unknown action", 422)
@@ -260,13 +290,15 @@ def review(figure_id, admin_id, action, fields=None, note=None):
         hidden, search_text = fig[7], fig[8]
         if action == "restore" and not hidden:
             raise QAError("this figure is not removed", 409)
-        if action in ("confirm", "correct", "remove") and hidden:
+        if action in ("confirm", "correct", "remove", "approve_description", "reject_description") and hidden:
             raise QAError("this figure is removed: restore it first", 409)
         try:
             if action == "note":
                 if not note:
                     raise QAError("write the note", 422)
                 _record(conn, figure_id, admin_id, "note", note=note)
+            elif action in ("approve_description", "reject_description"):
+                _review_description(conn, figure_id, admin_id, action, fields or {}, note)
             elif action == "confirm":
                 conn.execute("UPDATE figures SET needs_review = false WHERE id = %s", (figure_id,))
                 _close_reports(conn, figure_id, admin_id, "dismissed")

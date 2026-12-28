@@ -44,6 +44,6 @@ def test_the_chat_gives_the_model_the_whole_paragraph_and_the_page_keeps_the_sto
     seen = []
     llm = lambda messages, settings: seen.append(messages[-1]["content"]) or \
         '{"sentences": [{"text": "It falls.", "citations": [1]}]}'
-    turn = chat.chat_turn("why does it fall", [], llm=llm, settings={}, use_excerpts=False,
+    turn = chat.chat_turn("why does it fall", [], llm=llm, settings={},
                           retrieve_fn=lambda q, k: {"results": [result], "reason": None, "confidence": "high"})
     assert "If the valve stays open" in seen[0] and turn["results"][0]["passage"] == stored

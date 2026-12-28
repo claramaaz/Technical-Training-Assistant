@@ -4,57 +4,61 @@
 .wordmark-name { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
 .wordmark-sub { font-size: 12px; color: var(--muted); }
 
-.public { min-height: 100vh; background: var(--white); display: flex; flex-direction: column; }
+.public { min-height: 100vh; display: flex; flex-direction: column; }
 .public-top {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   width: 100%; max-width: 1120px; margin: 0 auto; padding: 16px;
 }
 
-.hero {
-  width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 16px 40px;
-  display: grid; gap: 40px; align-items: center;
+.public-actions { display: flex; align-items: center; gap: 10px; }
+
+/* The hero is one picture: the airliner fills it from edge to edge (FlightScene.jsx) and the words
+   stand in the open sky beside it, or above it on a phone. */
+.hero-stage {
+  --sky: linear-gradient(180deg, #a9c8f2, #cbdff8 55%, #eaf1fa 86%, var(--grey));
+  position: relative; display: flex; flex-direction: column; overflow: hidden; background: var(--sky);
 }
+:root[data-theme="dark"] .hero-stage {
+  --sky: radial-gradient(75% 60% at 72% 62%, rgba(62, 112, 196, 0.42), transparent), linear-gradient(180deg, #0a1019, #0c1a31 45%, #14294c 78%, var(--grey));
+}
+.hero-stage .public-top, .hero-copy { position: relative; }
+.hero {
+  width: 100%; max-width: 1120px; margin: 0 auto; padding: 20px 16px 340px; pointer-events: none; /* the aircraft can be dragged beside the words */
+}
+.hero-copy { pointer-events: auto; }
 .hero h1 { font-size: clamp(2rem, 7vw, 3.4rem); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; max-width: 13ch; }
-.hero-lead { font-size: 18px; color: #3a4554; max-width: 34em; margin: 0 0 24px; }
+.hero-lead { font-size: 18px; color: var(--ink-soft); max-width: 34em; margin: 0 0 24px; }
 .hero-cta { min-height: 48px; padding: 12px 22px; font-size: 16px; }
 .hero-note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
-
-.sample {
-  margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 14px;
-  background: var(--grey); box-shadow: var(--shadow);
-}
-.sample-label { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.sample-question {
-  margin: 0 0 12px auto; width: fit-content; max-width: 85%;
-  padding: 10px 14px; border-radius: 14px 14px 4px 14px;
-  background: var(--navy); color: var(--white); font-size: 15px;
-}
-.sample-answer { margin: 0 0 12px; font-size: 15px; }
 
 .facts {
   width: 100%; max-width: 1120px; margin: 0 auto; padding: 32px 16px 48px;
   display: grid; gap: 24px; border-top: 1px solid var(--line);
 }
 .facts h2 { font-size: 17px; margin: 0 0 6px; }
-.facts p { margin: 0; color: #3a4554; font-size: 15px; max-width: 34em; }
+.facts p { margin: 0; color: var(--ink-soft); font-size: 15px; max-width: 34em; }
 
 .public-foot {
-  margin-top: auto; padding: 20px 16px; background: var(--grey); border-top: 1px solid var(--line);
+  margin-top: auto; padding: 20px 16px; border-top: 1px solid var(--line);
   display: flex; gap: 10px; align-items: flex-start; color: var(--navy);
 }
 .public-foot p { margin: 0; font-size: 13px; color: var(--muted); max-width: 70em; }
 
 @media (min-width: 880px) {
-  .hero { grid-template-columns: 1.05fr 1fr; padding-top: 56px; padding-bottom: 72px; }
+  .hero-stage { min-height: clamp(600px, calc(100svh - 96px), 940px); }
+  .hero { flex: 1; display: flex; align-items: center; padding: 24px 16px 88px; }
+  .hero-copy { width: min(44%, 500px); }
   .facts { grid-template-columns: repeat(3, 1fr); gap: 40px; }
   .public-foot { justify-content: center; }
 }
 
 /* Login */
+.login-theme { position: absolute; top: 16px; right: 16px; }
 .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
 .login-card {
   width: 100%; max-width: 400px; padding: 32px 24px;
-  background: var(--white); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  animation: rise 0.45s var(--ease);
 }
 .login-logo { color: var(--navy); display: inline-block; }
 .login-card h1 { font-size: 24px; margin: 16px 0 2px; }
@@ -63,3 +67,31 @@
 .login-form .notice { margin: 0; }
 .login-submit { width: 100%; min-height: 46px; margin-top: 4px; }
 .login-foot { margin: 20px 0 0; font-size: 14px; color: var(--muted); }
+
+.hero-copy { animation: rise 0.55s var(--ease); }
+
+/* The airliner in the airflow (FlightScene.jsx). --focus is where its centre is, --span how much of the width it takes,
+   --air-fade where the lines of air fade in: from the left (from, to) and from the top (from, to). */
+.hero-stage .flight { --focus: 0.5; --span: 1; --air-fade: -1, 0, 0, 0.2; position: absolute; inset: auto 0 0; height: 400px; }
+.flight-view { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
+.hero-stage .flight::after { /* the sky melts into the page */
+  content: ""; position: absolute; inset: auto 0 0; height: 24%; pointer-events: none;
+  background: linear-gradient(transparent, var(--grey));
+}
+.hero-stage .flight[data-state="ready"] .flight-view { opacity: 1; }
+.flight-view canvas { display: block; touch-action: pan-y; cursor: grab; }
+.flight-view canvas:active { cursor: grabbing; }
+.flight-controls {
+  position: absolute; z-index: 1; bottom: 20px; left: 0; right: 0; max-width: 1120px; margin: 0 auto; padding: 0 16px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 10px; pointer-events: none;
+  font-size: 13px; color: var(--ink-soft); animation: fade 0.6s 1.6s backwards;
+}
+.flight-pause {
+  display: grid; place-items: center; width: 36px; height: 36px; padding: 0; pointer-events: auto;
+  border: 1px solid var(--line-strong); border-radius: 50%; background: var(--glass); color: var(--navy); cursor: var(--cur-link);
+}
+.flight-pause:hover { background: var(--navy-tint); }
+@media (pointer: coarse) { .flight-pause { width: 44px; height: 44px; } }
+@media (min-width: 880px) {
+  .hero-stage .flight { --focus: 0.72; --span: 0.56; --air-fade: 0.36, 0.6, -1, 0; inset: 0; height: auto; }
+}

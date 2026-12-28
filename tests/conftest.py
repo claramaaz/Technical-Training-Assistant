@@ -40,12 +40,22 @@ def bge_text_model_unless_a_test_chooses(monkeypatch):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "real_auth: use the real login checks (tests/test_auth.py)")
+    config.addinivalue_line("markers", "real_sessions: also check each session in the users table (tests/test_account.py)")
 
 
 @pytest.fixture(autouse=True)
 def test_jwt_secret(monkeypatch):
     """Tokens in tests are signed with a fixed test key, never the developer's JWT_SECRET (P7-35)."""
     monkeypatch.setenv("JWT_SECRET", "test-secret-only-for-pytest-0123456789abcdef")
+
+
+@pytest.fixture(autouse=True)
+def sessions_without_a_users_table(request, monkeypatch):
+    """Most real_auth tests sign a token for a user who is in no database: the token alone is believed.
+    Tests marked real_sessions (tests/test_account.py) keep the check of the users row."""
+    if not request.node.get_closest_marker("real_sessions"):
+        from backend import auth
+        monkeypatch.setattr(auth, "session_user", lambda claims: {k: claims[k] for k in ("id", "email", "role")})
 
 
 @pytest.fixture(autouse=True)

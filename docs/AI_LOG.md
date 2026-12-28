@@ -621,3 +621,16 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What was wrong, and how it was caught:** errors remain (listed in EVALUATION.md, last section), and v6 is worse than v5 on two answers. Four questions of round 2 hit the Groq limit of 100 requests a day and were run again. Excerpts on not measured.
 - **How we checked it:** tests/test_passages.py, full pytest passed; answers checked by AI against the passages sent. No human judgement yet.
 - **Commit / PR:** branch `feat/chat-quality`
+
+### 2026-12-28 - Branch integration: the two chats put together (FR-009, FR-002, BR-004)
+- **Who:** Clara
+- **Tool:** Claude Code (merge of `sit` into a branch made from `feat/chat-quality`, conflicts, tests)
+- **What we asked:** merge both branches; keep 3 exchanges (cheaper); combine the two ways of answering; use the handbook text if it costs little; answer greetings and off-topic messages as on `sit`.
+- **What came back:** `backend/chat.py` with the guard and text passages of `sit` and the whole paragraphs, style requests, token limits and prompt v6 of `feat/chat-quality`; the older excerpt option removed; tests updated.
+- **What was wrong, and how it was caught:** the first full pytest run after the merge had 63 failures (old argument, old prompt recognised by the fake model, old history limit, `data/` missing in the new folder).
+- **How we checked it:** full pytest 678 passed; frontend build succeeded. No call to the real model and no human judgement of the combined answers yet.
+- **After trying it on the site (same day):** a cited or well-matched figure is shown in large even when the answer cites only text; a figure reported with "Wrong figure" is no longer shown to that learner until an Admin decides (and the QA queue says so); the style instructions for "more detail" and "simpler words" were made stricter. A second Claude Code chat wrote the "Wrong figure" part in the same folder.
+- **What was wrong, and how it was caught:** Clara saw on the site that figures went to "Other figures found"; two chats edited the same folder at the same time, noticed in `git diff` before any commit.
+- **How we checked it after these changes:** full pytest 681 passed, frontend build succeeded, Clara tried the chat and the QA queue on her computer. The answers were not judged one by one.
+- **Commit / PR:** branch `integration`; no PR yet
+

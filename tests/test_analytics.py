@@ -141,3 +141,47 @@ def test_empty_period(log_db):
     assert s["latency_ms"] == {"average": None, "p50": None, "p95": None, "max": None}
     assert s["unanswered"] == [] and s["bad_responses"] == []
     assert len(s["per_day"]) == 2
+
+
+def test_each_day_has_its_outcomes_latency_and_ratings(log_db):
+    first, _, last = analytics.summary(DAY, DAY + timedelta(days=2))["per_day"]
+    assert (first["answered"], first["low_confidence"], first["no_answer"], first["errors"]) == (3, 1, 1, 0)
+    assert first["p50_ms"] == 2000 and first["p95_ms"] == 4600     # 400 1000 2000 3000 5000
+    assert (first["good"], first["bad"]) == (1, 1) and (last["good"], last["bad"]) == (1, 0)
+
+
+def test_an_answer_rated_by_two_learners_is_one_question(log_db, db):
+    other = db.execute("INSERT INTO users (email, password_hash, role) VALUES ('second@test.com', 'x', 'learner') "
+                       "ON CONFLICT (email) DO UPDATE SET role = 'learner' RETURNING id").fetchone()[0]
+    db.execute("INSERT INTO answer_ratings (query_id, user_id, rating) VALUES (%s, %s, 'good')",
+               (log_db["four forces"], other))
+    db.commit()
+    first = analytics.summary(DAY, DAY)["per_day"][0]
+    assert first["questions"] == 5 and first["good"] == 2
+
+
+def test_questions_per_hour_add_up_all_the_days(log_db):
+    hours = analytics.summary(DAY, DAY + timedelta(days=2))["by_hour"]
+    assert [h["hour"] for h in hours] == list(range(24))
+    assert hours[12]["questions"] == 10 and hours[12]["errors"] == 1
+    assert sum(h["questions"] for h in hours) == 10
+
+
+def test_latency_buckets_leave_out_the_failed_questions(log_db):
+    buckets = analytics.summary(DAY, DAY + timedelta(days=2))["latency_buckets"]
+    # a question of exactly 1, 2 or 5 seconds is in the next bucket
+    assert [(b["up_to_ms"], b["questions"]) for b in buckets] == [
+        (1000, 3), (2000, 2), (5000, 3), (10000, 1), (20000, 0), (None, 0)]
+
+
+def test_previous_period_has_the_same_length(log_db):
+    previous = analytics.summary(DAY, DAY + timedelta(days=2))["previous"]     # 7 to 9 November
+    assert previous["totals"]["questions"] == 1 and previous["failure_rate"] == 1.0
+    assert previous["ratings"] == {"good": 0, "bad": 1}
+    assert analytics.summary(DAY + timedelta(days=2), DAY + timedelta(days=2))["previous"]["totals"]["questions"] == 0
+
+
+def test_questions_per_kind_of_answer(log_db, db):
+    db.execute("UPDATE query_log SET answer_mode = 'llm' WHERE query IN ('four forces', 'VOR')")
+    db.commit()
+    assert analytics.summary(DAY, DAY + timedelta(days=2))["by_mode"] == {"llm": 2, "none": 8}

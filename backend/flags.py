@@ -60,6 +60,18 @@ def save_flag(figure_id, user_id, query, reason=None):
         return CREATED if cur.fetchone() is not None else DUPLICATE
 
 
+def hidden_for(user_id):
+    """Figure ids this learner reported and no Admin has decided on yet: the chat does not show them to
+    that learner. Empty if the reports cannot be read (the answer matters more than the filter)."""
+    try:
+        with _connect() as conn:
+            rows = conn.execute("SELECT figure_id FROM figure_flags WHERE user_id = %s AND status = 'open'",
+                                (user_id,)).fetchall()
+    except (psycopg.Error, SystemExit):     # SystemExit: connection_string() when .env is incomplete
+        return set()
+    return {row[0] for row in rows}
+
+
 def dismiss_flag(flag_id, admin_id, all_for_figure=False):
     """Close an open report (and, with all_for_figure, every open report of the same figure).
     Returns the number of reports closed: 0 when the report does not exist or is already closed."""

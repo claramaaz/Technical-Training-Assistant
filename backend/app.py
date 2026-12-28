@@ -14,13 +14,14 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import analytics, auth, coverage, embedding, flags, ingest_jobs, passages, qa, ratings, retrieval
+from backend import account, analytics, auth, conversations, coverage, documents, embedding, flags, ingest_jobs, passages, qa, ratings, retrieval
 from backend.answer import generate_answer
 from backend.chat import chat_turn
 from backend.query_log import elapsed_ms, log_query
@@ -40,10 +41,9 @@ def warm_up():
     try:
         retrieval.load_index()          # cached (lru_cache): later calls reuse it
         retrieval.embed_query("warm-up")  # loads the model (cached) and runs one encoding
+        retrieval.embed_local("warm-up")  # the handbook text of the chat, when embed_query uses an API
         if retrieval.retrieval_mode() != "text":
             retrieval.embed_image_query("warm-up")  # P7-30: the CLIP model too, in image/joint mode
-        if embedding.setting("CHAT_TEXT_EXCERPTS").lower() == "on":
-            retrieval._model()          # the excerpts use bge-small: loading it takes about 30 s (NFR-001)
     except Exception as exc:
         log.warning("warm-up failed (%s): %s", type(exc).__name__, exc)
         return False
@@ -70,6 +70,9 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Technical Training Assistant", lifespan=lifespan)
+app.include_router(account.router)   # profile, password, two-step login
+app.include_router(conversations.router)   # saved chats
+app.include_router(documents.router)   # Word and Excel files
 
 # JS and CSS files of the build. Mounted only if the build exists, so the API still starts without it.
 if (DIST / "assets").is_dir():
@@ -87,14 +90,17 @@ class LoginBody(BaseModel):
 
 
 @app.post("/login")
-def login(body: LoginBody, response: Response):
+def login(body: LoginBody, request: Request, response: Response):
+    attempt = (body.email.strip().lower(), account.client_address(request))
+    account.login_limit.check(attempt)
     user = auth.authenticate(body.email, body.password)
     if user is None:
         # UC-05 A1: one generic message, so it does not say whether the email exists.
         raise HTTPException(status_code=401, detail="Wrong email or password")
-    token = auth.make_token(user)
-    response.set_cookie(auth.COOKIE_NAME, token, max_age=auth.TOKEN_MINUTES * 60, httponly=True,
-                        samesite="strict", secure=auth.cookie_secure(), path="/")
+    account.login_limit.clear(attempt)
+    if user.get("mfa"):                 # no session yet: POST /login/mfa asks for the code
+        return {"mfa_required": True, "mfa_token": auth.make_mfa_token(user)}
+    token = account.start_session(response, user)
     # The token is also returned for scripts and API clients (Authorization: Bearer).
     # The React page does not store it: it relies on the httpOnly cookie.
     return {"email": user["email"], "role": user["role"], "access_token": token, "token_type": "bearer"}
@@ -102,8 +108,7 @@ def login(body: LoginBody, response: Response):
 
 @app.post("/logout")
 def logout(response: Response):
-    response.delete_cookie(auth.COOKIE_NAME, path="/", samesite="strict", secure=auth.cookie_secure(),
-                           httponly=True)
+    account.end_session(response)
     return {"status": "logged out"}
 
 
@@ -208,23 +213,34 @@ class ChatBody(BaseModel):
     message: str = Field(min_length=1, max_length=500)
     history: list[ChatMessage] = Field(default_factory=list, max_length=20)  # earlier turns, oldest first
     k: int = Field(5, ge=1, le=20)
+    conversation_id: UUID | None = None    # the saved chat this message belongs to; None = not saved
 
 
-@app.post("/chat", dependencies=[Depends(auth.current_user)])
-def chat(body: ChatBody):
+@app.post("/chat")
+def chat(body: ChatBody, user=Depends(auth.current_user)):
     # P7-51 (supervisor, 13 Nov 2026): cumulative RAG chat. The browser sends the conversation so far
     # with every message, so follow-up questions work. See backend/chat.py for the 4 steps.
     message = body.message.strip()
     if not message:
         raise HTTPException(status_code=422, detail="message must not be blank")
+    if body.conversation_id and not conversations.begin(body.conversation_id, user["id"], message):
+        raise HTTPException(status_code=404, detail="This chat no longer exists.")
     start = time.perf_counter()
     try:
-        turn = chat_turn(message, [m.model_dump() for m in body.history], body.k)
+        history = [m.model_dump() for m in body.history]
+        document = documents.from_chat(message, history, user, body.conversation_id)   # "make me a quiz on flaps"
+        if document:
+            turn = document
+        else:
+            reported = flags.hidden_for(user["id"])     # "Wrong figure": hidden until an Admin decides
+            turn = chat_turn(message, history, body.k, **({"exclude": reported} if reported else {}))
     except Exception as exc:
         log_query("chat", message, elapsed_ms(start), error=exc)
         raise
-    if turn["answer"]["mode"] == "smalltalk":
+    if document is None and turn["answer"]["mode"] == "chat":
         turn["query_id"] = None     # "hello" is not a question: not in the analytics, nothing to rate
+        if body.conversation_id:
+            turn["saved"] = conversations.save_turn(body.conversation_id, message, turn)
         return turn
     found = {"results": turn["results"], "reason": turn["reason"]}
     if "confidence" in turn:
@@ -234,6 +250,8 @@ def chat(body: ChatBody):
     turn["query_id"] = log_query("chat", message, elapsed_ms(start), found=found,
                                  answer_mode=turn["answer"]["mode"],
                                  rewritten_query=turn["question"] if turn["question"] != message else None)
+    if body.conversation_id:
+        turn["saved"] = conversations.save_turn(body.conversation_id, message, turn)
     return turn
 
 
@@ -275,12 +293,13 @@ def admin_figure(figure_id: int, user=Depends(auth.require_admin)):
 
 
 class ReviewBody(BaseModel):
-    action: Literal["confirm", "correct", "remove", "restore", "note"]
+    action: Literal["confirm", "correct", "remove", "restore", "note", "approve_description", "reject_description"]
     caption: str | None = Field(default=None, max_length=1000)
     figure_number: str | None = Field(default=None, max_length=12)
     printed_page: str | None = Field(default=None, max_length=20)
     pdf_page: int | None = Field(default=None, ge=1)
     passage: str | None = Field(default=None, max_length=5000)
+    description: str | None = Field(default=None, max_length=6000)
     note: str | None = Field(default=None, max_length=1000)
 
 

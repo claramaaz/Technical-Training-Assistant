@@ -10,4 +10,7 @@ pgvector>=0.3
 pillow>=10   # figure thumbnails (ingestion/make_thumbnails.py, NFR-001)
 PyJWT>=2.8      # login tokens (backend/auth.py, P7-35)
 bcrypt>=4.1     # password hashes (backend/auth.py, P7-35)
+python-docx>=1.1   # Word files (backend/docfiles.py)
+openpyxl>=3.1      # Excel files (backend/docfiles.py)
+segno>=1.6      # QR code of two-step login (backend/account.py)
 python-multipart>=0.0.9   # PDF upload form of the admin (backend/app.py, P7-54)

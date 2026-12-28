@@ -1,0 +1,40 @@
+/* Documents page (DocumentsPage.jsx), and the card of a file, also used in the chat (DocumentCard.jsx) */
+.documents { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; display: flex; flex-direction: column; gap: 24px; }
+.documents h1 { margin: 0 0 4px; font-size: 28px; }
+.documents h2 { margin: 0 0 12px; font-size: 19px; }
+.documents p { margin: 0; }
+.documents .muted { color: var(--muted); }
+.doc-back { display: inline-block; margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.doc-foot { font-size: 13px; }
+
+.doc-create { display: flex; flex-direction: column; gap: 12px; }
+.doc-create form { display: flex; flex-wrap: wrap; gap: 10px; }
+.doc-create input {
+  flex: 1 1 240px; min-width: 0; padding: 10px 12px; font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+}
+.doc-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; }
+
+.doc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.doc-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+}
+.doc-row-new { border-color: var(--navy-2); }
+.doc-icon {
+  flex: none; display: grid; place-items: center; width: 34px; height: 40px; border-radius: 6px;
+  border: 1px solid var(--line-tint); background: var(--navy-tint); color: var(--navy); font-weight: 700;
+}
+.doc-icon-excel { border-color: var(--good-line); background: var(--good-bg); color: var(--good); }
+.doc-text { flex: 1 1 200px; min-width: 0; }
+.doc-row p { margin: 0; }
+.doc-title { font-weight: 600; overflow-wrap: anywhere; }
+.doc-meta { color: var(--muted); font-size: 13px; }
+.doc-buttons, .doc-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.doc-yes { color: var(--danger); }
+@media (max-width: 520px) {
+  .documents { padding-top: 16px; }
+  .doc-create form input { flex-basis: 100%; }
+  .doc-create form .btn { flex: 1; }
+}
+@media (pointer: coarse) { .doc-back { padding: 10px 10px 10px 0; margin-bottom: 0; } .doc-buttons .btn-text, .doc-confirm .btn-text { padding: 6px 12px; } }

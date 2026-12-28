@@ -3,6 +3,7 @@
    Mobile first: one column that fills the screen; wider screens get more room, never more columns
    for the learner. Status colours (warning, danger, good) are only used with a word next to them. */
 :root {
+  color-scheme: light; /* native controls (select, date, scrollbars) follow the theme */
   --navy: #102a4c;          /* brand, primary buttons, headings */
   --navy-2: #1d4173;        /* links, hover */
   --navy-tint: #e7edf6;     /* figure tags, selected states */
@@ -10,7 +11,6 @@
   --muted: #5a6575;         /* secondary text */
   --line: #d7dde5;          /* borders */
   --grey: #f3f5f8;          /* page background */
-  --white: #ffffff;
   --warning-bg: #fff6df;
   --warning-line: #c48a12;
   --warning-ink: #5c3f00;
@@ -18,14 +18,94 @@
   --danger-bg: #fdecea;
   --good: #11724b;
 
+  --surface: #ffffff;
+  --surface-soft: #fbfcfd;
+  --paper: #ffffff;
+  --primary: #102a4c;
+  --primary-hover: #1d4173;
+  --on-primary: #ffffff;
+  --accent: #102a4c;
+  --ink-soft: #3a4554;
+  --line-strong: #b9c7db;
+  --line-tint: #c3d0e3;
+  --line-soft: #eef1f5;
+  --line-axis: #aab4c2;
+  --danger-line: #f1b8b2;
+  --danger-solid: #b42318;
+  --good-bg: #e9f6f0;
+  --good-line: #a6d8c0;
+  --focus: #5b8bd6;
+  --tip-bg: #18212d;
+  --tip-ink: #ffffff;
+  --hover-wash: rgba(16, 42, 76, 0.05);
+  --backdrop: rgba(16, 42, 76, 0.55);
+  --glass: rgba(255, 255, 255, 0.86);      /* cards: the cursor light shows through a little */
+  --nav-glass: rgba(243, 245, 248, 0.88);  /* top navigation once the page is scrolled */
+  --pill: rgba(16, 42, 76, 0.09);          /* current page in the navigation */
+  --glow: 58, 110, 196;                    /* cursor light, as r, g, b */
+  --glow-strength: 0.13;
+  --chart-ink: rgba(16, 42, 76, 0.2);      /* the chart grid the cursor light reveals */
+  --shimmer: rgba(255, 255, 255, 0.75);
+  --skeleton: #e4e9f0;
+
   --radius-s: 6px;
   --radius: 10px;
   --shadow: 0 1px 2px rgba(16, 42, 76, 0.06), 0 4px 16px rgba(16, 42, 76, 0.06);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --font: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+/* Dark mode: the same tokens, set on <html> by theme.js. Handbook figures are not recoloured. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --navy: #d3e0f8;
+  --navy-2: #93b6f0;
+  --navy-tint: #223354;
+  --ink: #e4e9f1;
+  --muted: #9aa6b8;
+  --line: #2d384a;
+  --grey: #0a1019;
+  --warning-bg: #322810;
+  --warning-line: #c48a12;
+  --warning-ink: #f2d48c;
+  --danger: #ff9d94;
+  --danger-bg: #361b1c;
+  --good: #6fd3a8;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.3);
+  --surface: #151d2a;
+  --surface-soft: #192333;
+  --paper: #ffffff;
+  --primary: #3564ad;
+  --primary-hover: #3d70bd;
+  --on-primary: #ffffff;
+  --accent: #7ea6e8;
+  --ink-soft: #c3ccda;
+  --line-strong: #46597b;
+  --line-tint: #3a4d70;
+  --line-soft: #252f3f;
+  --line-axis: #4b586d;
+  --danger-line: #7a3531;
+  --danger-solid: #b42318;
+  --good-bg: #12302a;
+  --good-line: #27644f;
+  --focus: #8ab4f8;
+  --tip-bg: #e4e9f1;
+  --tip-ink: #131a24;
+  --hover-wash: rgba(255, 255, 255, 0.06);
+  --backdrop: rgba(3, 6, 12, 0.72);
+  --glass: rgba(21, 29, 42, 0.8);
+  --nav-glass: rgba(10, 16, 25, 0.88);
+  --pill: rgba(126, 166, 232, 0.17);
+  --glow: 104, 156, 246;
+  --glow-strength: 0.2;
+  --chart-ink: rgba(150, 188, 255, 0.3);
+  --shimmer: rgba(147, 182, 240, 0.12);
+  --skeleton: #1d2736;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html:has(dialog[open]) { overflow: hidden; } /* the page under a window does not scroll */
 body {
   margin: 0;
   font-family: var(--font);
@@ -39,7 +119,7 @@ h1, h2, h3 { line-height: 1.2; color: var(--navy); letter-spacing: -0.01em; }
 a { color: var(--navy-2); }
 img { max-width: 100%; }
 button, input, textarea, select { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid #5b8bd6; outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .num { font-variant-numeric: tabular-nums; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
@@ -50,19 +130,22 @@ button, input, textarea, select { font: inherit; color: inherit; }
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 40px; padding: 8px 16px;
   border: 1px solid transparent; border-radius: var(--radius-s);
-  font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer;
-  background: var(--navy); color: var(--white);
+  font-size: 15px; font-weight: 600; text-decoration: none; cursor: var(--cur-link);
+  background: var(--primary); color: var(--on-primary);
+  transition: background-color 0.18s, border-color 0.18s, transform 0.18s var(--ease);
 }
-.btn:hover { background: var(--navy-2); }
-.btn:disabled { opacity: 0.55; cursor: default; }
-.btn-quiet { background: var(--white); color: var(--navy); border-color: var(--line); }
-.btn-quiet:hover { background: var(--navy-tint); border-color: #b9c7db; }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:hover { background: var(--primary-hover); }
+.btn:disabled { opacity: 0.55; cursor: var(--cur); }
+.btn-quiet { background: var(--surface); color: var(--navy); border-color: var(--line); }
+.btn-quiet:hover { background: var(--navy-tint); border-color: var(--line-strong); }
 .btn-text {
   background: none; border: 0; padding: 6px 4px; min-height: 0;
-  color: var(--navy-2); font-weight: 600; cursor: pointer; font-size: 14px;
+  color: var(--navy-2); font-weight: 600; cursor: var(--cur-link); font-size: 14px;
 }
 .btn-text:hover { text-decoration: underline; background: none; }
-@media (pointer: coarse) { .btn { min-height: 44px; } }
+.btn-small { min-height: 34px; padding: 5px 12px; font-size: 14px; }
+@media (pointer: coarse) { .btn, .btn-small, .btn-text { min-height: 44px; } }
 
 /* Fields */
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink); }
@@ -71,16 +154,25 @@ button, input, textarea, select { font: inherit; color: inherit; }
   font-weight: 400;
   padding: 10px 12px;
   border: 1px solid var(--line); border-radius: var(--radius-s);
-  background: var(--white);
+  background: var(--surface);
 }
 .field input:focus, .field textarea:focus, .field select:focus { outline: 2px solid var(--navy-2); outline-offset: 0; border-color: var(--navy-2); }
 .field-hint { font-weight: 400; color: var(--muted); font-size: 13px; }
 
+/* Six digits or a recovery code. */
+.field .code-input { font-size: 20px; letter-spacing: 0.12em; font-variant-numeric: tabular-nums; }
+
+/* Picture or initials (Avatar.jsx) */
+.avatar {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover;
+  background: var(--primary); color: var(--on-primary); font-weight: 700; line-height: 1; letter-spacing: 0.02em;
+}
+
 /* Notices (always a word with the colour) */
-.notice { padding: 10px 14px; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--white); font-size: 15px; }
+.notice { padding: 10px 14px; border-radius: var(--radius-s); border: 1px solid var(--line); background: var(--surface); font-size: 15px; }
 .notice-warning { background: var(--warning-bg); border-color: var(--warning-line); border-left-width: 4px; color: var(--warning-ink); }
-.notice-error { background: var(--danger-bg); border-color: #f1b8b2; color: var(--danger); }
-.notice-info { background: var(--navy-tint); border-color: #c7d4e7; color: var(--navy); }
+.notice-error { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger); }
+.notice-info { background: var(--navy-tint); border-color: var(--line-tint); color: var(--navy); }
 
 /* Figure number tag, as the handbooks print it */
 .fig-tag {
@@ -89,34 +181,40 @@ button, input, textarea, select { font: inherit; color: inherit; }
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 
-.loading-line { color: var(--muted); font-size: 15px; }
-.pulse { animation: pulse 1.4s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: 0.45; } }
-@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+.loading-line { color: var(--muted); font-size: 15px; margin: 0; }
 
 /* The figure "plate": the handbook's own figure, its caption printed the way the FAA handbooks
    print it ("Figure 5-2. ..."), and the handbook + page on a tab (BR-002: caption, handbook and page
    stay visible even if the image does not load). Shared by the chat and the landing example. */
 .plate {
   position: relative;
-  background: var(--white);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
 }
 .plate-image {
-  display: block; width: 100%; background: var(--white);
-  border: 0; padding: 12px; cursor: zoom-in;
+  display: block; width: 100%; background: var(--paper);
+  border: 0; padding: 12px; cursor: var(--cur-zoom);
 }
 .plate-image img { display: block; width: 100%; height: auto; max-height: 460px; object-fit: contain; }
-.plate-svg { display: block; width: 100%; height: auto; color: var(--navy); padding: 12px 12px 0; }
 .plate-placeholder {
   min-height: 180px; display: flex; align-items: center; justify-content: center;
   color: var(--muted); font-size: 14px; background: var(--grey);
 }
-.plate-text { padding: 10px 14px 12px; border-top: 1px solid var(--line); background: #fbfcfd; }
+.plate-text { padding: 10px 14px 12px; border-top: 1px solid var(--line); background: var(--surface-soft); }
 .plate-caption { margin: 0; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
 .plate-caption strong { color: var(--navy); }
 .plate-source { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 .plate-source .page { color: var(--navy); font-weight: 600; font-variant-numeric: tabular-nums; }
-.plate-static .plate-text { border-top-color: var(--line); }
+
+/* Light / dark switch (ThemeToggle.jsx). */
+.theme-toggle {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; padding: 0; cursor: var(--cur-link);
+  border: 1px solid var(--line); border-radius: var(--radius-s); background: transparent; color: var(--navy);
+  transition: background-color 0.18s, border-color 0.18s;
+}
+.theme-toggle svg { animation: icon-in 0.35s var(--ease); }
+.theme-toggle:hover { border-color: var(--line-strong); background: var(--navy-tint); }
+@media (pointer: coarse) { .theme-toggle { width: 44px; height: 44px; } }

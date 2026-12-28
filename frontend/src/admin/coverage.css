@@ -1,0 +1,55 @@
+/* Coverage (FR-006, UC-08): each handbook is a map of its chapters (Coverage.jsx). */
+.cov-book { margin-bottom: 12px; padding: 14px 16px 16px; gap: 14px; }
+.cov-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; }
+.cov-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.cov-name h2 { font-size: 17px; margin: 0; }
+.cov-name p { margin: 0; font-size: 13px; color: var(--muted); }
+.cov-meters { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.cov-meter { width: 196px; white-space: nowrap; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 12px; color: var(--muted); }
+.cov-meter b { color: var(--navy); font-size: 13px; }
+.cov-meter small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.cov-meter .cov-track { grid-column: 1 / -1; }
+.cov-track { display: block; height: 6px; border-radius: 0 3px 3px 0; background: var(--line-soft); overflow: hidden; }
+.cov-track > span { display: block; height: 100%; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--c-1); }
+
+.cov-map { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
+.cov-map li { display: flex; }
+.cov-tile {
+  position: relative; width: 100%; min-height: 124px; padding: 10px 12px; display: flex; flex-direction: column; align-items: stretch; gap: 3px;
+  text-align: left; font-size: 13px; line-height: 1.35; color: var(--muted);
+  background: var(--surface-soft); border: 1px solid var(--line); border-radius: var(--radius-s);
+}
+button.cov-tile { cursor: var(--cur-link); transition: border-color 0.18s, background-color 0.18s, transform 0.18s var(--ease); }
+button.cov-tile:hover { border-color: var(--accent); transform: translateY(-2px); }
+.cov-tile[aria-expanded="true"] { background: var(--navy-tint); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cov-tile-name { font-weight: 600; color: var(--navy); }
+.cov-tile-count b { font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; color: var(--navy); }
+.cov-tile .cov-track { margin: 3px 0; }
+.cov-tile-pages { font-size: 12px; }
+.cov-tile-empty { background: transparent; border-style: dashed; }
+.cov-tile-empty .cov-tile-count b { color: var(--muted); }
+.cov-tile-gap { border-color: var(--warning-line); }
+.cov-flags { display: flex; flex-wrap: wrap; gap: 4px; }
+.cov-unbound { margin: 0; font-size: 13px; color: var(--muted); }
+
+.cov-figures { scroll-margin: 90px 0 16px; padding-top: 14px; border-top: 1px dashed var(--line-strong); animation: rise 0.35s var(--ease); }
+.cov-figures-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
+.cov-figures-head h3 { margin: 0; font-size: 16px; }
+.cov-figures-head > .btn-text { margin-left: auto; }
+.segmented.cov-filter { width: auto; grid-template-columns: repeat(2, auto); }
+.segmented.cov-filter button { padding: 5px 12px; font-size: 13px; }
+.cov-figures > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.cov-figure { display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.cov-figure-check { border-color: var(--warning-line); }
+.cov-thumb { display: block; padding: 6px; background: var(--paper); border-radius: 4px; cursor: var(--cur-zoom); }
+.cov-thumb img, .cov-thumb .img-failed { display: block; width: 100%; height: 120px; object-fit: contain; }
+.cov-caption { margin: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.cov-figure-foot { display: flex; justify-content: space-between; margin: auto 0 0; font-size: 13px; color: var(--muted); }
+.cov-figure-foot a { font-weight: 600; }
+
+@media (max-width: 560px) {
+  .cov-meters { width: 100%; gap: 10px; }
+  .cov-meter { width: 100%; }
+  .cov-map { grid-template-columns: repeat(2, 1fr); }
+  .cov-figures > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

@@ -66,6 +66,18 @@ def test_openai_request_and_order_by_index():
     assert [int(np.argmax(v)) for v in out] == [0, 1, 2]       # put back in input order
 
 
+def test_azure_address_uses_the_llm_key_only_for_the_same_address(monkeypatch):
+    azure = "https://r.openai.azure.com/openai/v1"
+    env = {"EMBEDDING_BASE_URL": azure + "/", "LLM_BASE_URL": azure, "LLM_API_KEY": "llm-key"}
+    monkeypatch.setattr(embedding, "setting", lambda name, *a: env.get(name, ""))
+    post = FakePost("openai")
+    embed_api(OPENAI, ["a"], "query", post=post, sleep=no_sleep)
+    assert post.calls[0][0] == azure + "/embeddings" and post.calls[0][2] == {"Authorization": "Bearer llm-key"}
+    env["LLM_BASE_URL"] = "https://api.groq.com/openai/v1"          # another service: its key is never sent to Azure
+    with pytest.raises(EmbeddingError, match="OPENAI_API_KEY"):
+        embed_api(OPENAI, ["a"], "query", post=lambda *a, **k: pytest.fail("request sent"))
+
+
 def test_texts_are_sent_in_batches_of_100():
     post = FakePost("gemini")
     out = embed_api(GEMINI, [f"t{i}" for i in range(250)], "document", key="k", post=post, sleep=no_sleep)

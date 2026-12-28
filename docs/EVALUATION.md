@@ -673,6 +673,6 @@ In `new8-r2`, N05 to N08 were refused by Groq (HTTP 429, 100 requests a day) and
 
 The two sentences judged not supported (no reason was written down): C02, sentence 2 (how the airspeed indicator uses the pressure difference) and C08, sentence 5 (the diaphragm of the airspeed indicator).
 
-Seen by AI (Claude) while reading the run, not part of the judgement: the text of C08, sentence 5, ends with the passage number "[931]", which the learner should not see.
+Seen by AI (Claude) while reading the run, not part of the judgement: the text of C08, sentence 5, holds the passage number "[931]". The page removes such numbers before display (`frontend/src/chat/AnswerText.jsx`), so the learner does not see it.
 
 **Limits.** Too few messages to compare models. The `openai/gpt-oss-120b` answers were never judged by a person, so these figures cannot be compared with them.

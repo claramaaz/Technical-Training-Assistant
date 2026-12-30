@@ -669,3 +669,12 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What was wrong, and how it was caught:** the judgement found 2 of 19 sentences not supported. The AI saw a passage number in the text of one of them and first called it visible to the learner; reading `AnswerText.jsx` showed the page removes it.
 - **How we checked it:** Clara judged all 33 items; the AI gave no suggested judgement and only counted them.
 - **Commit / PR:** branch `integration`
+
+### 2026-12-30 - Slow chat answers on the live site: database connections reused (NFR-001)
+- **Who:** Mia
+- **Tool:** Claude Code (measurement, code, tests, deployment)
+- **What we asked:** Mia tried the new version on Azure: about 20 s per answer on the screen. Find the cause and fix it.
+- **What came back:** `backend/dbpool.py` (connections kept open while the server runs), used by the chat, search, login and admin modules; `tests/test_dbpool.py` (9 tests); the processor-only PyTorch line in `requirements.txt`. Search, prompts, answer checks and database schema not changed.
+- **What was wrong, and how it was caught:** not the size of the server and not the answer model (2 to 3 s). Timing each step from Mia's computer against Neon showed about 16 to 18 s spent opening 4 or 5 new connections per answer: the application is in Denmark, the database in Ohio. It was not visible in our tests, because the local database is on the same computer. The first version of the new tests failed: their empty test database had no pgvector extension.
+- **How we checked it:** same questions from Mia's computer: 21.7 to 25.4 s before, 3.3 to 4.5 s after. On the live site (`query_log`): 12.3 to 15.6 s before; 3.8 to 4.8 s after (5 questions), 10.4 s for the first question after the restart. Full pytest: 693 passed, 1 skipped, 2 failed because the test folder had no `data/`; both pass with the images. One user at a time; not measured with several users.
+- **Commit / PR:** branch `exp/db-pool`, PR #48

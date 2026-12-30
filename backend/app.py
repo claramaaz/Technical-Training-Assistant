@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import account, analytics, auth, conversations, coverage, documents, embedding, flags, ingest_jobs, passages, qa, ratings, retrieval
+from backend import account, analytics, auth, conversations, coverage, dbpool, documents, embedding, flags, ingest_jobs, passages, qa, ratings, retrieval
 from backend.answer import generate_answer
 from backend.chat import chat_turn
 from backend.query_log import elapsed_ms, log_query
@@ -64,9 +64,14 @@ def close_interrupted_jobs():
 
 @asynccontextmanager
 async def lifespan(app):
+    try:
+        dbpool.start(retrieval.connection_string())   # before warm_up(): the first question finds an open connection
+    except (Exception, SystemExit) as exc:            # .env incomplete: warm_up() reports it
+        log.warning("no connection pool (%s)", type(exc).__name__)
     warm_up()
     close_interrupted_jobs()
     yield
+    dbpool.stop()
 
 
 app = FastAPI(title="Technical Training Assistant", lifespan=lifespan)

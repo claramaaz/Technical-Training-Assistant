@@ -21,7 +21,8 @@ import time
 from functools import lru_cache
 from pathlib import Path
 
-import psycopg
+
+from backend import dbpool
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ingestion"))
@@ -72,7 +73,7 @@ def log_query(endpoint, query, latency_ms, found=None, answer_mode=None, error=N
            results[0]["score"] if results else None, answer_mode,
            type(error).__name__ if error is not None else None, rewritten_query, low_figure, main_figure)
     try:
-        with psycopg.connect(DSN or _configured_dsn()) as conn:
+        with dbpool.connection(DSN or _configured_dsn(), autocommit=True) as conn:
             return conn.execute(INSERT_SQL, row).fetchone()[0]
     except (Exception, SystemExit) as exc:  # SystemExit: connection_string() exits if .env is incomplete
         logging.warning("query log not written (%s): %s", type(exc).__name__, exc)

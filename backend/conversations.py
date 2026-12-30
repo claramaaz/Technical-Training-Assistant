@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from psycopg.types.json import Jsonb
 
-from backend import auth
+from backend import auth, dbpool
 from backend.retrieval import TEXT_ID
 from migrate import connection_string  # the folder is added to sys.path by backend.auth
 
@@ -20,8 +20,8 @@ MAX_LISTED = 100
 MAX_TITLE = 80
 
 
-def connect():
-    return psycopg.connect(connection_string())
+def connect(autocommit=False):
+    return dbpool.connection(connection_string(), autocommit=autocommit)
 
 
 def title_of(message):
@@ -31,7 +31,7 @@ def title_of(message):
 
 def begin(conversation_id, user_id, message):
     """Creates the chat if it is new. False if the id is a chat of another user."""
-    with connect() as conn:
+    with connect(autocommit=True) as conn:
         return conn.execute("""INSERT INTO conversations (id, user_id, title) VALUES (%s, %s, %s)
                                ON CONFLICT (id) DO UPDATE SET updated_at = now()
                                WHERE conversations.user_id = EXCLUDED.user_id RETURNING id""",
@@ -42,7 +42,7 @@ def save_turn(conversation_id, message, turn):
     """True if saved. Never raises: the learner still gets the answer. Nothing is saved in a chat that was
     deleted while its answer was being written."""
     try:
-        with connect() as conn:
+        with connect(autocommit=True) as conn:
             return conn.execute("""INSERT INTO conversation_turns (conversation_id, message, data)
                                    SELECT id, %s, %s FROM conversations WHERE id = %s""",
                                 (message, Jsonb(jsonable_encoder(turn)), conversation_id)).rowcount == 1
@@ -53,7 +53,7 @@ def save_turn(conversation_id, message, turn):
 
 @router.get("/chats")
 def list_chats(user=Depends(auth.current_user)):
-    with connect() as conn:
+    with connect(autocommit=True) as conn:
         rows = conn.execute("""SELECT id, title, updated_at FROM conversations c
                                WHERE user_id = %s AND EXISTS (SELECT 1 FROM conversation_turns WHERE conversation_id = c.id)
                                ORDER BY updated_at DESC LIMIT %s""", (user["id"], MAX_LISTED)).fetchall()

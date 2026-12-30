@@ -16,13 +16,12 @@ import secrets
 import threading
 import time
 
-import psycopg
 import segno
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, Response, UploadFile
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 
-from backend import auth, mailer, totp
+from backend import auth, dbpool, mailer, totp
 from migrate import connection_string  # the folder is added to sys.path by backend.auth
 
 router = APIRouter()
@@ -35,7 +34,7 @@ MAX_AVATAR_PIXELS = 40_000_000    # a small file can unpack to a huge image
 
 
 def connect():
-    return psycopg.connect(connection_string())
+    return dbpool.connection(connection_string())
 
 
 def sha256(text):

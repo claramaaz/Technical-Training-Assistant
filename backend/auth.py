@@ -29,8 +29,9 @@ from pathlib import Path
 
 import bcrypt
 import jwt
-import psycopg
 from fastapi import Depends, HTTPException, Request
+
+from backend import dbpool
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ingestion"))
@@ -132,7 +133,7 @@ def read_mfa_token(token):
 
 def find_user(email):
     """The users row for an email, or None."""
-    with psycopg.connect(connection_string()) as conn, conn.cursor() as cur:
+    with dbpool.connection(connection_string(), autocommit=True) as conn, conn.cursor() as cur:
         cur.execute("SELECT id, email, password_hash, role, session_version, mfa_enabled_at IS NOT NULL "
                     "FROM users WHERE email = %s", (email.strip().lower(),))
         row = cur.fetchone()
@@ -144,7 +145,7 @@ def find_user(email):
 
 def session_user(claims):
     """The user as the database knows them now, or None if this session was ended or the account deleted."""
-    with psycopg.connect(connection_string()) as conn:
+    with dbpool.connection(connection_string(), autocommit=True) as conn:
         row = conn.execute("SELECT id, email, role FROM users WHERE id = %s AND session_version = %s",
                            (claims["id"], claims["session_version"])).fetchone()
     return dict(zip(("id", "email", "role"), row)) if row else None

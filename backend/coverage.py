@@ -18,9 +18,8 @@ chapter_figures(handbook_id, chapter) -> the figures of one chapter (UC-08 step 
 import sys
 from pathlib import Path
 
-import psycopg
 
-from backend import ingest_jobs
+from backend import dbpool, ingest_jobs
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ingestion"))
@@ -62,7 +61,7 @@ FIGURES_SQL = """
 
 
 def _connect():
-    return psycopg.connect(DSN or connection_string())
+    return dbpool.connection(DSN or connection_string())
 
 
 def chapter_label(chapter):

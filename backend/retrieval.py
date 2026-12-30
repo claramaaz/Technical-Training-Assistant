@@ -44,8 +44,6 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-import psycopg
-from pgvector.psycopg import register_vector
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "evaluation"))
@@ -55,7 +53,7 @@ sys.path.insert(0, str(ROOT / "ingestion"))
 from baseline_retrieval import QUERY_PREFIX, load_model  # noqa: E402
 from migrate import connection_string, read_env_file  # noqa: E402
 
-from backend import embedding  # noqa: E402
+from backend import dbpool, embedding  # noqa: E402
 
 MODEL_NAME = "BAAI/bge-small-en-v1.5"
 
@@ -198,10 +196,9 @@ TEXT_SCORE_SQL = """
     WHERE id = ANY(%(ids)s::bigint[])"""
 
 
-def connect(dsn):
-    conn = psycopg.connect(dsn)
-    register_vector(conn)
-    return conn
+def connect(dsn, autocommit=False):
+    """A connection with the pgvector type. autocommit: for a single SELECT (see backend/dbpool.py)."""
+    return dbpool.connection(dsn, autocommit=autocommit, vector=True)
 
 
 def load_index_from(dsn, image_root=None):
@@ -352,7 +349,7 @@ def rank(index, query_vector, k, handbooks=None):
     handbooks: optional list of handbook (document) ids to search in; None = all handbooks."""
     handbooks = list(handbooks) if handbooks is not None else None
     sql, params, model = _text_sql(RANK_SQL, RANK_SQL_API, {"q": query_vector, "k": k, "handbooks": handbooks})
-    with connect(index.dsn) as conn:
+    with connect(index.dsn, autocommit=True) as conn:
         rows = conn.execute(sql, params).fetchall()
     if not rows and embedding.is_api_model(model) and index.documents:
         # A silent empty list would look like "no answer" for every question and spoil a run.
@@ -366,7 +363,7 @@ def rank_image(index, image_query_vector, k, handbooks=None):
     Stops with a clear message when no image embedding exists: a silent empty list would make the
     joint mode quietly equal to the text mode and spoil an evaluation run."""
     handbooks = list(handbooks) if handbooks is not None else None
-    with connect(index.dsn) as conn:
+    with connect(index.dsn, autocommit=True) as conn:
         rows = conn.execute(IMAGE_RANK_SQL, {"q": image_query_vector, "k": k, "handbooks": handbooks,
                                              "model": IMAGE_MODEL_NAME}).fetchall()
     if not rows:
@@ -394,7 +391,7 @@ def rank_chunks(index, query_vector, k, handbooks=None):
     handbooks = list(handbooks) if handbooks is not None else None
     sql, params, _model_name = _text_sql(CHUNK_RANK_SQL, CHUNK_RANK_SQL_API,
                                          {"q": query_vector, "k": k, "handbooks": handbooks})
-    with connect(index.dsn) as conn:
+    with connect(index.dsn, autocommit=True) as conn:
         rows = conn.execute(sql, params).fetchall()
     return figures_from_chunks(rows, index)
 
@@ -404,7 +401,7 @@ def text_scores(index, query_vector, ids):
     if not ids:
         return {}
     sql, params, _model_name = _text_sql(TEXT_SCORE_SQL, TEXT_SCORE_SQL_API, {"q": query_vector, "ids": list(ids)})
-    with connect(index.dsn) as conn:
+    with connect(index.dsn, autocommit=True) as conn:
         rows = conn.execute(sql, params).fetchall()
     return {int(fid): float(score) for fid, score in rows}
 
@@ -563,7 +560,7 @@ def _words(text):
 
 def named_sections(query, index=None):
     """The handbook sections the question names: "Can a sport pilot fly at night?" -> {"sport pilot"}."""
-    with connect((index or load_index()).dsn) as conn:
+    with connect((index or load_index()).dsn, autocommit=True) as conn:
         return {name for (name,) in conn.execute(NAMED_SQL, {"words": _words(query)})}
 
 
@@ -575,7 +572,7 @@ def named_text_sources(query, k=TEXT_PASSAGES, index=None):
 
 def _texts(sql, params, index=None, least=-1.0):
     index = index or load_index()
-    with connect(index.dsn) as conn:
+    with connect(index.dsn, autocommit=True) as conn:
         rows = conn.execute(sql, params).fetchall()
     out = []
     for cid, headings, chapter, text, pages, handbook_id, handbook, score, page_image, source_url, pdf_page in rows:
@@ -595,7 +592,7 @@ def _texts(sql, params, index=None, least=-1.0):
 def figure_score_like_text(query, ids):
     """Best bge-small score of these figures: the only one that can be compared with a text's score, whatever
     model ranked the figures."""
-    with connect(load_index().dsn) as conn:
+    with connect(load_index().dsn, autocommit=True) as conn:
         rows = conn.execute(TEXT_SCORE_SQL, {"q": embed_local(query), "ids": ids}).fetchall()
     return max((float(score) for _, score in rows), default=0.0)
 
@@ -661,7 +658,7 @@ def page_image_path_for(figure_id):
 def _page_of_text(chunk_id):
     if chunk_id >= TEXT_ID:
         return None
-    with connect(load_index().dsn) as conn:
+    with connect(load_index().dsn, autocommit=True) as conn:
         row = conn.execute("""SELECT p.image_path FROM searchable_chunks c JOIN searchable_pages p
                               ON p.document_id = c.document_id AND p.pdf_index = c.pdf_pages[1]
                               WHERE c.id = %s""", (chunk_id,)).fetchone()

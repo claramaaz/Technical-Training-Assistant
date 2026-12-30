@@ -1,5 +1,5 @@
 // FlightWise logo: an open book whose right-hand pages fan out into a wing. One colour
-// (currentColor), so it is navy on white and white on the navy sidebar.
+// (currentColor), so it follows the text colour of the light and dark themes.
 export function LogoMark({ size = 32, title }) {
   return (
     <svg

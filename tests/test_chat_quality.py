@@ -1,27 +1,15 @@
-"""Chat styles, small talk, history budget and text excerpts (FR-009, BR-002, BR-004).
-FAKE LLM, FAKE retrieval and FAKE excerpts: no network, no database, no key."""
+"""Chat styles and history budget (FR-009). Small talk and handbook texts: tests/test_chat.py.
+FAKE LLM and FAKE retrieval: no network, no database, no key."""
 import pytest
 
 from backend import chat, chat_style
 from backend.chat import chat_turn
 from test_chat import HISTORY, RESULTS, SETTINGS, FakeLLM, FakeRetrieve
 
-EXCERPT = {"id": 1_000_000_007, "handbook_id": "H", "handbook": "Handbook", "printed_page": "5-2",
-           "text": "Drag acts rearward and is 20 pounds in this example."}
-
-
 def turn(message, history=(), llm=None, retrieve=None, **kw):
     llm = llm or FakeLLM(sentences=[("Lift opposes weight. [748]", [748])])
     retrieve = retrieve or FakeRetrieve()
-    kw.setdefault("use_excerpts", False)
     return chat_turn(message, list(history), llm=llm, settings=SETTINGS, retrieve_fn=retrieve, **kw), llm, retrieve
-
-
-@pytest.mark.parametrize("message", ["Hello!", "thank you", "Who are you?"])
-def test_small_talk_gets_a_fixed_reply_without_search_or_llm(message):
-    out, llm, retrieve = turn(message)
-    assert out["answer"]["mode"] == "smalltalk" and out["answer"]["sentences"][0]["citations"] == []
-    assert llm.calls == [] and retrieve.questions == [] and out["results"] == []
 
 
 def test_a_question_that_starts_with_hi_is_still_searched():
@@ -55,39 +43,24 @@ def test_a_second_style_request_still_finds_the_topic():
     assert retrieve.questions == ["what are the four forces"]
 
 
-def test_ten_long_exchanges_keep_every_question_and_stay_in_the_budget():
+def test_only_the_last_three_exchanges_are_kept():
     history = []
     for i in range(10):
         history += [{"role": "user", "content": f"question number {i} about lift"},
                     {"role": "assistant", "content": "A long answer. " * 130}]
-    messages = chat.answer_messages("and drag?", "what is drag", history, RESULTS)
+    kept = chat.recent_history(history)
+    assert [m["content"] for m in kept if m["role"] == "user"] == [f"question number {i} about lift" for i in (7, 8, 9)]
+    messages = chat.answer_messages("and drag?", "what is drag", kept, RESULTS)
     assert chat.estimate_tokens(messages) <= chat.MAX_INPUT_TOKENS
-    assert all(f"question number {i} about lift" in messages[1]["content"] for i in range(10))
-
-
-def test_excerpt_sentence_keeps_its_page_and_the_numeric_guard_applies():
-    llm = FakeLLM(sentences=[("Drag is 20 pounds here. [1000000007]", [1000000007]),
-                             ("Drag is 90 pounds here. [1000000007]", [1000000007])])
-    out, _, _ = turn("what is drag", llm=llm, use_excerpts=True, excerpts_fn=lambda q: [EXCERPT])
-    assert [s["text"] for s in out["answer"]["sentences"]] == ["Drag is 20 pounds here. [1000000007]"]
-    assert out["excerpts"] == [EXCERPT]                            # handbook and page go to the page (BR-002)
-
-
-def test_without_the_setting_an_excerpt_cannot_be_cited():
-    llm = FakeLLM(sentences=[("Drag acts rearward. [1000000007]", [1000000007])])
-    out, _, _ = turn("what is drag", llm=llm, excerpts_fn=lambda q: pytest.fail("excerpts read"))
-    assert out["answer"]["mode"] == "extractive" and "excerpts" not in out
-
-
-def test_the_search_result_is_the_same_with_and_without_excerpts():
-    plain, _, _ = turn("what is lift")
-    with_text, _, _ = turn("what is lift", use_excerpts=True, excerpts_fn=lambda q: [EXCERPT])
-    assert [r["id"] for r in with_text["results"]] == [r["id"] for r in plain["results"]]
 
 
 def test_small_talk_is_not_written_to_the_query_log(monkeypatch):
     from fastapi.testclient import TestClient
     from backend import app as app_module
+    reply = {"question": "hello", "follow_ups": [], "results": [], "reason": None,
+             "answer": {"mode": "chat", "sentences": [{"text": "Hi!", "citations": []}], "fallback_reason": None}}
+    monkeypatch.setattr(app_module.documents, "from_chat", lambda *a: None)
+    monkeypatch.setattr(app_module, "chat_turn", lambda *a: dict(reply))
     monkeypatch.setattr(app_module, "log_query", lambda *a, **kw: pytest.fail("logged"))
     r = TestClient(app_module.app).post("/chat", json={"message": "hello"})
-    assert r.status_code == 200 and r.json()["query_id"] is None and r.json()["answer"]["mode"] == "smalltalk"
+    assert r.status_code == 200 and r.json()["query_id"] is None

@@ -32,10 +32,15 @@ The PDF files are large (up to 205 MB), so they are **not stored in this reposit
 The licence, source URL and retrieval date of every document are recorded in the database
 when it is ingested.
 
-## Planned technologies (as directed by the supervisor)
-Python, PostgreSQL with pgvector, an API connecting the backend to a web interface, Jira.
-Other choices (API framework, embedding model, hosting) are documented in SPEC.md
-once confirmed.
+## Technologies
+- Backend and ingestion: Python, FastAPI, PyMuPDF
+- Database: PostgreSQL with pgvector (Docker on our computers, Neon online)
+- Search embeddings: Google `gemini-embedding-001`; `bge-small-en-v1.5` runs on the server for handbook text and as a fallback
+- Answer model: `gpt-4.1-mini`, through an OpenAI-compatible API
+- Web page: React with Vite
+- Hosting: Azure App Service; task tracking: Jira
+
+The reasons for these choices are in [docs/SPEC.md](docs/SPEC.md), section 2.5.
 
 ## How to run
 Requires Python 3.11+. Run from the repository root (Windows PowerShell shown).
@@ -74,7 +79,8 @@ python -m uvicorn backend.app:app
 In development Vite forwards `/search` and `/figures` to `http://127.0.0.1:8000`. If `frontend/dist` does not exist, `/` answers 503 with a reminder to run `npm run build`; `/health`, `/search` and `/figures/{id}/image` work either way.
 
 ## Known limitations
-- TODO: low-confidence notice (SPEC FR-002). The API does not return a low-confidence class yet, so the page cannot show the notice.
+- The "no answer" and "low confidence" score thresholds (SPEC FR-002) are provisional (docs/EVALUATION.md 4.2).
+- The chat was measured with `openai/gpt-oss-120b`; the current answer model, `gpt-4.1-mini`, was only checked on a small sample judged by a person (6 answers and 8 refusals, SPEC 1.11).
 
 ## Database (PostgreSQL + pgvector, in Docker)
 The database runs in a Docker container (image `pgvector/pgvector:0.8.7-pg17`); it is
@@ -108,14 +114,41 @@ Full run order, from the repository root (Windows PowerShell, Docker Desktop run
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item .env.example .env          # then edit .env and choose your own POSTGRES_PASSWORD
+Copy-Item .env.example .env          # then edit .env (settings listed below)
 docker compose up -d                 # wait until the database is "healthy"
 python ingestion\migrate.py
-python ingestion\load_db.py FAA-H-8083-15B
+python ingestion\create_user.py you@example.com admin     # the password is typed at a prompt
+cd frontend
+npm install
+npm run build
+cd ..
 python -m uvicorn backend.app:app
 ```
 
-Then open http://127.0.0.1:8000 in a browser.
+Settings to fill in `.env` first:
+- `POSTGRES_PASSWORD`: your own choice.
+- `JWT_SECRET`: a long random value, e.g. the output of `python -c "import secrets; print(secrets.token_hex(32))"`.
+- `COOKIE_SECURE=false` on `http://` (`true` only over HTTPS).
+- `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`: the answer model.
+- `EMBEDDING_MODEL=gemini-embedding-001` and `GEMINI_API_KEY`: the search embeddings.
+
+Then open http://127.0.0.1:8000, log in, and load a handbook: download its PDF from the FAA page above and
+upload it on the Sources page with its source URL, licence and retrieval date. The ingestion runs in the
+background. Use `learner` instead of `admin` in `create_user.py` for a learner account.
+
+## Deployment (Azure App Service + Neon)
+One application serves the API and the built React page. For each update:
+
+1. Back up the Neon database.
+2. Apply the new migrations to Neon: set `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and
+   `POSTGRES_DB` to the Neon values in the PowerShell session, then run `python ingestion\migrate.py`. These values win
+   over `.env`. Close that window afterwards, so that nothing else is written to Neon by mistake.
+3. Build the page: `npm install` and `npm run build` in `frontend/`.
+4. Deploy the code with `frontend/dist`, install `requirements.txt`, and keep the image files in `data/extracted/`.
+5. Set the application settings on Azure, never in Git: the settings of `.env.example`, with the Neon database values,
+   `EMBEDDING_MODEL=gemini-embedding-001` and `COOKIE_SECURE=true`. For the password reset e-mail, also the `SMTP_`
+   settings and `PUBLIC_URL` (the address of the site).
+6. Open `/health`, log in, ask a question and open View source.
 
 ## Git workflow
 - `main` is protected; work happens on branches named `feature/P7-<ticket>-<short-name>`

@@ -38,6 +38,7 @@ import contextvars
 import json
 import logging
 import os
+import re
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
@@ -89,6 +90,20 @@ LOW_CONFIDENCE_BELOW = 0.70
 
 NO_ANSWER = "no_adequate_answer"
 
+# Handbook text for the chat (retrieve_with_text). Many definitions ("What is lift?") are in a paragraph
+# that cites no figure, so the figure search alone cannot find them. No score separates good from bad
+# text matches (0.66 for a right one, 0.73 for a wrong one): this limit only drops what is far away, and
+# the LLM must then cite the passage or the question stays unanswered (backend/chat.py).
+# The scores are those of bge-small, used here even when EMBEDDING_MODEL ranks the figures with another model.
+TEXT_THRESHOLD = 0.65
+TEXT_PASSAGES = 3
+# A figure can match well and be about something else ("privileges of a recreational pilot" finds the private
+# pilot's figure). When a clearly good text scores this much more than the best figure, both with bge-small, the
+# LLM gets the text at once. On 68 questions (27 Dec 2026) most misleading figures were 0.06 to 0.20 behind, and the
+# right figures of the 50-question set less than 0.04 behind, except Q008 (0.058) and Q027 (0.071).
+TEXT_LEAD = 0.05
+TEXT_ID = 1_000_000_000      # the id of a text source = TEXT_ID + chunks.id, never the id of a figure
+
 # P7-57: (THRESHOLD, LOW_CONFIDENCE_BELOW) of each API model, set on the 50-question run of that model
 # and recorded in EVALUATION.md. None = not calibrated yet: RETRIEVAL_THRESHOLD and
 # RETRIEVAL_LOW_CONFIDENCE (environment or .env) must then be given (0 = answer everything, to
@@ -99,7 +114,10 @@ MODEL_THRESHOLDS = {
     # answerable 0.645 (Q005, Q027). Below 0.64 = no answer; 0.64-0.66 = low confidence (Q025 lands
     # there, and the P7-50 rule turns an LLM refusal on it into "no answer").
     "gemini-embedding-001": (0.64, 0.66),
-    "text-embedding-3-small": None,
+    # PROVISIONAL, set on the same 50 questions (27 Dec, whole passages). Trick questions score at most 0.477
+    # (Q025); real ones at least 0.480, except Q017 with 0.400. Below 0.39 = no answer, 0.39-0.48 = low
+    # confidence: the LLM then decides, and its refusal becomes "no answer" (P7-50 rule).
+    "text-embedding-3-small": (0.39, 0.48),
 }
 
 
@@ -116,7 +134,8 @@ class Index:
 DESCRIBE_SQL = """
     SELECT f.id, f.figure_number, f.caption, f.image_path, f.printed_page, f.handbook, f.document_id,
            (SELECT r.text FROM searchable_figure_refs r WHERE r.figure_id = f.id AND r.position = 0),
-           f.pdf_page, p.image_path, p.source_url, f.thumbnail_path
+           f.pdf_page, p.image_path, p.source_url, f.thumbnail_path,
+           (SELECT s.description FROM searchable_figure_descriptions s WHERE s.id = f.id)
     FROM searchable_figures f
     LEFT JOIN searchable_pages p ON p.document_id = f.document_id AND p.pdf_index = f.pdf_page
     ORDER BY f.id"""
@@ -179,52 +198,6 @@ TEXT_SCORE_SQL = """
     WHERE id = ANY(%(ids)s::bigint[])"""
 
 
-# Handbook text excerpts for the chat answer (FR-009). They do not rank or filter any figure. They use
-# the bge-small chunk vectors already stored at loading time: no API call and no quota.
-EXCERPT_ID_BASE = 1_000_000_000     # excerpt ids must not collide with figure ids in citations
-EXCERPT_SQL = """
-    SELECT id, document_id, handbook, text, printed_pages
-    FROM searchable_chunks
-    WHERE array_length(array_remove(array_remove(printed_pages, NULL), ''), 1) > 0
-    ORDER BY embedding <=> %(q)s, id
-    LIMIT %(n)s"""
-
-
-def cut_at_sentence(text, limit):
-    """At most limit characters, ending on a full sentence when there is one."""
-    if len(text) <= limit:
-        return text
-    short = text[:limit]
-    end = max(short.rfind(mark) for mark in (". ", "! ", "? "))
-    return short[:end + 1] if end > 0 else short
-
-
-def cut_at_paragraph(text, limit):
-    """Whole paragraphs up to limit characters (at least the first one): no cut sentence or condition."""
-    kept, size = [], 0
-    for paragraph in text.split("\n\n"):
-        paragraph = " ".join(paragraph.split())
-        if kept and size + len(paragraph) > limit:
-            break
-        kept.append(paragraph)
-        size += len(paragraph)
-    return " ".join(kept)
-
-
-def text_excerpts(question, n=2, max_chars=1200, dsn=None):
-    """The n handbook passages nearest to the question, each with handbook and page (BR-002)."""
-    vector = _model().encode([QUERY_PREFIX + question], normalize_embeddings=True)[0]
-    with connect(dsn or load_index().dsn) as conn:
-        rows = conn.execute(EXCERPT_SQL, {"q": vector, "n": n}).fetchall()
-    out = []
-    for chunk_id, handbook_id, handbook, text, pages in rows:
-        pages = [p for p in pages if p]
-        page = pages[0] if len(pages) == 1 else f"{pages[0]} to {pages[-1]}"
-        out.append({"id": EXCERPT_ID_BASE + chunk_id, "handbook_id": handbook_id, "handbook": handbook,
-                    "printed_page": page, "text": cut_at_paragraph(text, max_chars)})
-    return out
-
-
 def connect(dsn):
     conn = psycopg.connect(dsn)
     register_vector(conn)
@@ -240,7 +213,7 @@ def load_index_from(dsn, image_root=None):
         rows = conn.execute(DESCRIBE_SQL).fetchall()
     documents = {}
     for (fid, number, caption, image_key, printed_page, handbook, handbook_id, passage,
-         pdf_page, page_key, source_url, thumb_key) in rows:
+         pdf_page, page_key, source_url, thumb_key, description) in rows:
         page_image = image_root / page_key if page_key else None
         thumbnail = image_root / thumb_key if thumb_key else None
         documents[fid] = {
@@ -249,6 +222,8 @@ def load_index_from(dsn, image_root=None):
             # image_path is a relative key such as FAA-H-8083-15B/figures/4-12.png
             "image_path": image_root / image_key,
             "passage": passage or "",
+            # what the drawing shows, only when an Admin approved it (017)
+            "description": description or "",
             "printed_page": printed_page,
             "handbook_id": handbook_id,
             "handbook": handbook,
@@ -318,6 +293,11 @@ def embed_query(query):
     model = text_model()
     if embedding.is_api_model(model):
         return _api_query_vector(model, query)
+    return embed_local(query)
+
+
+def embed_local(query):
+    """bge-small, whatever EMBEDDING_MODEL is: every chunk always has this vector (text_sources)."""
     return _model().encode([QUERY_PREFIX + query], normalize_embeddings=True)[0]
 
 
@@ -525,6 +505,7 @@ def retrieve(query, k=5, index=None, query_vector=None, handbooks=None, mode=Non
             "caption": d["caption"],
             "image_url": f"/figures/{i}/image",
             "passage": d["passage"],
+            "description": d.get("description", ""),
             "handbook_id": d["handbook_id"],
             "handbook": d["handbook"],
             "printed_page": d["printed_page"],
@@ -538,6 +519,115 @@ def retrieve(query, k=5, index=None, query_vector=None, handbooks=None, mode=Non
         })
     confidence = "low" if best_text < low_below else "high"
     return {"results": results, "reason": None, "confidence": confidence}
+
+
+TEXT_SQL = """
+    SELECT c.id, c.heading_path, c.chapter, c.text, c.printed_pages, c.document_id, c.handbook,
+           1 - (c.embedding <=> %(q)s) AS score, p.image_path, p.source_url, p.pdf_index
+    FROM searchable_chunks c
+    LEFT JOIN searchable_pages p ON p.document_id = c.document_id AND p.pdf_index = c.pdf_pages[1]
+    ORDER BY c.embedding <=> %(q)s, c.id
+    LIMIT %(k)s"""
+
+# The sections whose heading (two words or more, without "the") is in the question, and their texts.
+NAMED_SECTIONS = """
+        FROM unnest(c.heading_path) h,
+             LATERAL (SELECT regexp_replace(btrim(regexp_replace(lower(h), '[^a-z0-9]+', ' ', 'g')), '^(the|a|an) ', '') AS name) n
+        WHERE n.name LIKE '%% %%' AND strpos(%(words)s, ' ' || n.name || ' ') > 0"""
+NAMED_SQL = f"SELECT DISTINCT s.name FROM searchable_chunks c, LATERAL (SELECT n.name {NAMED_SECTIONS}) s"
+NAMED_TEXT_SQL = TEXT_SQL.replace("    ORDER BY", f"    WHERE EXISTS (SELECT 1 {NAMED_SECTIONS})\n    ORDER BY")
+
+
+def _heading(headings, chapter):
+    """What a text passage is about. A heading such as "Privileges:" exists for every pilot certificate and
+    says nothing alone, so its parent comes first: "Sport Pilot, Privileges"."""
+    if not headings:
+        return "Handbook text"
+    if chapter == "G":
+        return f"Glossary, {headings[-1]}"
+    if headings[-1].endswith(":") and len(headings) > 1:
+        return f"{headings[-2].rstrip(':')}, {headings[-1].rstrip(':')}"
+    return headings[-1]
+
+
+def text_sources(query, k=TEXT_PASSAGES, index=None):
+    """The handbook passages nearest to the question, in the shape of a retrieve() result with
+    kind "text": no figure, the heading as caption."""
+    return _texts(TEXT_SQL, {"q": embed_local(query), "k": k}, index, TEXT_THRESHOLD)
+
+
+def _words(text):
+    """Lower-case words with one space around each, to look for whole phrases."""
+    return f" {re.sub('[^a-z0-9]+', ' ', text.lower()).strip()} "
+
+
+def named_sections(query, index=None):
+    """The handbook sections the question names: "Can a sport pilot fly at night?" -> {"sport pilot"}."""
+    with connect((index or load_index()).dsn) as conn:
+        return {name for (name,) in conn.execute(NAMED_SQL, {"words": _words(query)})}
+
+
+def named_text_sources(query, k=TEXT_PASSAGES, index=None):
+    """The nearest passages of the handbook sections the question names, whatever their score: "Can a sport pilot
+    fly at night?" is nearer to every text about night than to the "Sport Pilot" section that answers it."""
+    return _texts(NAMED_TEXT_SQL, {"q": embed_local(query), "k": k, "words": _words(query)}, index)
+
+
+def _texts(sql, params, index=None, least=-1.0):
+    index = index or load_index()
+    with connect(index.dsn) as conn:
+        rows = conn.execute(sql, params).fetchall()
+    out = []
+    for cid, headings, chapter, text, pages, handbook_id, handbook, score, page_image, source_url, pdf_page in rows:
+        if score < least:
+            continue
+        out.append({
+            "id": TEXT_ID + cid, "kind": "text", "figure_id": None, "caption": _heading(headings, chapter), "passage": text,
+            "handbook_id": handbook_id, "handbook": handbook, "score": float(score),
+            "printed_page": pages[0] if len(pages) == 1 else f"{pages[0]} to {pages[-1]}" if pages else "not numbered",
+            "image_url": None, "thumbnail_url": None,
+            "page_image_url": f"/figures/{TEXT_ID + cid}/page-image" if page_image else None,
+            "source_pdf_url": f"{source_url}#page={pdf_page}" if source_url and pdf_page else None,
+        })
+    return out
+
+
+def figure_score_like_text(query, ids):
+    """Best bge-small score of these figures: the only one that can be compared with a text's score, whatever
+    model ranked the figures."""
+    with connect(load_index().dsn) as conn:
+        rows = conn.execute(TEXT_SCORE_SQL, {"q": embed_local(query), "ids": ids}).fetchall()
+    return max((float(score) for _, score in rows), default=0.0)
+
+
+def retrieve_with_text(query, k=5):
+    """retrieve(), plus "text" = text_sources() when no figure is a clearly good match, or when a clearly good
+    text beats the best figure by TEXT_LEAD, or when the question names a handbook section that no found figure
+    mentions and a text is nearer than the figures ("Can a recreational pilot fly at night?" finds figures about
+    night only). Otherwise "more_text" is a function that returns the texts of the
+    sections the question names, then the clearly good ones: the chat calls it only when the figures gave no answer.
+    The figures, the reason and the confidence are those of retrieve(): /search and the evaluation do not change."""
+    found = retrieve(query, k)
+    if found.get("confidence") == "high":
+        texts = text_sources(query)
+        good = [t for t in texts if t["score"] >= LOW_CONFIDENCE_BELOW]
+        lead = texts[0]["score"] - figure_score_like_text(query, [r["id"] for r in found["results"]]) if texts else -1.0
+        if good and lead >= TEXT_LEAD:
+            return dict(found, text=good)
+        sections = named_sections(query)
+
+        def more_text():
+            named = named_text_sources(query) if sections else []
+            return named + [t for t in good if t["id"] not in {n["id"] for n in named}]
+        figures = _words(" ".join(f"{r['caption']} {r['passage']}" for r in found["results"]))
+        # lead > 0: the right figure can say "FDS" for "Flight Director System (FDS)"; it must stay the large one.
+        if lead > 0 and sections and not any(f" {name} " in figures for name in sections):
+            return dict(found, text=more_text())
+        return dict(found, more_text=more_text)
+    # Figures found, but a weak match: a weak text next to them made two symptom answers worse (Q031,
+    # Q032), so only a clearly good text is added.
+    least = LOW_CONFIDENCE_BELOW if found["results"] else TEXT_THRESHOLD
+    return dict(found, text=[t for t in text_sources(query) if t["score"] >= least])
 
 
 def _live_reformulation(index, query, query_vector, handbooks):
@@ -561,8 +651,21 @@ def image_path_for(figure_id):
 
 def page_image_path_for(figure_id):
     """Stored image of the page a figure is on (UC-07), by DATABASE id; None if unknown or not rendered."""
+    if str(figure_id).isascii() and str(figure_id).isdigit() and int(figure_id) > TEXT_ID:
+        return _page_of_text(int(figure_id) - TEXT_ID)
     d = _figure(figure_id)
     path = d.get("page_image_path") if d else None
+    return path if path and path.is_file() else None
+
+
+def _page_of_text(chunk_id):
+    if chunk_id >= TEXT_ID:
+        return None
+    with connect(load_index().dsn) as conn:
+        row = conn.execute("""SELECT p.image_path FROM searchable_chunks c JOIN searchable_pages p
+                              ON p.document_id = c.document_id AND p.pdf_index = c.pdf_pages[1]
+                              WHERE c.id = %s""", (chunk_id,)).fetchone()
+    path = ROOT / "data" / "extracted" / row[0] if row and row[0] else None
     return path if path and path.is_file() else None
 
 

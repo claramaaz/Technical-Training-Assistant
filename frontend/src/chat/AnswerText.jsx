@@ -4,6 +4,7 @@ import { useState } from "react";
 //   "llm"         sentences written by the language model from the retrieved passages only; every
 //                 sentence cites the figure passages it comes from (a sentence without a citation is
 //                 never shown, the server drops it)
+//   "chat"        a reply to small talk ("hey", "thanks"): no facts, so no citation
 //   "extractive"  the language model was not used or failed: the passages are quoted word for word
 // A citation is a button: it opens that figure with its source page (UC-07).
 //
@@ -42,7 +43,7 @@ export default function AnswerText({ answer, results, onOpenSource }) {
             onClick={() => onOpenSource(r)}
             title={`${r.handbook}, page ${r.printed_page}`}
           >
-            Fig. {r.figure_id || "?"}
+            {r.kind === "text" ? `Page ${r.printed_page}` : `Fig. ${r.figure_id || "?"}`}
           </button>
         );
       });
@@ -52,7 +53,7 @@ export default function AnswerText({ answer, results, onOpenSource }) {
       <div className="answer-text">
         <p>
           {shown.map((s, i) => (
-            <span key={i}>
+            <span key={i} className="reveal" style={{ "--i": Math.min(i, 8) }}>
               {clean(s.text)} {cites(s)}{" "}
             </span>
           ))}
@@ -66,7 +67,7 @@ export default function AnswerText({ answer, results, onOpenSource }) {
       <p className="answer-note">Quoted word for word from the handbook (no summary could be written this time).</p>
       <ul>
         {shown.map((s, i) => (
-          <li key={i}>
+          <li key={i} className="reveal" style={{ "--i": Math.min(i, 8) }}>
             {clean(s.text)} {cites(s)}
           </li>
         ))}

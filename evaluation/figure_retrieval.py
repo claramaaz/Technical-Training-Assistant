@@ -23,6 +23,7 @@ Output: printed, and saved to evaluation/figure_results_<model>.txt.
 """
 import json
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -54,6 +55,7 @@ def load_jsonl(path, hint):
         return [json.loads(line) for line in fh]
 
 
+@lru_cache(maxsize=None)     # heading_for() asks for the same chunks for every figure
 def squash(text):
     return " ".join(text.split())
 

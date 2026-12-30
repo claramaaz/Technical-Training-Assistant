@@ -575,6 +575,35 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **How we checked it:** tests/test_chat_quality.py and test_chat.py, full pytest: 520 passed; a small sample only: 6 answerable messages and 8 no-answer questions, before and after (EVALUATION, last section). This is not a full evaluation. The answers are NOT yet judged by a person: `evaluation/chat_quality_judge.md`.
 - **Commit / PR:** branch `feat/chat-quality`
 
+### 2026-12-23 - Re-ingest of a loaded handbook, backend (UC-01 A5, T20; FR-001, UC-04, BR-003)
+- **Who:** Clara
+- **Tool:** Claude Code (design, code, tests, local run)
+- **What we asked:** when a handbook is already loaded, offer cancel or re-ingest; a failed re-ingest must keep the old data; warn what happens to the admin's figure corrections; keep the current page working.
+- **What came back:** `POST /admin/documents` still answers 409 (now with `code: "already_loaded"` and the number of corrected and removed figures); the same form with `reingest=true` replaces the handbook. The new PDF is processed under the staging id `<id>.reingest`; `ingestion/reingest.py` then swaps the files (old ones renamed `.old-<date>`, not deleted) and replaces the rows in one transaction.
+- **Our choice (not in the SRS):** admin work is kept. Figures are updated in place by figure number; a corrected figure keeps its corrected fields, a removed one stays removed, a figure missing from the new PDF is hidden with a history note and can be restored.
+- **What was wrong, and how it was caught:** the first version left the old "already loaded" check in `save_upload` (NameError, caught by the tests). `load_db.py --reset` could not be used: it deletes the figures and, by cascade, their reports and history.
+- **How we checked it:** tests/test_reingest.py (11 tests, one for the API vectors with fake values); full pytest: 534 passed. On the local database, one temporary 30-page handbook with the bge model: upload, correction of one figure, re-ingest (same figure ids, correction kept), then a re-ingest with a simulated database loss (rows and files unchanged); the temporary handbook was deleted from the database afterwards. Later the same day, the same 30-page test was run once on the local database with gemini-embedding-001: load, correction, 409 warning, re-ingest (35 of 36 vectors rewritten, the corrected figure's vector kept), simulated database loss (vectors, rows and files unchanged), test data deleted. NOT checked: on Azure / Neon, or with a really different edition of a PDF.
+- **Known limitations:** the old files use disk space until someone removes them; vectors of the chunks for the API model and CLIP image vectors (both unused by the live search) must be recomputed after a re-ingest.
+- **Commit / PR:** branch `feat/t20-fr003-t29`
+
+### 2026-12-23 - Low-confidence figures in the QA queue, backend (FR-003, UC-04, FR-002)
+- **Who:** Clara
+- **Tool:** Claude Code (code, migration, tests)
+- **What we asked:** record which figure was returned with low confidence and return these figures in the admin QA queue API.
+- **What came back:** migration 015 (`query_log.low_confidence_figure_id`); `GET /admin/qa` lists these figures in "open", with the new reason `low_confidence` and `low_confidence_count`; `GET /admin/figures/{id}` adds `low_confidence_queries` (last 10 questions and scores).
+- **Our choice (not in the SRS):** only the first figure of a low-confidence result is recorded. An item leaves "open" when an admin confirms, corrects, removes or restores the figure, and comes back if a new low-confidence question returns it.
+- **How we checked it:** 2 new tests in tests/test_qa.py; full pytest: 532 passed; migration 015 applied to the local database. NOT applied on Neon.
+- **Known limitations:** questions asked before migration 015 have no figure recorded. The current QA page lists these items but shows no chip for this reason (frontend, not changed).
+- **Commit / PR:** branch `feat/t20-fr003-t29`
+
+### 2026-12-23 - Search time on the server (T29, NFR-001)
+- **Who:** Clara
+- **Tool:** Claude Code (measurement, code, test)
+- **What we asked:** measure where the time goes for the first results (search, embedding call, server) and change only a safe backend thing if the measurement shows it helps.
+- **What came back:** the embedding call is the largest part of `/search`; `backend/embedding.py` now reuses one HTTP connection (120 s keep-alive). Thresholds and ranking unchanged.
+- **How we checked it:** timings before and after on the local database with the real Gemini API (EVALUATION, "Search time"): `/search` median 662 ms -> 477 ms (8 questions each); 1 new test; full pytest passed. NOT measured on Azure / Neon.
+- **Commit / PR:** branch `feat/t20-fr003-t29`
+
 ### 2026-12-23 - Chat prompt v5 and re-check of the blocked pitot errors (FR-009, BR-002, BR-004)
 - **Who:** Clara
 - **Tool:** Claude Code (text check against the handbook pages, prompt, measurement, sentence-by-sentence check)
@@ -592,3 +621,51 @@ One entry per significant delegation to an AI tool. Record what was wrong, even 
 - **What was wrong, and how it was caught:** errors remain (listed in EVALUATION.md, last section), and v6 is worse than v5 on two answers. Four questions of round 2 hit the Groq limit of 100 requests a day and were run again. Excerpts on not measured.
 - **How we checked it:** tests/test_passages.py, full pytest passed; answers checked by AI against the passages sent. No human judgement yet.
 - **Commit / PR:** branch `feat/chat-quality`
+
+### 2026-12-27 - Upload failing on a handbook with picture-less or repeated figure numbers (FR-001, UC-01)
+- **Who:** Clara
+- **Tool:** Claude Code (diagnosis, code, tests, check runs)
+- **What we asked:** find why the upload of FAA-H-8083-1B failed at "load database" after about 14 minutes, fix it so it does not fail again, and show the admin the figures that are left out.
+- **What came back:** `ingestion/load_db.py` now skips a caption without a picture and keeps only the first figure of a number used twice (our choice); both lists are written in the extraction report and shown on the admin Sources page. 3 new tests in tests/test_load_db.py.
+- **What was wrong, and how it was caught:** the first fix handled only the missing pictures; loading the real handbook into a throwaway database then failed on repeated figure numbers, fixed in a second step. In one end-to-end run the re-upload also failed on a network error of the embedding API; the next run passed, no code change.
+- **How we checked it:** full pytest: 544 passed; upload and re-upload of FAA-H-8083-1B on a throwaway database (144 figures loaded); Sources page checked on screen with a prepared job. The checks were run by AI, no independent human check yet.
+- **Known limitations:** 2 figures without a picture and 7 with a number already used cannot be consulted. Only FAA-H-8083-1B was tried. Jobs run before this change show no list.
+- **Commit / PR:** branch `fix/loader-figure-without-image`
+
+### 2026-12-28 - Branch integration: the two chats put together (FR-009, FR-002, BR-004)
+- **Who:** Clara
+- **Tool:** Claude Code (merge of `sit` into a branch made from `feat/chat-quality`, conflicts, tests)
+- **What we asked:** merge both branches; keep 3 exchanges (cheaper); combine the two ways of answering; use the handbook text if it costs little; answer greetings and off-topic messages as on `sit`.
+- **What came back:** `backend/chat.py` with the guard and text passages of `sit` and the whole paragraphs, style requests, token limits and prompt v6 of `feat/chat-quality`; the older excerpt option removed; tests updated.
+- **What was wrong, and how it was caught:** the first full pytest run after the merge had 63 failures (old argument, old prompt recognised by the fake model, old history limit, `data/` missing in the new folder).
+- **How we checked it:** full pytest 678 passed; frontend build succeeded. No call to the real model and no human judgement of the combined answers yet.
+- **After trying it on the site (same day):** a cited or well-matched figure is shown in large even when the answer cites only text; a figure reported with "Wrong figure" is no longer shown to that learner until an Admin decides (and the QA queue says so); the style instructions for "more detail" and "simpler words" were made stricter. A second Claude Code chat wrote the "Wrong figure" part in the same folder.
+- **What was wrong, and how it was caught:** Clara saw on the site that figures went to "Other figures found"; two chats edited the same folder at the same time, noticed in `git diff` before any commit.
+- **How we checked it after these changes:** full pytest 681 passed, frontend build succeeded, Clara tried the chat and the QA queue on her computer. The answers were not judged one by one.
+- **Commit / PR:** branch `integration`; no PR yet
+
+### 2026-12-28 - "Bad answers" list in the QA queue (UC-04, FR-010)
+- **Who:** Clara
+- **Tool:** Claude Code (migration 019, routes, page, two tests)
+- **What we asked:** list the answers rated bad in the QA queue (supervisor request, reported by Clara), with question, date, main figure, a link to correct it and a "Handled" button.
+- **What came back:** `019_bad_answers.sql`, `backend/ratings.py`, `GET /admin/bad-answers`, `BadAnswers.jsx`, `tests/test_bad_answers.py`.
+- **What was wrong, and how it was caught:** nothing found by the tests. Clara tried the page: the list did not show the rated answer and the new tab wrapped to a second line; both were added or fixed.
+- **How we checked it:** full pytest passed; frontend build succeeded; migration applied to the local database.
+- **Commit / PR:** branch `integration`
+
+### 2026-12-28 - Upload fix merged into integration; answer model changed (FR-001, FR-009)
+- **Who:** Clara
+- **Tool:** Claude Code (merge of `feat/chat-quality`, check of the new answer model)
+- **What we asked:** bring the upload fix into `integration` and check the chat with the answer model Clara set in `.env` (no longer Groq `gpt-oss-120b`; search still uses Gemini).
+- **What was wrong, and how it was caught:** Git placed the two lines of the upload fix in the wrong component of the redesigned Sources page; seen when reading the merged file and moved back.
+- **How we checked it:** full pytest 687 passed; frontend build succeeded; a greeting and a few questions answered with citations, 2 to 4 s after the server warm-up. No evaluation and no human judgement with the new model. SPEC and the report still name Groq.
+- **Commit / PR:** branch `integration`
+
+### 2026-12-28 - Small human check of the chat with gpt-4.1-mini (FR-009, BR-004)
+- **Who:** Clara
+- **Tool:** Claude Code (judging page, counting, documents)
+- **What we asked:** prepare the 14 answers of run `2026-12-28-chat-quality-gpt41mini` for a human judgement, then record the result.
+- **What came back:** a local HTML page with the sentences and the passages given to the model; `evaluation/chat_quality_judgements_gpt41mini.csv`; sections in EVALUATION.md, SPEC 1.11 and the README.
+- **What was wrong, and how it was caught:** the judgement found 2 of 19 sentences not supported. The AI saw a passage number in the text of one of them and first called it visible to the learner; reading `AnswerText.jsx` showed the page removes it.
+- **How we checked it:** Clara judged all 33 items; the AI gave no suggested judgement and only counted them.
+- **Commit / PR:** branch `integration`

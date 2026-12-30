@@ -449,6 +449,15 @@ Showing the figures cited by the answer first gains one question at rank 1 and l
 
 Judged sample: [`evaluation/provenance_2026-11-13-gemini-t.csv`](../evaluation/provenance_2026-11-13-gemini-t.csv). Limit: only first-ranked figures; the page of a figure is fixed at ingestion and does not depend on the embedding model, so the same rate holds before and after the improvement of 4.2 (same figures table).
 
+### 3.11 Basic questions answered from the handbook text
+
+"What is lift?" got no answer: its best figure scores 0.646 (limit 0.65), and the definition is in a paragraph that cites no figure. When no figure is a clearly good match, the chat now also gives the LLM the 3 nearest text chunks (`retrieval.retrieve_with_text`, prompt `chat_answer_v4.txt`). No text score separates right from wrong matches (right: 0.66 for "aileron"; wrong: 0.73 for Q047), so the limit is loose (0.65; 0.70 when weak figures were found) and the LLM must cite the passage, or the question stays unanswered.
+
+Checked by hand on one run of the final code with the live LLM (no run folder was written):
+- basic questions "What is X?": 10 of the 11 tried were answered ("roll" was not);
+- the 16 of the 50 questions without a high-confidence figure: the 8 no-answer questions are all refused; Q018 and Q026, refused before, now get a low-confidence answer. Their correctness was not judged by a person;
+- `/search`, `/answer` and the figure metrics of section 3.5 use `retrieve()`, which did not change.
+
 ## 4. Deliberate improvement: before and after (Week 10)
 
 ### 4.1 Experiment 1: query reformulation (P7-33)
@@ -555,6 +564,25 @@ Still not in the top 5 with Gemini (both scopes): Q006 (15B 4-7), Q030 (25C 17-5
 - Times were measured on a laptop with the local database, not on Azure.
 - Not measured: the other 9 messages with the new code, a long real conversation, several users at once, the Groq daily limit.
 
+## Search time: where the first results spend it (T29, 23 December 2026, NFR-001)
+
+Measured on a laptop with the local database and the real Gemini API, one user. **Not measured on Azure or Neon.**
+
+| Part (median) | Time | Samples |
+| --- | --- | --- |
+| Embedding call, new HTTPS connection each time (before) | 515 ms | 8 |
+| Embedding call, reused connection | 321 ms | 8 |
+| `retrieve()` when the question vector is already known | 90 ms | 20 |
+| of which: ranking in the database, with its connection | 75 ms | 20 |
+| of which: opening a database connection + `register_vector` | 63 ms | 20 |
+| Figure index, loaded once at start-up | 364 ms | 3 |
+| **`GET /search`, before** | **662 ms** | 8 |
+| **`GET /search`, after** | **477 ms** | 8 |
+
+**Change.** `backend/embedding.py` uses one HTTP client, keeping an idle connection for 120 s. Thresholds and ranking are unchanged (same request, same vector). After idle pauses of 15, 60 and 180 s the connection was reused; after 300 s a new one was opened, with no error and no retry. A first question after more than 120 s idle gains nothing.
+
+**Not changed.** The chat (`POST /chat`, the learner page) also waits for the LLM: median 3.27 s end to end in the local query log (5 answers, older runs), so the LLM is its largest part. A database connection pool could save part of the 63 ms per connection, more with a remote database; not done, because Neon closes idle connections and it could not be tested there. `GET /search` times exclude the query log write (one more database connection). Page loading on a slow connection is frontend work (T29, Mia).
+
 ## Chat prompt v5: re-check of the blocked pitot errors (23 December 2026, FR-009, BR-004)
 
 **This is a re-check on the same questions that were used to find the problem, checked by AI (Claude), not an independent human evaluation.** 6 answerable messages and 8 no-answer questions, one run each. A sentence-by-sentence reading against the passages the model was given (now saved in `results.json`, field `request`).
@@ -630,3 +658,21 @@ In `new8-r2`, N05 to N08 were refused by Groq (HTTP 429, 100 requests a day) and
 **v6 against v5 on the same passages** (my count): fewer invented statements (C01, C13, N03, N07 better); worse on C08 and N06. v6 is kept. After two rounds, a prompt is not enough to remove these errors.
 
 **Not done.** A second LLM call that checks each sentence against its passage (estimate, not measured: about 2,000 to 2,500 more tokens and 1 to 2 s per answer, and twice the requests against the 100 a day). `/answer` with whole paragraphs was not measured again.
+
+## Chat with gpt-4.1-mini: human judgement (28 December 2026, FR-009, BR-004)
+
+**A small check, not a full evaluation.** 6 answerable messages and 8 no-answer questions, one run, one judge (Clara). Run `evaluation/runs/2026-12-28-chat-quality-gpt41mini/` (commit 981edba, embeddings `gemini-embedding-001`), made with `python evaluation/chat_quality.py run`. Judgements: [`evaluation/chat_quality_judgements_gpt41mini.csv`](../evaluation/chat_quality_judgements_gpt41mini.csv).
+
+**Method.** A sentence is supported when the passages given to the model say what it says (all the passages of the turn, not only the cited page).
+
+| Judged by a person | Result |
+| --- | --- |
+| Sentences supported | 17 / 19 |
+| Answers that answer the message | 6 / 6 |
+| No-answer questions rightly refused | 8 / 8 |
+
+The two sentences judged not supported (no reason was written down): C02, sentence 2 (how the airspeed indicator uses the pressure difference) and C08, sentence 5 (the diaphragm of the airspeed indicator).
+
+Seen by AI (Claude) while reading the run, not part of the judgement: the text of C08, sentence 5, holds the passage number "[931]". The page removes such numbers before display (`frontend/src/chat/AnswerText.jsx`), so the learner does not see it.
+
+**Limits.** Too few messages to compare models. The `openai/gpt-oss-120b` answers were never judged by a person, so these figures cannot be compared with them.

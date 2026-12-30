@@ -1,12 +1,12 @@
-// Title, purpose and (optional) actions at the top of every admin page.
+// Title, purpose and (optional) actions on one line at the top of an admin page.
 export default function PageHead({ page, children }) {
   return (
-    <header className="page-head">
+    <header className="dash-head">
       <div>
         <h1>{page.title}</h1>
-        <p className="admin-lead">{page.purpose}</p>
+        <p>{page.purpose}</p>
       </div>
-      {children}
+      {children && <div className="dash-actions">{children}</div>}
     </header>
   );
 }

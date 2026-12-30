@@ -7,7 +7,9 @@ EMBEDDING_MODEL (environment or .env); the default is the local model we started
     BAAI/bge-small-en-v1.5   local (sentence-transformers), 384 dimensions, stored in figures.embedding
                              and chunks.embedding (001_init.sql). No key, no network.
     gemini-embedding-001     Google Gemini API, 768 dimensions, key GEMINI_API_KEY.
-    text-embedding-3-small   OpenAI API, 768 dimensions (the API shortens it), key OPENAI_API_KEY.
+    text-embedding-3-small   OpenAI API, 768 dimensions (the API shortens it), key OPENAI_API_KEY. The same
+                             model on Azure: EMBEDDING_BASE_URL = https://<resource>.openai.azure.com/openai/v1
+                             (see openai_endpoint()).
 
 The two API models are stored in figure_text_embeddings / chunk_text_embeddings (010), one row per
 (item, model), so several models can be compared on the same 50 questions without reloading.
@@ -38,6 +40,10 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:ba
 OPENAI_URL = "https://api.openai.com/v1/embeddings"
 TIMEOUT_SECONDS = 60
 RETRIES = 5                 # on HTTP 429 (rate limit) and 5xx, waiting 2, 4, 8, 16, 32 s
+# T29 (NFR-001): one client for every call, so the HTTPS connection is reused. A new connection for
+# each question cost about 190 ms (EVALUATION, "Search time"). httpx closes an idle connection after
+# 5 s by default, shorter than the pause between two questions, so it is kept for 120 s.
+HTTP = httpx.Client(limits=httpx.Limits(keepalive_expiry=120))
 
 
 class EmbeddingError(Exception):
@@ -78,7 +84,7 @@ def normalise(vectors):
 
 def _post(url, body, headers, post=None, sleep=time.sleep):
     """POST with retries on 429 / 5xx. Returns the JSON body. Raises EmbeddingError."""
-    post = post or httpx.post
+    post = post or HTTP.post
     for attempt in range(RETRIES + 1):
         try:
             response = post(url, json=body, headers=headers, timeout=TIMEOUT_SECONDS)
@@ -107,19 +113,33 @@ def _gemini(model, texts, task, key, post=None, sleep=time.sleep):
         raise EmbeddingError("unexpected Gemini response") from None
 
 
-def _openai(model, texts, key, post=None, sleep=time.sleep):
+def _openai(model, texts, key, post=None, sleep=time.sleep, url=OPENAI_URL):
     body = {"model": model, "input": texts, "dimensions": API_DIMENSIONS}
-    data = _post(OPENAI_URL, body, {"Authorization": "Bearer " + key}, post, sleep)
+    data = _post(url, body, {"Authorization": "Bearer " + key}, post, sleep)
     try:
         return [d["embedding"] for d in sorted(data["data"], key=lambda d: d["index"])]
     except (KeyError, TypeError):
         raise EmbeddingError("unexpected OpenAI response") from None
 
 
+def openai_endpoint(environ=None, env_file=None):
+    """(URL, key) for the OpenAI models. EMBEDDING_BASE_URL chooses another OpenAI-compatible service.
+    When it is the same address as LLM_BASE_URL (one Azure resource for both) and OPENAI_API_KEY is not
+    set, the key of the chat model is used; a key is never sent to a different address."""
+    base = setting("EMBEDDING_BASE_URL", environ, env_file).rstrip("/")
+    key = setting("OPENAI_API_KEY", environ, env_file)
+    if not base:
+        return OPENAI_URL, key
+    if not key and base == setting("LLM_BASE_URL", environ, env_file).rstrip("/"):
+        key = setting("LLM_API_KEY", environ, env_file)
+    return base + "/embeddings", key
+
+
 def embed_api(model, texts, kind, key=None, post=None, sleep=time.sleep):
     """Vectors (n x 768, normalised) for texts with an API model. kind: "document" or "query"."""
     spec = MODELS[model]
-    key = key or setting(spec["key"])
+    url, own_key = openai_endpoint() if spec["provider"] == "openai" else (None, setting(spec["key"]))
+    key = key or own_key
     if not key:
         raise EmbeddingError(f"{spec['key']} is not set in .env")
     out = []
@@ -129,7 +149,7 @@ def embed_api(model, texts, kind, key=None, post=None, sleep=time.sleep):
             task = "RETRIEVAL_DOCUMENT" if kind == "document" else "RETRIEVAL_QUERY"
             vectors = _gemini(model, batch, task, key, post, sleep)
         else:
-            vectors = _openai(model, batch, key, post, sleep)
+            vectors = _openai(model, batch, key, post, sleep, url)
         if len(vectors) != len(batch) or any(len(v) != spec["dimensions"] for v in vectors):
             raise EmbeddingError("the API returned the wrong number or size of vectors")
         out.extend(vectors)

@@ -31,7 +31,7 @@ export default function FigurePlate({ result, query, onOpenSource, onSessionExpi
           onClick={() => onOpenSource(result)}
           aria-label={`Enlarge figure ${result.figure_id || ""} and view its source page`}
         >
-          {state === "loading" && <span className="plate-placeholder pulse" aria-hidden="true">Loading figure…</span>}
+          {state === "loading" && <span className="plate-placeholder sk" aria-hidden="true">Loading figure…</span>}
           {start && (
             <img
               src={result.thumbnail_url || result.image_url}
@@ -60,6 +60,26 @@ export default function FigurePlate({ result, query, onOpenSource, onSessionExpi
         </div>
       </figcaption>
     </figure>
+  );
+}
+
+// The main source of an answer that comes from the handbook text and not from a figure.
+export function TextPlate({ result, onOpenSource }) {
+  return (
+    <section className="plate answer-plate" aria-label="Source passage">
+      <div className="plate-text">
+        <p className="plate-caption"><strong>{result.caption}</strong></p>
+        <p className="plate-source">
+          {result.handbook}, <span className="page">page {result.printed_page}</span>
+        </p>
+        <Passage text={result.passage} />
+        <div className="plate-actions">
+          <button type="button" className="btn btn-quiet btn-small" onClick={() => onOpenSource(result)}>
+            View source
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 

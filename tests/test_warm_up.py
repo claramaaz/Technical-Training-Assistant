@@ -14,6 +14,7 @@ def test_warm_up_loads_the_index_and_the_model(monkeypatch):
     calls = []
     monkeypatch.setattr(retrieval, "load_index", lambda: calls.append("index"))
     monkeypatch.setattr(retrieval, "embed_query", lambda q: calls.append("model"))
+    monkeypatch.setattr(retrieval, "embed_local", lambda q: None)
     assert app_module.warm_up() is True
     assert calls == ["index", "model"]
 
@@ -23,6 +24,7 @@ def test_server_still_starts_when_the_database_is_down(monkeypatch):
         raise OSError("connection refused")
     monkeypatch.setattr(retrieval, "load_index", down)
     monkeypatch.setattr(retrieval, "embed_query", lambda q: None)
+    monkeypatch.setattr(retrieval, "embed_local", lambda q: None)
     assert app_module.warm_up() is False          # no exception
     with TestClient(app_module.app) as client:    # start-up runs warm_up
         assert client.get("/health").status_code == 200

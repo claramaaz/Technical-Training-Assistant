@@ -5,8 +5,8 @@ import { api } from "../api.js";
 // answer's query_id (returned by POST /chat), the user and the time. Pressing the other button
 // changes the rating (one rating per user and answer). Shown only when the answer has a query_id
 // (none when the server could not write the query log).
-export default function Rating({ queryId, onSessionExpired }) {
-  const [rating, setRating] = useState(null);   // the saved rating: "good" | "bad" | null
+export default function Rating({ queryId, initial = null, onSessionExpired }) {
+  const [rating, setRating] = useState(initial);   // the saved rating: "good" | "bad" | null
   const [sending, setSending] = useState(null);
   const [error, setError] = useState("");
 

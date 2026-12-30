@@ -26,11 +26,10 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 from uuid import UUID
 
-import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
-from backend import analytics, auth, conversations, coverage, retrieval
+from backend import analytics, auth, conversations, coverage, dbpool, retrieval
 from backend import answer as A
 from backend.chat import PROMPTS, chat_turn
 from backend.docfiles import DOCX, XLSX, ExcelFile, WordFile, clean, today
@@ -61,7 +60,7 @@ LLM_DOWN = "The writing service is busy or not available. Please try again in a 
 
 
 def connect():
-    return psycopg.connect(connection_string())
+    return dbpool.connection(connection_string())
 
 
 @dataclass

@@ -17,6 +17,8 @@ from pathlib import Path
 
 import psycopg
 
+from backend import dbpool
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ingestion"))
 from migrate import connection_string  # noqa: E402
@@ -31,8 +33,8 @@ UNKNOWN_USER = "unknown_user"     # a valid token for an account deleted since t
 MAX_LISTED = 200
 
 
-def _connect():
-    return psycopg.connect(DSN or connection_string())
+def _connect(autocommit=False):
+    return dbpool.connection(DSN or connection_string(), autocommit=autocommit)
 
 
 def clean_reason(reason):
@@ -64,7 +66,7 @@ def hidden_for(user_id):
     """Figure ids this learner reported and no Admin has decided on yet: the chat does not show them to
     that learner. Empty if the reports cannot be read (the answer matters more than the filter)."""
     try:
-        with _connect() as conn:
+        with _connect(autocommit=True) as conn:
             rows = conn.execute("SELECT figure_id FROM figure_flags WHERE user_id = %s AND status = 'open'",
                                 (user_id,)).fetchall()
     except (psycopg.Error, SystemExit):     # SystemExit: connection_string() when .env is incomplete

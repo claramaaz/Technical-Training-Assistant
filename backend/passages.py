@@ -73,7 +73,7 @@ def whole_passage(passage, chunks):
 def chunks_of(figure_ids):
     """{figure id: [chunk text]} from the database."""
     out = {}
-    with retrieval.connect(retrieval.load_index().dsn) as conn:
+    with retrieval.connect(retrieval.load_index().dsn, autocommit=True) as conn:
         for figure_id, text in conn.execute(CHUNKS_SQL, {"ids": list(figure_ids)}).fetchall():
             out.setdefault(figure_id, []).append(text)
     return out

@@ -18,6 +18,8 @@ from pathlib import Path
 
 import psycopg
 
+from backend import dbpool
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ingestion"))
 from migrate import connection_string  # noqa: E402
@@ -31,7 +33,7 @@ UNKNOWN_USER = "unknown_user"     # a valid token for an account deleted since t
 
 
 def _connect():
-    return psycopg.connect(DSN or connection_string())
+    return dbpool.connection(DSN or connection_string())
 
 
 def save_rating(query_id, user_id, rating):

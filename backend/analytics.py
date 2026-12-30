@@ -28,7 +28,8 @@ import sys
 from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
-import psycopg
+
+from backend import dbpool
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ingestion"))
@@ -46,7 +47,7 @@ class PeriodError(ValueError):
 
 
 def _connect():
-    return psycopg.connect(DSN or connection_string())
+    return dbpool.connection(DSN or connection_string())
 
 
 def check_period(start, end, today=None):
